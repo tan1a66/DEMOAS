@@ -8,6 +8,7 @@ cd casa-caracol
 npm install
 npm run dev        # http://localhost:5173 (anche in rete locale: l'indirizzo "Network" si apre dall'iPhone)
 npm run build      # produzione in dist/
+npm run build:preview   # UN SOLO file HTML in dist-preview/index.html, da aprire con doppio clic (senza foto di public/)
 ```
 
 ## Deploy su Vercel
