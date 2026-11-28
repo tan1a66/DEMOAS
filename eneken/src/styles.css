@@ -104,7 +104,7 @@ body.ui-on .top { opacity: 1; }
 body.ui-on .credit { opacity: 1; }
 
 .track { position: relative; z-index: 1; }
-.seq { height: 420vh; }
+.seq { height: 1100vh; }
 
 /* --- paradas: navegación y paneles --- */
 .stops {
@@ -200,3 +200,18 @@ body.on-paper .mark .logo-svg path { fill: var(--ink); }
 body.on-paper .lang, body.on-paper .lang button { color: rgba(72, 85, 49, 0.55); }
 body.on-paper .lang button[aria-pressed='true'] { color: var(--ink); }
 .mark, .mark .logo-svg path, .lang button, .credit { transition: color 1.2s var(--ease), fill 1.2s var(--ease), opacity 1.6s var(--ease); }
+
+/* invito a scorrere: una linea sottile che scende (solo sulla vista d'insieme, prima del primo scroll) */
+body::after {
+  content: ''; position: fixed; z-index: 9; left: 50%; bottom: max(26px, calc(env(safe-area-inset-bottom) + 16px));
+  width: 1px; height: 52px; margin-left: -0.5px; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(255, 250, 240, 0) 0%, rgba(255, 250, 240, 0.95) 50%, rgba(255, 250, 240, 0) 100%);
+  background-size: 1px 200%; opacity: 0; transition: opacity 1.2s var(--ease);
+  animation: plumb2 2.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+body.scroll-hint::after { opacity: 1; }
+@keyframes plumb2 { 0% { background-position: 0 100%; } 100% { background-position: 0 -100%; } }
+
+/* lo scroll si fa col gesto (le tappe sono obbligatorie): niente barra da trascinare */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }

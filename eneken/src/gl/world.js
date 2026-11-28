@@ -7,12 +7,31 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { G, patch, QUALITY, COMMON_FRAG } from './core.js';
-import { GATE } from './courtyard.js';
-import { makeWoodSphere } from './stool.js';
+import { GATE, STUDIO } from './courtyard.js';
+import { buildSlatSculpture } from './slats.js';
 
 export const P1 = { x: 0, y: 0, z: -1, r: 10 };       // la terrazza aperta: lo studio e il salotto (Casa Skoura)
 export const P2 = { x: 22.8, y: 3.2, z: GATE.z, r: 7.0 };
 export const P3 = { x: 31.0, y: 7.6, z: -12.6, r: 6.0 };
+export const PS = { x: STUDIO.x, y: STUDIO.y, z: STUDIO.z, r: 8.6 };   // il bastione dello studio: due piani più su, a nord-ovest
+// la lunga scala tra i due piani: esce a nord dal salotto e gira a ovest fino al bastione
+export const STUDIO_STAIR = { S: new THREE.Vector3(0, 0, -10.9), C: new THREE.Vector3(0, 0, PS.z), E: new THREE.Vector3(PS.x + PS.r - 0.1, 0, PS.z), w: 4.2 };
+
+// curva di Bézier quadratica sul piano, percorsa a velocità costante (u = frazione della lunghezza)
+export function flatCurve(S, C, E) {
+  const raw = (t, o) => o.set((1 - t) ** 2 * S.x + 2 * (1 - t) * t * C.x + t * t * E.x, 0, (1 - t) ** 2 * S.z + 2 * (1 - t) * t * C.z + t * t * E.z);
+  const n = 256, lut = [0], a = new THREE.Vector3(), b = new THREE.Vector3();
+  raw(0, a);
+  for (let i = 1; i <= n; i++) { raw(i / n, b); lut.push(lut[i - 1] + a.distanceTo(b)); a.copy(b); }
+  const length = lut[n];
+  const at = (u, o = new THREE.Vector3()) => {
+    const L = Math.min(1, Math.max(0, u)) * length;
+    let i = 1; while (i < n && lut[i] < L) i++;
+    const f = (L - lut[i - 1]) / Math.max(1e-9, lut[i] - lut[i - 1]);
+    return raw((i - 1 + f) / n, o);
+  };
+  return { at, length };
+}
 const BASE = -16;              // fondo dei basamenti (nascosto nelle nuvole)
 const CLOUD_Y = -9;
 const POOL2 = { x: P2.x + 1.4, z: P2.z, r: 3.0, rim: 0.42 };
@@ -80,21 +99,31 @@ export function buildWorld(scene, renderer) {
   const mStone = mat('#d8c3a5', 'w_stone', { tri: 1.1, normal: 1.0, mottle: 0.3, rough: 0.9 });
   const mWood = mat('#7a4a2c', 'w_wood', { tri: 1.3, normal: 0.6, mottle: 0.45, rough: 0.6 });
   const mDark = mat('#2b1c15', 'w_dark', { tri: 0.3, normal: 0.2, mottle: 0.1, rough: 0.9 });
+  const mWallD = mat('#ad6b52', 'w_wallD', { tri: 0.25, normal: 0.55, mottle: 0.34 }); mWallD.side = THREE.DoubleSide;
 
   // ---------------------------------------------------------------- piazza 1: terrazza aperta sul cielo
   const PORTAL_X = 9.3;
   {
-    const t = add(new THREE.CylinderGeometry(P1.r, P1.r * 1.06, P1.y - BASE, 128), mBase);
-    t.position.set(P1.x, (P1.y + BASE) / 2 - 0.002, P1.z);
+    const t = add(new THREE.CylinderGeometry(P1.r, P1.r * 1.06, P1.y - 0.32 - BASE, 128), mBase);
+    t.position.set(P1.x, (P1.y - 0.32 + BASE) / 2, P1.z);
     const top = add(new THREE.CylinderGeometry(P1.r + 0.05, P1.r + 0.05, 0.3, 128), mFloor);
-    top.position.set(P1.x, -0.152, P1.z);
+    top.position.set(P1.x, -0.15, P1.z);
     const corn = add(new THREE.TorusGeometry(P1.r + 0.06, 0.09, 10, 160).rotateX(Math.PI / 2), mStone);
     corn.position.set(P1.x, -0.32, P1.z);
     // basamento sotto il padiglione nord (la casa)
-    const hb = add(new THREE.BoxGeometry(8.8, -BASE, 11.0), mBase);
-    hb.position.set(0, BASE / 2 - 0.002, -10.1);
+    // il bastione dello studio (due piani sopra il salotto), con il suo basamento e parapetto
+    const ts = add(new THREE.CylinderGeometry(PS.r, PS.r * 1.06, PS.y - 0.32 - BASE, 128), mBase);
+    ts.position.set(PS.x, (PS.y - 0.32 + BASE) / 2, PS.z);
+    const tsTop = add(new THREE.CylinderGeometry(PS.r + 0.05, PS.r + 0.05, 0.3, 128), mFloor);
+    tsTop.position.set(PS.x, PS.y - 0.15, PS.z);
+    const tsCorn = add(new THREE.TorusGeometry(PS.r + 0.06, 0.09, 10, 160).rotateX(Math.PI / 2), mStone);
+    tsCorn.position.set(PS.x, PS.y - 0.32, PS.z);
+    for (const [a0, a1] of [[0.28, Math.PI * 2 - 0.28]]) {   // varco a est: arriva la scala
+      const pq = add(extrudeUp(annularSector(PS.r - 0.26, PS.r, a0, a1), 0.7), mWall);
+      pq.position.set(PS.x, PS.y, PS.z);
+    }
     // parapetto basso (0,7 m): tutto resta aperto; varco a est per l'arco e la scala
-    for (const [a0, a1] of [[0.2, Math.PI * 1.5 - 0.2], [Math.PI * 1.5 + 0.2, Math.PI * 2 - 0.2]]) {
+    for (const [a0, a1] of [[0.2, Math.PI / 2 - 0.22], [Math.PI / 2 + 0.22, Math.PI * 1.5 - 0.2], [Math.PI * 1.5 + 0.2, Math.PI * 2 - 0.2]]) {
       const pp = add(extrudeUp(annularSector(P1.r - 0.26, P1.r, a0, a1), 0.7), mWall);
       pp.position.set(P1.x, P1.y, P1.z);
     }
@@ -132,8 +161,8 @@ export function buildWorld(scene, renderer) {
   let reflector = null;
   const archDoors = [];
   {
-    const t = add(new THREE.CylinderGeometry(P2.r, P2.r * 1.06, P2.y - BASE, 128), mBase);
-    t.position.set(P2.x, (P2.y + BASE) / 2, P2.z);
+    const t = add(new THREE.CylinderGeometry(P2.r, P2.r * 1.06, P2.y - 0.32 - BASE, 128), mBase);
+    t.position.set(P2.x, (P2.y - 0.32 + BASE) / 2, P2.z);
     const top = add(new THREE.CylinderGeometry(P2.r + 0.05, P2.r + 0.05, 0.3, 128), mFloor);
     top.position.set(P2.x, P2.y - 0.15, P2.z);
     // parapetto con due aperture: ovest (arrivo della scala) ed est (scala curva)
@@ -209,26 +238,49 @@ export function buildWorld(scene, renderer) {
     }
   }
 
-  // ---------------------------------------------------------------- scale curve (gradini pieni, parapetti a gradini)
+  // ---------------------------------------------------------------- scale curve
+  // gradini pieni senza sovrapposizioni; ai lati due muri continui (un solo nastro) con il bordo superiore
+  // che segue la pendenza: niente facce complanari che tremolano
   const stair = (S, C, E, y0, y1, width, sides) => {
     const N = Math.round((y1 - y0) / 0.2), rise = (y1 - y0) / N;
-    const bez = (t, o) => o.set((1 - t) ** 2 * S.x + 2 * (1 - t) * t * C.x + t * t * E.x, 0, (1 - t) ** 2 * S.z + 2 * (1 - t) * t * C.z + t * t * E.z);
+    const bez = flatCurve(S, C, E).at;   // gradini tutti uguali lungo la curva
     const a = new THREE.Vector3(), b = new THREE.Vector3(), m = new THREE.Vector3();
     for (let k = 0; k < N; k++) {
       bez(k / N, a); bez((k + 1) / N, b);
       m.copy(a).add(b).multiplyScalar(0.5);
-      const len = a.distanceTo(b) + 0.04, ang = Math.atan2(b.x - a.x, b.z - a.z);
+      const len = a.distanceTo(b), ang = Math.atan2(b.x - a.x, b.z - a.z);
       const top = y0 + (k + 1) * rise, h = top - CLOUD_Y + 2;
-      const st = add(new THREE.BoxGeometry(width, h, len), mFloor);
+      const st = add(new THREE.BoxGeometry(width - 0.02, h, len + 0.002), mFloor);
       st.position.set(m.x, top - h / 2, m.z); st.rotation.y = ang;
-      const rx = Math.cos(ang), rz = -Math.sin(ang);
-      for (const side of sides) {
-        const off = side * (width / 2 + 0.13);
-        const pw = add(new THREE.BoxGeometry(0.26, 1.0, len), mWall);
-        pw.position.set(m.x + rx * off, top + 0.48, m.z + rz * off); pw.rotation.y = ang;
-      }
+    }
+    // fianchi: muri continui campionati fitti lungo la curva (facce interna, esterna e superiore separate)
+    const M = N * 3, T = 0.26, bottom = CLOUD_Y - 2;
+    for (const side of sides) {
+      const pos = [], idx = [];
+      const strip = (fn) => {   // fn(t) → [x0,y0,z0, x1,y1,z1]: un nastro di quad tra due bordi
+        const base = pos.length / 3;
+        for (let i = 0; i <= M; i++) pos.push(...fn(i / M));
+        for (let i = 0; i < M; i++) { const a0 = base + i * 2, b0 = a0 + 2; idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1); }
+      };
+      const P = new THREE.Vector3(), Q = new THREE.Vector3();
+      const frame = (t) => {
+        bez(t, P); bez(Math.min(1, t + 1e-3), Q); if (t >= 1) { bez(1 - 1e-3, Q); Q.sub(P).multiplyScalar(-1).add(P); }
+        const ang = Math.atan2(Q.x - P.x, Q.z - P.z);
+        return { x: P.x, z: P.z, rx: Math.cos(ang) * side, rz: -Math.sin(ang) * side, y: y0 + t * (y1 - y0) + 1.0 };
+      };
+      const at = (f, o, y) => [f.x + f.rx * o, y, f.z + f.rz * o];
+      strip((t) => { const f = frame(t); return [...at(f, width / 2, bottom), ...at(f, width / 2, f.y)]; });          // faccia interna
+      strip((t) => { const f = frame(t); return [...at(f, width / 2 + T, f.y), ...at(f, width / 2 + T, bottom)]; });  // faccia esterna
+      strip((t) => { const f = frame(t); return [...at(f, width / 2, f.y), ...at(f, width / 2 + T, f.y)]; });         // bordo superiore
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      add(g, mWallD);
     }
   };
+  // la scala larga dal salotto alla terrazza alta dello studio
+  stair(STUDIO_STAIR.S, STUDIO_STAIR.C, STUDIO_STAIR.E, P1.y, PS.y, STUDIO_STAIR.w, [-1, 1]);
   // la scala curva dalla piazza 2 alla piazza 3
   stair(new THREE.Vector3(P2.x + P2.r - 0.1, 0, P2.z), new THREE.Vector3(P3.x + 4.0, 0, -0.6), new THREE.Vector3(P3.x, 0, P3.z + P3.r - 0.1), P2.y, P3.y, 3.2, [1, -1]);
   // la grande scala d'ingresso: sale dal mare di nuvole fino al bordo sud della terrazza del salotto
@@ -236,8 +288,8 @@ export function buildWorld(scene, renderer) {
 
   // ---------------------------------------------------------------- piazza 3 (Contacto) e il disco solare
   {
-    const t = add(new THREE.CylinderGeometry(P3.r, P3.r * 1.08, P3.y - BASE, 128), mBase);
-    t.position.set(P3.x, (P3.y + BASE) / 2, P3.z);
+    const t = add(new THREE.CylinderGeometry(P3.r, P3.r * 1.08, P3.y - 0.32 - BASE, 128), mBase);
+    t.position.set(P3.x, (P3.y - 0.32 + BASE) / 2, P3.z);
     const top = add(new THREE.CylinderGeometry(P3.r + 0.05, P3.r + 0.05, 0.3, 128), mFloor);
     top.position.set(P3.x, P3.y - 0.15, P3.z);
     const pp = add(extrudeUp(annularSector(P3.r - 0.3, P3.r, -Math.PI / 2 + 0.32, Math.PI * 1.5 - 0.32), 0.95), mWall);
@@ -255,40 +307,18 @@ export function buildWorld(scene, renderer) {
       const r = add(new THREE.ExtrudeGeometry(archRing(1.1, 2.3, 0.22), { depth: 0.85, bevelEnabled: false, curveSegments: 32 }), mStone);
       r.position.set(P3.x + x, P3.y, zc - 0.425);
     }
-    const dr = add(new THREE.TorusGeometry(1.62, 0.12, 16, 96), mStone);
+    const dr = add(new THREE.TorusGeometry(1.62, 0.12, 16, 96), mStone);   // oculo aperto sul cielo
     dr.position.set(P3.x, P3.y + 3.2, zc + 0.39);
-    // il disco di legno tornito di Miguel Tapia, incastonato nel muro (come nella sua foto con il disco e la sfera)
-    const dc = document.createElement('canvas'); dc.width = dc.height = 512;
-    const dx = dc.getContext('2d');
-    dx.fillStyle = '#6e3a22'; dx.fillRect(0, 0, 512, 512);
-    let sd = 3; const RR = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
-    for (let r = 4; r < 256; r += 2 + RR() * 5) {   // anelli di crescita del tronco
-      dx.strokeStyle = `rgba(${40 + RR() * 30},${18 + RR() * 12},${8 + RR() * 8},${0.25 + RR() * 0.35})`;
-      dx.lineWidth = 1 + RR() * 2.5; dx.beginPath();
-      dx.ellipse(256 + (RR() - 0.5) * 6, 256 + (RR() - 0.5) * 6, r, r * (0.97 + RR() * 0.04), 0, 0, Math.PI * 2); dx.stroke();
-    }
-    for (let i = 0; i < 9; i++) {   // fessure radiali del legno stagionato
-      const a = RR() * Math.PI * 2; dx.strokeStyle = 'rgba(25,10,5,0.55)'; dx.lineWidth = 1.5;
-      dx.beginPath(); dx.moveTo(256 + Math.cos(a) * 150, 256 + Math.sin(a) * 150); dx.lineTo(256 + Math.cos(a) * (230 + RR() * 24), 256 + Math.sin(a) * (230 + RR() * 24)); dx.stroke();
-    }
-    const dt = new THREE.CanvasTexture(dc); dt.colorSpace = THREE.SRGBColorSpace; dt.anisotropy = 4;
-    const mDisc = patch(new THREE.MeshStandardMaterial({ map: dt, roughness: 0.55, envMapIntensity: 0.7 }), { key: 'w_disc', reveal: true });
-    const mDiscSide = mat('#5c3020', 'w_discSide', { tri: 2, normal: 0.6, mottle: 0.4, rough: 0.6 });
-    const disk = new THREE.Mesh(new THREE.CylinderGeometry(1.52, 1.52, 0.34, 96, 1), [mDiscSide, mDisc, mDisc]);
-    disk.rotation.x = Math.PI / 2; disk.position.set(P3.x, P3.y + 3.2, zc + 0.1);
-    disk.castShadow = disk.receiveShadow = true;
-    group.add(disk);
-    // la sfera intagliata su un piedistallo di pietra
-    const ped = add(new THREE.CylinderGeometry(0.34, 0.4, 1.0, 48), mStone);
-    ped.position.set(P3.x + 2.0, P3.y + 0.5, P3.z + 0.6);
-    const sph = makeWoodSphere(0.45);
-    sph.position.set(P3.x + 2.0, P3.y + 1.45, P3.z + 0.6);
-    sph.castShadow = sph.receiveShadow = true;
-    group.add(sph);
+    // al centro della piazza: la grande costruzione di legno — il logo di Enekén fatto di listelli
+    const plinth = add(new RoundedBoxGeometry(4.6, 0.45, 2.2, 2, 0.04), mStone);
+    plinth.position.set(P3.x, P3.y + 0.225, P3.z);
+    const sc = buildSlatSculpture(5.2);
+    sc.mesh.position.set(P3.x, P3.y + 0.45, P3.z);
+    group.add(sc.mesh);
   }
 
   // ---------------------------------------------------------------- torri (la silhouette del castello)
-  for (const [x, z, r, topY] of [[-10.6, -10.0, 2.6, 13.5], [39.5, -20.0, 2.2, 17.0], [-7.4, 9.8, 2.0, 10.0]]) {
+  for (const [x, z, r, topY] of [[-19.0, -3.5, 2.6, 13.5], [39.5, -20.0, 2.2, 17.0], [-7.4, 9.8, 2.0, 10.0]]) {
     const tw = add(new THREE.CylinderGeometry(r, r * 1.1, topY - BASE, 64), mWall);
     tw.position.set(x, (topY + BASE) / 2, z);
     const cr = add(new THREE.CylinderGeometry(r + 0.18, r + 0.18, 0.7, 64), mWall);
@@ -371,7 +401,7 @@ export function buildWorld(scene, renderer) {
   group.add(cf);
   const puffMat = { set opacity(v) { for (const m of cloudMats) m.uniforms.uFade.value = Math.min(1, v / 0.85); cf.visible = v > 0.05; } };
 
-  const hotContacto = new THREE.Vector3(POOL2.x, P2.y + POOL2.rim + 1.6, POOL2.z);
+  const hotContacto = new THREE.Vector3(P3.x, P3.y + 3.0, P3.z);
   const hotVision = new THREE.Vector3(PORTAL_X, 1.3, GATE.z);
   return {
     group, reflector, archDoors, puffMat, hotContacto, hotVision,

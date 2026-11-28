@@ -18,7 +18,7 @@ export const G = {
   uTime: { value: 0 },
   uSunDir: { value: new THREE.Vector3(0.3, 0.8, 0.52).normalize() }, // sol alto de Mérida, desde el sur-sureste
   uGoboTex: { value: null },
-  uGoboRect: { value: new THREE.Vector4(-9, -10, 18, 20) }, // x0, z0, ancho, largo (m)
+  uGoboRect: { value: new THREE.Vector4(-14, -36, 28, 50) }, // x0, z0, ancho, largo (m): salotto e studio
   uGoboH: { value: 5.5 },
   uGoboAmt: { value: 0.62 },
   uSpotGoboTex: { value: null },

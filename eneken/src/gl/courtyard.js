@@ -13,6 +13,14 @@ export const SOFA = { cx: 0.03, cz: -1.55, rOut: 1.6, rWall: 1.43, rSeat: 0.83 }
 export const STOOL = { x: 0.03, z: -1.58, r: 0.2, h: 0.4 };
 // puerta en el muro este (sale hacia la escalera de la segunda plaza)
 export const GATE = { z: -0.4, w: 1.3, h: 2.9 };
+// lo studio sta su un bastione a parte, due piani sopra il salotto e spostato a nord-ovest (PS in world.js):
+// centro del bastione, quota, giro (la facciata guarda a est, verso la scala) e centro del padiglione nel disegno
+export const STUDIO = { x: -14.5, y: 6.4, z: -21.5, rot: Math.PI / 2, zc: -9.6 };
+// punto del disegno originale dello studio (coordinate di questo file) → mondo
+export function studioPoint(x, y, z, out = new THREE.Vector3()) {
+  const lz = z - STUDIO.zc, c = Math.cos(STUDIO.rot), s = Math.sin(STUDIO.rot);
+  return out.set(STUDIO.x + x * c + lz * s, STUDIO.y + y, STUDIO.z - x * s + lz * c);
+}
 export const PLATFORM_Y = 0.44;   // el pit es un zócalo de chukum: desde fuera el respaldo mide más de 1 m (fotos 9/20, 12/20)
 
 // Paleta (muestreada de las fotos, corregida a albedo)
@@ -522,5 +530,17 @@ export function buildCourtyard(scene) {
     const l = lamp(0.05); l.position.set(-2.9, 1.55, -3.95); group.add(l);
   }
 
-  return { group, hotspots, doorPivot };
+  // lo studio (padiglione, bancone, rovine ai lati del vano) va sul suo bastione: due piani sopra il salotto,
+  // collegato dalla lunga scala curva (world.js). Tutto ciò che sta a nord del salotto si sposta insieme.
+  const studio = new THREE.Group(); studio.name = 'estudio';
+  const inner = new THREE.Group();
+  for (const o of [...group.children]) if (o.position.z < -3.36) inner.add(o);
+  inner.position.set(0, 0, -STUDIO.zc);
+  studio.add(inner);
+  studio.position.set(STUDIO.x, STUDIO.y, STUDIO.z);
+  studio.rotation.y = STUDIO.rot;
+  group.add(studio);
+  studioPoint(0, 1.6, -4.55, hotspots.nosotros);
+
+  return { group, hotspots, doorPivot, studio };
 }

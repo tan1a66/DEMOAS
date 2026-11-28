@@ -107,7 +107,7 @@ export function makeGobo(rect) {
   ctx.filter = 'none';
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.NoColorSpace;
-  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;   // fuori dal rettangolo continua senza cuciture
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   return t;
