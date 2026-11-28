@@ -291,6 +291,8 @@ uniform vec3 uSand;
 uniform vec3 uPink;
 uniform vec3 uWater;
 uniform float uHasParams;
+uniform float uGrowY; // línea de construcción (y de mundo): por encima no hay nada aún
+uniform float uGrowGlow;
 varying vec3 vWorld;
 varying vec3 vNormalW;
 varying vec2 vParam;
@@ -299,6 +301,7 @@ varying float vAO;
 varying vec2 vInner;
 
 void main() {
+  if (vWorld.y > uGrowY) discard;
   vec3 N = normalize(vNormalW);
   bool outside = gl_FrontFacing;
   if (!outside) N = -N;
@@ -365,6 +368,10 @@ void main() {
   float fr = pow(1. - clamp(dot(N, V), 0., 1.), 3.);
   col += mix(uSkyHorizon, uSkyZenith, hemi) * fr * .12;
 
+  // borde luminoso donde la pieza está "creciendo"
+  float edge = 1. - smoothstep(0., .09, uGrowY - vWorld.y);
+  col += vec3(1., .97, .9) * edge * uGrowGlow * (.55 + .9 * cs.g);
+
   // versión plana (segmento de reemplazo de la foto)
   vec3 flatCol = uCalce * mix(.8, 1.02, smoothstep(.35, .55, diff));
   col = mix(col, flatCol, uFlat);
@@ -374,16 +381,21 @@ void main() {
 }
 `;
 
-export const createShellMaterial = (hasParams = true) =>
+export const createShellMaterial = (hasParams = true, side = THREE.DoubleSide) =>
   new THREE.ShaderMaterial({
-    uniforms: { ...U, uHasParams: { value: hasParams ? 1 : 0 } },
+    uniforms: {
+      ...U,
+      uHasParams: { value: hasParams ? 1 : 0 },
+      uGrowY: { value: 1e4 },
+      uGrowGlow: { value: 0 },
+    },
     vertexShader: shellVertex,
     fragmentShader: shellFragment,
-    side: THREE.DoubleSide,
+    side,
   });
 
-// Asegura los atributos que usa el material en geometrías externas (GLB).
-const ensureAttributes = (geo) => {
+// Asegura los atributos que usa el material en geometrías externas (GLB, casa).
+export const ensureAttributes = (geo) => {
   const n = geo.attributes.position.count;
   if (!geo.attributes.normal) geo.computeVertexNormals();
   if (!geo.attributes.aParam) geo.setAttribute('aParam', new THREE.BufferAttribute(new Float32Array(n * 2).fill(0.5), 2));

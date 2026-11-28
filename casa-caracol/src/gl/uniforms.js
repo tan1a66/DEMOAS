@@ -9,6 +9,7 @@ const C = CONFIG.caustics;
 const col = (hex) => new THREE.Color(hex);
 
 export const MAX_RIPPLES = 4;
+export const MAX_BLOBS = 6;
 
 export const U = {
   uTime: { value: 0 },
@@ -17,6 +18,7 @@ export const U = {
   uWavePeriod: { value: W.period },
   uWaveA: { value: new THREE.Vector4(W.start, W.reach, W.rushEnd, W.holdEnd) },
   uWaveB: { value: new THREE.Vector4(W.recedeEnd, W.dryTime, W.edgeAmp, 0) },
+  uWaveOn: { value: 1 },
 
   // Cáusticas
   uCaustics: { value: null },
@@ -39,6 +41,11 @@ export const U = {
 
   // Huella de la concha sobre la arena (para sombra, espuma alrededor y humedad)
   uShellFoot: { value: new THREE.Vector4(0, 0, 0.42, 1.0) }, // x, z, radio, altura
+  // sombras de contacto analíticas (concha y piezas de la casa): x, z, radio, altura
+  uBlobs: { value: Array.from({ length: MAX_BLOBS }, () => new THREE.Vector4(0, 0, 0, 0)) },
+  // casa: posición/rotación (para el jardín en la arena) y progreso del jardín
+  uHouse: { value: new THREE.Vector4(0, 0, -1, 0) },
+  uGarden: { value: 0 },
   // 1 = render "plano" (se usa para generar el segmento de reemplazo de la foto)
   uFlat: { value: 0 },
 };

@@ -116,6 +116,10 @@
             <path class="sound__mute" d="M20.5 13l6 6m0-6l-6 6" />
           </svg>
         </button>
+        <button class="nav__menu" id="nav-menu" type="button" aria-expanded="false" aria-controls="menu" data-i18n-aria="menu.open">
+          <span class="nav__menu-icon" aria-hidden="true"><i></i><i></i></span>
+          <span class="nav__menu-label" data-i18n="menu.label">Menú</span>
+        </button>
         <a class="nav__book" id="nav-book" href="#reservar" data-i18n="nav.book">Reservar</a>
       </div>
     </header>
@@ -136,19 +140,50 @@
         <span class="scrollhint__label" data-i18n="intro.scroll">Desliza</span>
         <span class="scrollhint__track"><span class="scrollhint__dot"></span></span>
       </div>
-      <a class="skip" id="skip" href="#casa"><span data-i18n="intro.skip">Ver la casa</span> <span aria-hidden="true">→</span></a>
+      <a class="skip" id="skip" href="#galeria"><span data-i18n="intro.skip">Ver la casa</span> <span aria-hidden="true">→</span></a>
     </div>
+
+    <!-- Menú: aparece cuando la concha se ha convertido en la casa; después vive en la barra -->
+    <div class="menu-scrim" id="menu-scrim" aria-hidden="true"></div>
+    <nav class="menu" id="menu" aria-label="Menú">
+      <a class="menu__item menu__item--book" id="menu-book" href="#reservar">
+        <span class="menu__n" aria-hidden="true">01</span><span class="menu__label" data-i18n="menu.book">Reservar</span><span class="menu__arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="menu__item" href="#contacto">
+        <span class="menu__n" aria-hidden="true">02</span><span class="menu__label" data-i18n="menu.contact">Contacto</span><span class="menu__arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="menu__item" href="#galeria">
+        <span class="menu__n" aria-hidden="true">03</span><span class="menu__label" data-i18n="menu.gallery">Galería</span><span class="menu__arrow" aria-hidden="true">→</span>
+      </a>
+      <div class="menu__lang lang" role="group" aria-label="Idioma / Language">
+        <button class="lang__btn" type="button" data-lang="es" aria-pressed="true">ES</button>
+        <span class="lang__sep" aria-hidden="true">·</span>
+        <button class="lang__btn" type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </nav>
 
     <main id="top">
       <!-- Espaciador alto: el scroll recorre la historia 3D mientras el lienzo queda fijo -->
       <section class="story" id="story" aria-label="Casa Caracol"></section>
 
-      <section class="casa" id="casa">
+      <section class="casa" id="galeria">
         <div class="casa__inner">
-          <p class="casa__kicker" data-i18n="phase.kicker">Fase 2</p>
-          <p class="casa__title" data-i18n="phase.title">Túnel y secciones de la casa</p>
+          <p class="casa__kicker" data-i18n="phase.kicker">Galería · Fase 2</p>
+          <h2 class="casa__title" data-i18n="phase.title">La casa por dentro</h2>
           <p class="casa__note" data-i18n="phase.note">Aquí llegan el túnel de nácar y las fotos de la casa.</p>
         </div>
+      </section>
+
+      <section class="contact" id="contacto">
+        <p class="casa__kicker" data-i18n="contact.kicker">Contacto</p>
+        <h2 class="casa__title" data-i18n="contact.title">Escríbenos directo, sin intermediarios</h2>
+        <ul class="contact__list">
+          <li><a id="contact-wa" href="#" target="_blank" rel="noopener">WhatsApp</a></li>
+          <li><a href="mailto:hola@casacaracol.example">hola@casacaracol.example</a></li>
+          <li><a href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a></li>
+          <li data-i18n="contact.place">Isla Mujeres, Quintana Roo, México</li>
+        </ul>
+        <p class="casa__note" data-i18n="contact.note">Datos provisionales: a confirmar con los propietarios.</p>
       </section>
     </main>
 

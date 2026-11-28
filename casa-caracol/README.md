@@ -15,8 +15,16 @@ npm run build      # produzione in dist/
 2. **Root Directory: `casa-caracol`** (il resto lo legge da `vercel.json`: framework Vite, output `dist`).
 3. Ogni push sul branch genera un'anteprima con il suo URL: è quello da aprire sull'iPhone.
 
+## Storyboard attuale
+1. Spiaggia vista dall'alto, conchiglia, onda, caustiche — "Acerca el oído"
+2. Discesa fino alla corona di punte contro il cielo — "No es solo un caracol…"
+3. **La conchiglia diventa la casa**: la camera risale come un drone, la conchiglia si gonfia e diventa il tetto, crescono casa, Caracolito (con la spirale), cupola a turbante, muri, oblò, balcone, pergola, ombrelloni, jacuzzi; la piscina si riempie, il mare si ritira, il giardino cresce — "…es donde vas a dormir."
+4. Match cut: il plastico 3D si dissolve nella foto aerea reale (`aerial.jpg`), stessa inquadratura
+5. Appare il menu **Reservar · Contacto · Galería**; da lì in poi resta nel pulsante "Menú" della barra
+
 ## Stato
 - [x] **Fase 1**: setup, loader con caustica, spiaggia (sabbia, onda, caustiche), discesa della camera, match cut con pannello di debug, audio del mare, ES/EN
+- [x] **Fase 1b**: la conchiglia diventa la casa (plastico stilizzato), match cut sulla foto aerea, menu
 - [ ] Fase 2: tunnel di madreperla + sezioni della casa con foto reali
 - [ ] Fase 3: finale in spiaggia, CTA, meta tag/OG, versione statica senza WebGL, rifiniture di performance
 
@@ -27,12 +35,14 @@ npm run build      # produzione in dist/
 | Valori del match cut (camera, conchiglia, cielo) | `src/story/matchcut.js` |
 | Lunghezza dei tratti di scroll, onda, caustiche, audio, WhatsApp | `src/config.js` |
 | Forma della conchiglia procedurale | `CONCH` in `src/gl/shell.js` |
-| Inquadratura iniziale e percorso della camera | `INTRO` e `PATH` in `src/story/rig.js` |
+| Pezzi della casa (forme, finestre, vegetazione, tempi di crescita) | `src/gl/house.js` |
+| Inquadratura iniziale, corona, percorso della camera | `INTRO`, `CROWN` e `PATH` in `src/story/rig.js` |
 
 ## Pannello di debug del match cut (`?debug`)
-Apri `…/?debug`. Con **Fijar en el corte** attivo la camera resta ferma nella posa del taglio e la foto `spires-sky.jpg` si sovrappone:
+Apri `…/?debug`. Con **Fijar en el corte** attivo la casa è completa, la camera resta ferma nella posa del drone e la foto `aerial.jpg` si sovrappone:
 - **Foto encima**: `mezcla` (trasparenza, regolabile con *Opacidad foto*), `bordes` (contorni della foto in magenta sopra il 3D: il modo più preciso), `parpadeo` (alterna 3D e foto).
-- Regola **Cámara del corte** (posizione, rotazione, FOV della foto intera) e **Concha** finché le punte coincidono.
+- Regola **Cámara del dron** (posizione, rotazione, FOV della foto intera) finché il plastico coincide con la foto; se serve sposta i singoli pezzi in **Maqueta de la casa** (posizione, rotazione, scala di ogni edificio, piscina, pergola…).
+- **Encuadre de la foto**: quanto della foto si vede sempre (`mínimo visible`) e dove si posiziona quando non riempie lo schermo (su iPhone resta un po' di plastico sopra e sotto, su desktop ai lati).
 - **Copiar valores** copia il blocco pronto da incollare in `src/story/matchcut.js` (se il telefono non permette di copiare, **Ver valores** lo mostra in un riquadro).
 - I valori restano salvati nel browser mentre lavori; **Volver a los valores del código** li azzera.
 
@@ -42,8 +52,8 @@ Altri parametri utili per i test: `?lang=en`, `?reduced` (simula movimento ridot
 
 ## Asset (in `public/`)
 Finché un file manca, il sito usa un segnaposto automatico:
-- `photos/spires-sky.jpg` → segnaposto generato dal 3D stesso, con le guide di ritaglio iPhone / 16:9
+- `photos/aerial.jpg` (foto del match cut, verticale, dal drone) → segnaposto generato dal plastico stesso, con le guide di ritaglio iPhone / 16:9
 - `audio/sea.mp3` → mare sintetizzato in tempo reale, sincronizzato con l'onda
 - `models/conch.glb` → conchiglia procedurale (strombo con corona di punte)
 
-Foto previste: `spires-sky.jpg`, `entrance.jpg`, `living.jpg`, `kitchen.jpg`, `caracolito.jpg`, `pool.jpg`, `sea.jpg`, `bw-umbrella.jpg`, `models.jpg`.
+Foto previste: `aerial.jpg`, `spires-sky.jpg`, `entrance.jpg`, `living.jpg`, `kitchen.jpg`, `caracolito.jpg`, `pool.jpg`, `sea.jpg`, `bw-umbrella.jpg`, `models.jpg`.

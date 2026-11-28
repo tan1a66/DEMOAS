@@ -543,3 +543,235 @@ a {
     font-size: clamp(2.6rem, 5.4vw, 5.4rem);
   }
 }
+
+/* ── Menú: Reservar · Contacto · Galería ── */
+.menu-scrim {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 52svh;
+  z-index: 21;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(to top, rgba(244, 241, 234, 0.94) 0%, rgba(244, 241, 234, 0.78) 38%, rgba(244, 241, 234, 0) 100%);
+}
+
+.menu {
+  position: fixed;
+  z-index: 22;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: calc(var(--safe-bottom) + 6svh);
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.menu.is-live {
+  pointer-events: auto;
+}
+
+.menu__item {
+  display: grid;
+  grid-template-columns: 2.2em 1fr auto;
+  align-items: baseline;
+  gap: 0.4em;
+  padding: 0.32em 0;
+  border-top: 1px solid rgba(30, 46, 56, 0.16);
+  text-decoration: none;
+  opacity: 0;
+  font-family: var(--serif);
+  font-weight: 300;
+  font-variation-settings: 'SOFT' 100, 'WONK' 0;
+  font-size: clamp(2rem, 10.5vw, 3.4rem);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+
+.menu__item:last-of-type {
+  border-bottom: 1px solid rgba(30, 46, 56, 0.16);
+}
+
+.menu__n {
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 480;
+  letter-spacing: 0.18em;
+  opacity: 0.55;
+  transform: translateY(-0.9em);
+}
+
+.menu__arrow {
+  font-family: var(--sans);
+  font-size: 0.42em;
+  opacity: 0.5;
+  transition: transform 0.4s var(--ease), opacity 0.4s;
+}
+
+.menu__item:hover .menu__arrow,
+.menu__item:focus-visible .menu__arrow {
+  transform: translateX(4px);
+  opacity: 1;
+}
+
+.menu__item--book .menu__label {
+  color: var(--coral);
+}
+
+.menu__item--book .menu__arrow {
+  color: var(--coral);
+  opacity: 1;
+}
+
+.menu__lang {
+  display: none;
+}
+
+/* menú abierto desde la barra (hoja a pantalla completa) */
+.menu-open .menu {
+  inset: 0;
+  justify-content: center;
+  padding: calc(var(--safe-top) + 80px) var(--gutter) calc(var(--safe-bottom) + 40px);
+  background: var(--calce);
+  pointer-events: auto;
+  z-index: 38;
+}
+
+.menu-open .menu__item {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+.menu-open .menu__lang {
+  display: flex;
+  margin-top: 28px;
+  font-size: 13px;
+}
+
+.menu-open .nav {
+  color: var(--ink);
+}
+
+/* botón "Menú" en la barra: aparece cuando el menú ya se ha visto en la historia */
+.nav__menu {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 6px;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+}
+
+.nav.has-menu .nav__menu {
+  display: inline-flex;
+}
+
+.nav__menu-icon {
+  position: relative;
+  width: 20px;
+  height: 10px;
+}
+
+.nav__menu-icon i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transition: transform 0.35s var(--ease), top 0.35s var(--ease);
+}
+
+.nav__menu-icon i:first-child {
+  top: 0;
+}
+
+.nav__menu-icon i:last-child {
+  top: 8.5px;
+}
+
+.menu-open .nav__menu-icon i:first-child {
+  top: 4.25px;
+  transform: rotate(45deg);
+}
+
+.menu-open .nav__menu-icon i:last-child {
+  top: 4.25px;
+  transform: rotate(-45deg);
+}
+
+.nav__menu-label {
+  display: none;
+}
+
+@media (max-width: 440px) {
+  /* en móvil el idioma pasa dentro del menú para dejar sitio al botón */
+  .nav.has-menu .nav__right > .lang {
+    display: none;
+  }
+}
+
+@media (min-width: 700px) {
+  .nav__menu-label {
+    display: inline;
+  }
+}
+
+@media (min-width: 900px) {
+  .menu {
+    left: 50%;
+    right: auto;
+    width: min(92vw, 1100px);
+    transform: translateX(-50%);
+    flex-direction: row;
+    gap: clamp(16px, 3vw, 48px);
+    bottom: calc(var(--safe-bottom) + 7svh);
+  }
+
+  .menu__item {
+    flex: 1;
+    border-bottom: 1px solid rgba(30, 46, 56, 0.16);
+    font-size: clamp(2rem, 3.4vw, 3.2rem);
+  }
+
+  .menu-scrim {
+    height: 40svh;
+  }
+
+  .menu-open .menu {
+    flex-direction: column;
+    left: 0;
+    width: auto;
+    transform: none;
+    padding-left: 12vw;
+    padding-right: 12vw;
+  }
+}
+
+/* ── Contacto (datos provisionales) ── */
+.contact {
+  position: relative;
+  z-index: 30;
+  min-height: 80svh;
+  padding: 18svh var(--gutter) 14svh;
+  background: var(--calce);
+  color: var(--ink);
+  text-align: center;
+}
+
+.contact__list {
+  list-style: none;
+  margin: 32px auto 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  font-size: 16px;
+}
+
+.contact__list a {
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}

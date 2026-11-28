@@ -40,6 +40,7 @@ export const WAVE = /* glsl */ `
 uniform float uWavePeriod;
 uniform vec4 uWaveA; // salida, alcance, fin llegada, fin pausa  (z, z, fracción, fracción)
 uniform vec4 uWaveB; // fin retirada, tiempo de secado (s), amplitud del borde, -
+uniform float uWaveOn; // 1 = la ola llega a la concha; 0 = el mar se ha retirado
 
 float waveEdgeOffset(float x, float t) {
   return (vnoise(vec2(x * .8 + 3.7, t * .16)) - .5) * uWaveB.z
@@ -62,14 +63,14 @@ vec4 waveCore(vec2 xz) {
   float u = fract(t / P);
   float zS = uWaveA.x, zM = uWaveA.y;
   float z = xz.y - waveEdgeOffset(xz.x, t);
-  float behind = waveFront(u) - z;
+  float behind = mix(zS - 3., waveFront(u), uWaveOn) - z;
   float cover = smoothstep(-.012, .03, behind);
   // tiempo desde que el agua dejó este punto (inversa analítica de la retirada)
   float e = clamp((zM - z) / (zM - zS), 0., 1.);
   float uExp = uWaveA.w + (uWaveB.x - uWaveA.w) * acos(1. - 2. * e) / 3.14159;
   float since = u >= uExp ? u - uExp : u + 1. - uExp;
   float wet = exp(-since * P / uWaveB.y) * smoothstep(zM + .04, zM - .08, z);
-  wet = max(wet, cover);
+  wet = max(wet * uWaveOn, cover);
   float receding = smoothstep(uWaveA.z, uWaveA.w, u) * (1. - smoothstep(uWaveB.x, uWaveB.x + .06, u));
   return vec4(cover, wet, behind, receding);
 }

@@ -1,29 +1,51 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  MATCH CUT · valores de encuadre
+//  MATCH CUT · la casa vista desde arriba (aerial.jpg)
 //
-//  Ábrelo con ?debug (p. ej. https://…/?debug), alinea las puntas 3D con la foto
-//  spires-sky.jpg en el panel y pulsa "Copiar valores": pega aquí el bloque
-//  completo, sustituyendo este objeto.
+//  Ábrelo con ?debug (p. ej. https://…/?debug), alinea la maqueta 3D con la foto
+//  aerial.jpg en el panel y pulsa "Copiar valores": pega aquí el bloque completo,
+//  sustituyendo este objeto.
 //
-//  camera.position  posición de la cámara en el momento del corte (mundo, la
-//                   concha mide ~1 de alto y está en el origen, arena en y = 0)
+//  camera.position  posición de la cámara (dron) en el momento del corte
 //  camera.rotation  grados [inclinación X, giro Y, alabeo Z], orden 'YXZ'
 //  camera.fov       FOV vertical de la FOTO COMPLETA (no de la pantalla): así el
 //                   encuadre coincide igual en iPhone y en escritorio
-//  photo.focus      punto de la foto que se mantiene en el centro de la pantalla
-//                   cuando hay que recortarla (0–1; 0.5,0.5 = centro)
-//  shell.*          escala / giro (grados) / posición de la concha
-//  sky.*            colores del cielo 3D, para que se parezcan al de la foto
+//  photo.focus      punto de la foto que queda centrado cuando hay que recortarla
+//  photo.minVisible fracción mínima de la foto que se ve siempre (ancho, alto):
+//                   si la pantalla es más estrecha/ancha, alrededor sigue la maqueta 3D
+//  photo.screen     dónde cae el centro de la foto cuando es más pequeña que la pantalla
+//  house.*          posición/giro/escala de cada pieza de la maqueta (coordenadas de la
+//                   casa: la fachada mira a +z, hacia la piscina y el mar)
+//  house.roof       la concha de la playa termina aquí, convertida en el tejado
+//  shell.*          la concha en la playa (intro)
+//  sky.*            colores del cielo 3D, para acercarlos a los de la foto
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const MATCH_CUT = {
   camera: {
-    position: [-1.0, 0.05, -1.0],
-    rotation: [25, -135, 0],
-    fov: 60,
+    position: [3.1, 18.2, -12.2],
+    rotation: [-60, 180, 0],
+    fov: 58,
   },
   photo: {
+    file: 'aerial.jpg',
     focus: [0.5, 0.5],
+    minVisible: [0.86, 0.92],
+    screen: [0.5, 0.46],
+  },
+  house: {
+    position: [0, 0, 0],
+    rotationY: 180,
+    scale: 1,
+    roof: { position: [-0.1, 0.05, -0.55], rotationY: 200, scale: 4.2 },
+    main: { position: [0, 0, 0], rotationY: 0, scale: 1 },
+    caracolito: { position: [-4.4, 0, 0.6], rotationY: 0, scale: 1 },
+    porch: { position: [-2.55, 0, 0.95], rotationY: 0, scale: 1 },
+    turban: { position: [-1.95, 0, -3.6], rotationY: 0, scale: 1 },
+    walls: { position: [0, 0, 0], rotationY: 0, scale: 1 },
+    pool: { position: [-3.9, 0, 5.1], rotationY: -8, scale: 1 },
+    pergola: { position: [0.9, 0, 4.9], rotationY: 0, scale: 1 },
+    jacuzzi: { position: [1.5, 0, 7.4], rotationY: 0, scale: 1 },
+    umbrellas: { position: [-3.6, 0, 7.6], rotationY: 0, scale: 1 },
   },
   shell: {
     scale: 1,

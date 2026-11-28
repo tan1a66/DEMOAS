@@ -82,7 +82,9 @@ void main() {
   // las cáusticas siguen, muy leves, sobre la foto
   vec3 cs = texture2D(uCaustics, sp * .5 + vec2(uTime * .003, 0.)).rgb;
   col += cs * .045 * a;
-  float edgeFade = smoothstep(-.02, .01, uv.x) * smoothstep(1.02, .99, uv.x) * smoothstep(-.02, .01, uv.y) * smoothstep(1.02, .99, uv.y);
+  // bordes fundidos: si la foto no llena la pantalla, la maqueta 3D sigue alrededor
+  float fx = .045, fy = .035;
+  float edgeFade = smoothstep(0., fx, uv.x) * smoothstep(1., 1. - fx, uv.x) * smoothstep(0., fy, uv.y) * smoothstep(1., 1. - fy, uv.y);
   gl_FragColor = vec4(col, a * edgeFade);
   #include <colorspace_fragment>
 }

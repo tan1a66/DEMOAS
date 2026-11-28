@@ -12,12 +12,12 @@ import { PHOTO_MODES } from '../gl/photoPass.js';
 //  Los valores se guardan en este navegador mientras se ajustan (localStorage).
 // ─────────────────────────────────────────────────────────────────────────────
 
-const STORAGE_KEY = 'cc-matchcut-debug';
+const STORAGE_KEY = 'cc-matchcut-debug-v2';
 const r3 = (v) => Math.round(v * 1000) / 1000;
-const r1 = (v) => Math.round(v * 10) / 10;
 
 const deepAssign = (target, src) => {
   Object.keys(src).forEach((k) => {
+    if (!(k in target)) return; // claves de versiones anteriores
     if (Array.isArray(src[k])) target[k] = src[k].slice();
     else if (src[k] && typeof src[k] === 'object') deepAssign(target[k], src[k]);
     else target[k] = src[k];
@@ -26,25 +26,18 @@ const deepAssign = (target, src) => {
 
 const snapshot = () => JSON.parse(JSON.stringify(MATCH_CUT));
 
-export const formatMatchCut = (mc = MATCH_CUT) => `export const MATCH_CUT = {
-  camera: {
-    position: [${mc.camera.position.map(r3).join(', ')}],
-    rotation: [${mc.camera.rotation.map(r1).join(', ')}],
-    fov: ${r1(mc.camera.fov)},
-  },
-  photo: {
-    focus: [${mc.photo.focus.map(r3).join(', ')}],
-  },
-  shell: {
-    scale: ${r3(mc.shell.scale)},
-    rotation: [${mc.shell.rotation.map(r1).join(', ')}],
-    position: [${mc.shell.position.map(r3).join(', ')}],
-  },
-  sky: {
-    zenith: '${mc.sky.zenith}',
-    horizon: '${mc.sky.horizon}',
-  },
-};`;
+// Serializa MATCH_CUT como código JS listo para pegar (números redondeados).
+const fmt = (v, indent) => {
+  const pad = '  '.repeat(indent);
+  if (Array.isArray(v)) return `[${v.map((x) => (typeof x === 'number' ? r3(x) : JSON.stringify(x))).join(', ')}]`;
+  if (typeof v === 'number') return String(r3(v));
+  if (typeof v === 'string') return `'${v}'`;
+  const inner = Object.entries(v)
+    .map(([k, x]) => `${pad}  ${k}: ${fmt(x, indent + 1)},`)
+    .join('\n');
+  return `{\n${inner}\n${pad}}`;
+};
+export const formatMatchCut = (mc = MATCH_CUT) => `export const MATCH_CUT = ${fmt(mc, 0)};`;
 
 const showCopyBox = (text) => {
   let box = document.getElementById('cc-copybox');
@@ -77,7 +70,7 @@ export const initDebug = ({ world, rig, story, stage, refreshPhoto }) => {
   let placeholderTimer = 0;
   const apply = () => {
     setSkyColors(MATCH_CUT.sky.zenith, MATCH_CUT.sky.horizon);
-    world.applyShellTransform();
+    world.applyLayout();
     rig.invalidate();
     world.photo.setPose(rig.photoPose.quaternion, rig.photoPose.fov);
     try {
@@ -100,21 +93,49 @@ export const initDebug = ({ world, rig, story, stage, refreshPhoto }) => {
   view.add(debug, 'overlay', 0, 1, 0.01).name('Opacidad foto');
   view.add(debug, 'fps').name('fps / dpr').disable().listen();
 
-  const cam = gui.addFolder('Cámara del corte');
+  const cam = gui.addFolder('Cámara del dron (corte)');
   const c = MATCH_CUT.camera;
-  ['x', 'y', 'z'].forEach((axis, i) => cam.add(c.position, i, -4, 4, 0.001).name(`posición ${axis}`).onChange(apply));
+  ['x', 'y', 'z'].forEach((axis, i) => cam.add(c.position, i, -30, 30, 0.01).name(`posición ${axis}`).onChange(apply));
   ['inclinación X', 'giro Y', 'alabeo Z'].forEach((label, i) =>
     cam.add(c.rotation, i, -180, 180, 0.1).name(`${label} °`).onChange(apply),
   );
   cam.add(c, 'fov', 15, 110, 0.1).name('FOV foto (vertical) °').onChange(apply);
-  cam.add(MATCH_CUT.photo.focus, 0, 0, 1, 0.001).name('foco foto x').onChange(apply);
-  cam.add(MATCH_CUT.photo.focus, 1, 0, 1, 0.001).name('foco foto y').onChange(apply);
 
-  const shell = gui.addFolder('Concha');
+  const ph = gui.addFolder('Encuadre de la foto');
+  const P = MATCH_CUT.photo;
+  ph.add(P.focus, 0, 0, 1, 0.001).name('foco x').onChange(apply);
+  ph.add(P.focus, 1, 0, 1, 0.001).name('foco y').onChange(apply);
+  ph.add(P.minVisible, 0, 0.3, 1, 0.01).name('mínimo visible ancho').onChange(apply);
+  ph.add(P.minVisible, 1, 0.3, 1, 0.01).name('mínimo visible alto').onChange(apply);
+  ph.add(P.screen, 0, 0, 1, 0.01).name('centro en pantalla x').onChange(apply);
+  ph.add(P.screen, 1, 0, 1, 0.01).name('centro en pantalla y').onChange(apply);
+  ph.close();
+
+  const house = gui.addFolder('Maqueta de la casa');
+  const H = MATCH_CUT.house;
+  house.add(H.position, 0, -10, 10, 0.01).name('casa x').onChange(apply);
+  house.add(H.position, 2, -10, 10, 0.01).name('casa z').onChange(apply);
+  house.add(H, 'rotationY', -180, 180, 0.1).name('casa giro °').onChange(apply);
+  house.add(H, 'scale', 0.3, 3, 0.001).name('casa escala').onChange(apply);
+  Object.keys(H)
+    .filter((k) => H[k] && H[k].position)
+    .forEach((k) => {
+      const f = house.addFolder(k);
+      const piece = H[k];
+      f.add(piece.position, 0, -12, 12, 0.01).name('x').onChange(apply);
+      if (k === 'roof') f.add(piece.position, 1, -2, 4, 0.01).name('y').onChange(apply);
+      f.add(piece.position, 2, -12, 12, 0.01).name('z').onChange(apply);
+      f.add(piece, 'rotationY', -180, 180, 0.1).name('giro °').onChange(apply);
+      f.add(piece, 'scale', 0.2, 4, 0.001).name('escala').onChange(apply);
+      f.close();
+    });
+  house.close();
+
+  const shell = gui.addFolder('Concha en la playa');
   const s = MATCH_CUT.shell;
   shell.add(s, 'scale', 0.2, 3, 0.001).name('escala').onChange(apply);
   ['X', 'Y', 'Z'].forEach((axis, i) => shell.add(s.rotation, i, -180, 180, 0.1).name(`giro ${axis} °`).onChange(apply));
-  ['x', 'y', 'z'].forEach((axis, i) => shell.add(s.position, i, -2, 2, 0.001).name(`posición ${axis}`).onChange(apply));
+  shell.close();
 
   const sky = gui.addFolder('Cielo 3D');
   sky.addColor(MATCH_CUT.sky, 'zenith').name('cénit').onChange(apply);
@@ -142,7 +163,7 @@ export const initDebug = ({ world, rig, story, stage, refreshPhoto }) => {
     show: () => showCopyBox(formatMatchCut()),
     goToCut: () => {
       const { trigger, total, marks } = story;
-      const y = trigger.start + (marks.tDescent1 / total) * (trigger.end - trigger.start);
+      const y = trigger.start + ((marks.tCut0 - 4) / total) * (trigger.end - trigger.start);
       debug.lock = false;
       gui.controllersRecursive().forEach((ctl) => ctl.updateDisplay());
       window.scrollTo({ top: y, behavior: 'smooth' });
@@ -160,7 +181,7 @@ export const initDebug = ({ world, rig, story, stage, refreshPhoto }) => {
   };
   actions.copyLabel = gui.add(actions, 'copy').name('Copiar valores');
   gui.add(actions, 'show').name('Ver valores (texto)');
-  gui.add(actions, 'goToCut').name('Ver el corte con scroll');
+  gui.add(actions, 'goToCut').name('Ver la llegada con scroll');
   gui.add(actions, 'reset').name('Volver a los valores del código');
 
   // fps

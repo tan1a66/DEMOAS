@@ -46,3 +46,19 @@ export const coverFrustum = (photoFovDeg, photoAspect, screenAspect, focus = [0.
 // FOV que encaja una caja de mundo (ancho × alto, a una distancia) en cualquier pantalla.
 export const fitTan = (width, height, distance, aspect) =>
   Math.max(height / 2, width / 2 / aspect) / distance;
+
+// Encuadre de la foto del match cut con mínimos de foto visible:
+// - minVisible [ancho, alto]: fracción mínima de la foto que se ve siempre (si la pantalla
+//   es más estrecha o más ancha que la foto, alrededor sigue la maqueta 3D)
+// - focus: punto de la foto centrado cuando la foto sobra (recorte)
+// - screen: dónde cae el centro de la foto cuando la foto es más pequeña que la pantalla
+export const fitPhotoFrustum = (photoFovDeg, photoAspect, screenAspect, { focus = [0.5, 0.5], minVisible = [1, 1], screen = [0.5, 0.5] } = {}) => {
+  const Tv = Math.tan(THREE.MathUtils.degToRad(photoFovDeg) / 2);
+  const Th = Tv * photoAspect;
+  const cover = screenAspect < photoAspect ? Tv : Th / screenAspect;
+  const tanV = Math.max(cover, (minVisible[0] * Th) / screenAspect, minVisible[1] * Tv);
+  const tanH = tanV * screenAspect;
+  const shiftX = tanH <= Th + 1e-9 ? clamp((focus[0] - 0.5) * 2 * Th, -(Th - tanH), Th - tanH) : tanH * (1 - 2 * screen[0]);
+  const shiftY = tanV <= Tv + 1e-9 ? clamp((0.5 - focus[1]) * 2 * Tv, -(Tv - tanV), Tv - tanV) : (2 * screen[1] - 1) * tanV;
+  return { tanV, aspect: screenAspect, shiftX, shiftY };
+};

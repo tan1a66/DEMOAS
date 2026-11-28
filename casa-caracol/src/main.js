@@ -7,11 +7,12 @@ import { applyTranslations, onLangChange, t } from './i18n/index.js';
 import { PALETTE } from './config.js';
 import { U } from './gl/uniforms.js';
 import { Stage } from './gl/stage.js';
-import { createWorld } from './gl/world.js';
+import { createWorld, PLACEHOLDER_ASPECT } from './gl/world.js';
 import { PHOTO_MODES } from './gl/photoPass.js';
 import { loadPhotoTexture } from './core/assets.js';
 import { SeaAudio } from './core/sea.js';
 import { CameraRig } from './story/rig.js';
+import { MATCH_CUT } from './story/matchcut.js';
 import { createState, buildStory, gsap, ScrollTrigger } from './story/timeline.js';
 import { WordReveal } from './ui/reveal.js';
 import { initNav } from './ui/nav.js';
@@ -77,7 +78,7 @@ const boot = async () => {
 
   // ── foto del match cut (o segmento de reemplazo) ──
   const fontsReady = loadFonts();
-  const photo = await loadPhotoTexture('spires-sky.jpg');
+  const photo = await loadPhotoTexture(MATCH_CUT.photo.file);
   const refreshPhoto = () => {
     if (!world.photo.isPlaceholder) return;
     world.usePlaceholder(t('placeholder.label') + ' · encuadre de referencia');
@@ -87,7 +88,7 @@ const boot = async () => {
     world.photo.setPhoto(photo.texture, photo.aspect);
     rig.setPhotoAspect(photo.aspect);
   } else {
-    rig.setPhotoAspect(3 / 4);
+    rig.setPhotoAspect(PLACEHOLDER_ASPECT);
   }
   world.photo.setPose(rig.photoPose.quaternion, rig.photoPose.fov);
 
@@ -95,11 +96,12 @@ const boot = async () => {
   const state = createState();
   const story = buildStory({ state, storyEl: $('story'), reduced: ENV.reducedMotion });
   const ui = { settle: ENV.reducedMotion ? 0 : 1, introReveal: 0, tap: 0, scrollHint: 0, leave: 0 };
+  let menuShown = false;
   const clock = { time: 0 };
   let active = true;
 
   const audio = new SeaAudio({ getVisualTime: () => clock.time });
-  initNav({ audio });
+  const navApi = initNav({ audio });
 
   const reveals = {
     intro: new WordReveal($('t-intro'), { stagger: 0.42, blur: 9 }),
@@ -110,7 +112,7 @@ const boot = async () => {
 
   // la escena 3D se pausa cuando la sección siguiente cubre la pantalla
   ScrollTrigger.create({
-    trigger: '#casa',
+    trigger: '#galeria',
     start: 'top bottom',
     end: 'top 35%',
     scrub: true,
@@ -119,7 +121,7 @@ const boot = async () => {
     },
   });
   ScrollTrigger.create({
-    trigger: '#casa',
+    trigger: '#galeria',
     start: 'top top',
     onEnter: () => {
       active = false;
@@ -143,7 +145,7 @@ const boot = async () => {
     gsap.to(ui, { tap: 0, duration: 0.6 });
     gsap.to(ui, { scrollHint: 1, duration: 1.2, delay: 0.3 });
   };
-  const isNav = (el) => el?.closest?.('.nav, .skip, #cc-copybox, .cc-gui');
+  const isNav = (el) => el?.closest?.('.nav, .skip, .menu, #cc-copybox, .cc-gui');
   window.addEventListener(
     'pointerdown',
     (ev) => {
@@ -219,7 +221,7 @@ const boot = async () => {
   $('skip').addEventListener('click', (ev) => {
     ev.preventDefault();
     markGesture();
-    jumpTo('#casa');
+    jumpTo('#galeria');
   });
 
   // ── depuración (?debug) ──
@@ -237,7 +239,12 @@ const boot = async () => {
     scroll: $('scrollhint'),
     skip: $('skip'),
     overlay: $('overlay'),
+    story: document.querySelector('.overlay__story'),
+    menu: $('menu'),
+    scrim: $('menu-scrim'),
   };
+  const menuItems = [...els.menu.querySelectorAll('.menu__item')];
+  let menuShownValue = -1;
   let toneShown = -1;
   const writeDom = () => {
     const introOut = clamp01(state.intro);
@@ -252,7 +259,26 @@ const boot = async () => {
     els.skip.style.pointerEvents = introOut > 0.6 ? 'none' : 'auto';
     reveals.a.set(state.lineA);
     reveals.b.set(state.lineB);
+    els.story.style.opacity = clamp01(state.lines).toFixed(3);
     els.overlay.style.opacity = lock ? '0' : (1 - ui.leave).toFixed(3);
+
+    // menú dentro de la historia (después vive en la barra: botón "Menú")
+    const m = lock ? 0 : clamp01(state.menu) * (1 - ui.leave);
+    if (Math.abs(m - menuShownValue) > 0.002) {
+      menuShownValue = m;
+      els.scrim.style.opacity = m.toFixed(3);
+      menuItems.forEach((it, i) => {
+        const k = clamp01(m * 1.6 - i * 0.25);
+        const e = 1 - (1 - k) ** 3;
+        it.style.opacity = e.toFixed(3);
+        it.style.transform = `translate3d(0, ${((1 - e) * 18).toFixed(1)}px, 0)`;
+      });
+      els.menu.classList.toggle('is-live', m > 0.5);
+    }
+    if (!menuShown && (state.menu > 0.6 || ui.leave > 0.2)) {
+      menuShown = true;
+      navApi.showMenuButton();
+    }
     // tinta sobre arena, blanco sobre cielo o foto (según lo que hay detrás del texto)
     const skyBehind = smooth(0.06, 0.32, rig.topRayY ?? -1);
     const tone = Math.max(skyBehind, clamp01(state.cut * 1.5)) * (1 - ui.leave);
@@ -272,8 +298,11 @@ const boot = async () => {
     if (!active) return;
     world.caustics.render();
     const lock = Boolean(debug?.lock);
+    const assemble = lock ? 1 : ENV.reducedMotion ? (state.assemble < 0.5 ? 0 : 1) : state.assemble;
+    world.setAssemble(assemble);
     rig.update({
       descent: state.descent,
+      assemble,
       push: ENV.reducedMotion ? 0 : state.push,
       settle: ui.settle,
       time: clock.time,
@@ -287,7 +316,11 @@ const boot = async () => {
   };
 
   // ── primer fotograma listo antes de quitar el loader ──
+  // (se compilan también los materiales de la casa, aunque aún no se vea)
+  world.setAssemble(1, true);
   rig.update({ settle: ui.settle });
+  await stage.compile();
+  world.setAssemble(0, true);
   await stage.compile();
   await fontsReady;
   if (!photo) refreshPhoto();

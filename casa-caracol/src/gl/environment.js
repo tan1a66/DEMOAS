@@ -14,21 +14,30 @@ void main() {
 `;
 
 const SHADOW = /* glsl */ `
-uniform vec4 uShellFoot; // x, z, radio, altura
+uniform vec4 uShellFoot; // x, z, radio, altura (concha en la playa)
+uniform vec4 uBlobs[6]; // sombras: x, z, radio, altura (radio 0 = vacío)
 
-// sombra analítica de la concha: cápsula que se estrecha, proyectada según el sol
-float shellShadow(vec2 xz) {
-  vec2 c = uShellFoot.xy;
-  float r = uShellFoot.z;
+// sombra analítica: cápsula que se estrecha, proyectada según el sol, + contacto
+float blobShadow(vec2 xz, vec4 b) {
+  if (b.z <= 0.) return 0.;
+  vec2 c = b.xy;
+  float r = b.z;
   vec2 dir = -uSunDir.xz / max(uSunDir.y, .2);
-  vec2 b = c + dir * uShellFoot.w * .82;
-  vec2 pa = xz - c, ba = b - c;
-  float k = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.);
+  vec2 e = c + dir * b.w * .82;
+  vec2 pa = xz - c, ba = e - c;
+  float k = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0., 1.);
   float d = length(pa - ba * k);
   float rad = mix(r * 1.05, r * .3, k);
-  float cst = 1. - smoothstep(rad - .1, rad + .16 + k * .22, d);
-  float contact = exp(-max(length(pa) - r * .8, 0.) * 8.);
+  float soft = .1 + r * .12;
+  float cst = 1. - smoothstep(rad - soft, rad + soft * 1.5 + k * .22, d);
+  float contact = exp(-max(length(pa) - r * .8, 0.) * 8. / max(r, .3));
   return clamp(cst * .3 * (1. - k * .45) + contact * .3, 0., .62);
+}
+
+float shellShadow(vec2 xz) {
+  float s = 0.;
+  for (int i = 0; i < 6; i++) s = max(s, blobShadow(xz, uBlobs[i]));
+  return s;
 }
 `;
 
@@ -42,7 +51,14 @@ ${SHADOW}
 uniform vec3 uCalce;
 uniform vec3 uSand;
 uniform vec3 uWater;
+uniform vec4 uHouse; // x, z, cos/escala, sen/escala (coordenadas de la casa)
+uniform float uGarden; // 0 = playa, 1 = jardín alrededor de la terraza
 varying vec3 vWorld;
+
+float boxSd(vec2 p, vec2 c, vec2 h, float r) {
+  vec2 d = abs(p - c) - h + r;
+  return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r;
+}
 
 void main() {
   vec2 xz = vWorld.xz;
@@ -66,6 +82,15 @@ void main() {
   col *= 1. + (g - .5) * .06 * grainFade;
   float glint = step(.9965, hash12(gc + 17.)) * (.5 + .5 * sin(uTime * 2.3 + g * 60. + dot(V, vec3(31., 17., 23.))));
   col += glint * .5 * grainFade * (1. - uFlat);
+
+  // jardín: tierra verde oscura fuera de la terraza y de las casas
+  if (uGarden > 0.) {
+    vec2 dv = xz - uHouse.xy;
+    vec2 hl = vec2(dv.x * uHouse.z - dv.y * uHouse.w, dv.x * uHouse.w + dv.y * uHouse.z);
+    float clearD = min(boxSd(hl, vec2(-2.6, 4.6), vec2(5.7, 5.), 1.6), boxSd(hl, vec2(-1.9, -1.35), vec2(4.9, 4.05), 1.3));
+    float garden = smoothstep(.05, .7, clearD + (vnoise(xz * 1.3) - .5) * .5) * uGarden * (1. - smoothstep(10.5, 12.5, hl.y));
+    col = mix(col, vec3(.16, .27, .18) * (.75 + .5 * n), garden * .9);
+  }
 
   // ola: humedad, lámina de agua, mar profundo hacia el horizonte
   vec4 w = waveCore(xz);

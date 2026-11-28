@@ -23,7 +23,7 @@ export const whatsappUrl = () => {
 
 export const initNav = ({ audio }) => {
   const nav = document.getElementById('nav');
-  const langButtons = nav.querySelectorAll('[data-lang]');
+  const langButtons = document.querySelectorAll('[data-lang]');
   const syncLang = () => {
     langButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === getLang())));
   };
@@ -36,14 +36,34 @@ export const initNav = ({ audio }) => {
   onLangChange(syncLang);
   syncLang();
 
-  const book = document.getElementById('nav-book');
+  // Reservar directo (WhatsApp, sin Airbnb): barra, menú y contacto
+  const bookLinks = ['nav-book', 'menu-book', 'contact-wa'].map((id) => document.getElementById(id)).filter(Boolean);
   const syncBook = () => {
-    book.href = whatsappUrl();
+    bookLinks.forEach((a) => {
+      a.href = whatsappUrl();
+      a.target = '_blank';
+      a.rel = 'noopener';
+    });
   };
-  book.target = '_blank';
-  book.rel = 'noopener';
   onLangChange(syncBook);
   syncBook();
+
+  // Menú: botón en la barra (aparece cuando el menú ya se ha mostrado en la historia)
+  const menuBtn = document.getElementById('nav-menu');
+  const setMenuOpen = (open) => {
+    document.documentElement.classList.toggle('menu-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.dataset.i18nAria = open ? 'menu.close' : 'menu.open';
+    menuBtn.setAttribute('aria-label', t(menuBtn.dataset.i18nAria));
+  };
+  menuBtn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    setMenuOpen(!document.documentElement.classList.contains('menu-open'));
+  });
+  document.querySelectorAll('#menu a').forEach((a) => a.addEventListener('click', () => setMenuOpen(false)));
+  window.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') setMenuOpen(false);
+  });
 
   const sound = document.getElementById('sound');
   let hinted = false;
@@ -66,4 +86,5 @@ export const initNav = ({ audio }) => {
   });
 
   requestAnimationFrame(() => nav.classList.add('is-ready'));
+  return { setMenuOpen, showMenuButton: () => nav.classList.add('has-menu') };
 };

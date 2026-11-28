@@ -25,10 +25,24 @@ export const TRANSLATIONS = {
     // 2 · Match cut
     'cut.line': '…es donde vas a dormir.',
 
-    // Marcador provisional (se sustituye en la Fase 2)
-    'phase.kicker': 'Fase 2',
-    'phase.title': 'Túnel y secciones de la casa',
+    // Menú (aparece cuando la concha se ha convertido en la casa)
+    'menu.book': 'Reservar',
+    'menu.contact': 'Contacto',
+    'menu.gallery': 'Galería',
+    'menu.label': 'Menú',
+    'menu.open': 'Abrir el menú',
+    'menu.close': 'Cerrar el menú',
+
+    // Galería (marcador provisional: se completa en la Fase 2)
+    'phase.kicker': 'Galería · Fase 2',
+    'phase.title': 'La casa por dentro',
     'phase.note': 'Aquí llegan el túnel de nácar y las fotos de la casa.',
+
+    // Contacto (datos provisionales)
+    'contact.kicker': 'Contacto',
+    'contact.title': 'Escríbenos directo, sin intermediarios',
+    'contact.place': 'Isla Mujeres, Quintana Roo, México',
+    'contact.note': 'Datos provisionales: a confirmar con los propietarios.',
 
     // Segmentos de reemplazo (fotos que aún faltan)
     'placeholder.label': 'foto pendiente',
@@ -52,9 +66,21 @@ export const TRANSLATIONS = {
 
     'cut.line': "…it's where you'll sleep.",
 
-    'phase.kicker': 'Phase 2',
-    'phase.title': 'Tunnel and house sections',
+    'menu.book': 'Book',
+    'menu.contact': 'Contact',
+    'menu.gallery': 'Gallery',
+    'menu.label': 'Menu',
+    'menu.open': 'Open the menu',
+    'menu.close': 'Close the menu',
+
+    'phase.kicker': 'Gallery · Phase 2',
+    'phase.title': 'Inside the house',
     'phase.note': 'The mother-of-pearl tunnel and the house photos go here.',
+
+    'contact.kicker': 'Contact',
+    'contact.title': 'Write to us directly, no middlemen',
+    'contact.place': 'Isla Mujeres, Quintana Roo, Mexico',
+    'contact.note': 'Provisional details: to be confirmed with the owners.',
 
     'placeholder.label': 'photo pending',
   },

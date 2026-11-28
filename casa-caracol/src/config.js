@@ -23,9 +23,11 @@ export const CONFIG = {
   // En iPhone un gesto de deslizar recorre ~100–130 vh.
   story: {
     introHold: 16, // el texto de la intro se desvanece
-    descent: 150, // la cámara baja a la arena y gira alrededor de la concha
-    cut: 105, // fundido 3D → foto real de las puntas
-    cutHold: 70, // la foto se queda, entra la frase
+    descent: 125, // la cámara baja a la arena y gira hasta la corona de puntas
+    crownHold: 12, // pausa breve en la corona ("No es solo un caracol…")
+    assemble: 170, // la concha se convierte en la casa, la cámara sube como un dron
+    cut: 85, // fundido maqueta → foto aérea
+    menuHold: 90, // aparece el menú (Reservar · Contacto · Galería)
   },
 
   // Ola: un ciclo completo (llega, moja la concha, se retira, la arena se seca).
