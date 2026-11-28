@@ -7,6 +7,9 @@ import { G, patch, LAYER_UNDERWATER } from './core.js';
 import { makeStool } from './stool.js';
 
 export const POOL_R = 1.2;
+// il salotto (divano, piscina, sgabello, ghiaia) è disegnato in scala 1:1 dalle foto e poi ingrandito
+export const PIT_K = 1.4;
+export const POOL_RW = POOL_R * PIT_K;   // raggio della piscina nel mondo
 export const POOL_DEPTH = 1.35;
 export const LOT = { x0: -2.5, x1: 2.5, z0: -14, z1: 14 };
 export const SOFA = { cx: 0.03, cz: -1.55, rOut: 1.6, rWall: 1.43, rSeat: 0.83 };
@@ -539,6 +542,12 @@ export function buildCourtyard(scene) {
   studio.add(inner);
   studio.position.set(STUDIO.x, STUDIO.y, STUDIO.z);
   studio.rotation.y = STUDIO.rot;
+  // tutto il resto è il salotto: si ingrandisce attorno al centro della piscina
+  const pit = new THREE.Group(); pit.name = 'salotto';
+  for (const o of [...group.children]) pit.add(o);
+  pit.scale.setScalar(PIT_K);
+  group.add(pit);
+  G.uWaterY.value = (PLATFORM_Y - 0.07) * PIT_K;
   group.add(studio);
   studioPoint(0, 1.6, -4.55, hotspots.nosotros);
 

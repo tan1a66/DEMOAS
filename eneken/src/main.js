@@ -5,7 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { createRenderer, G, QUALITY, MOBILE } from './gl/core.js';
 import { loadTextures, makeGobo } from './gl/textures.js';
-import { buildCourtyard, POOL_R } from './gl/courtyard.js';
+import { buildCourtyard, POOL_RW as POOL_R, PIT_K } from './gl/courtyard.js';
 import { buildPlants3D } from './gl/plants3d.js';
 import { buildWorld } from './gl/world.js';
 import { buildWater } from './gl/water.js';
@@ -145,7 +145,7 @@ const sky = { set visible(v) { scene.background = v ? skyTex : null; }, get visi
 const courtyard = buildCourtyard(scene);
 const world = buildWorld(scene, renderer);
 // tappe e segnaposto: 0 il salotto (Enekén Studio), 1 lo studio (storia e visione), 2 la piazza alta (contatti)
-const PIN_POS = [new THREE.Vector3(0.03, 1.25, -1.6), courtyard.hotspots.nosotros, world.hotContacto];
+const PIN_POS = [new THREE.Vector3(0.03, 1.25, -1.6).multiplyScalar(PIT_K), courtyard.hotspots.nosotros, world.hotContacto];
 scene.fog = new THREE.Fog(0x9da1b0, 70, 320);
 let water = null, director = null;
 
@@ -177,7 +177,7 @@ const ready = (async () => {
   realProgress = 0.82;
   try { await document.fonts.ready; } catch (e) { /* sin fuentes */ }
   // compilar todos los shaders con la cámara del pit y de la sala (evita tirones luego)
-  courtyard.group.visible = true; sky.visible = true; world.reflector.visible = true;
+  courtyard.group.visible = true; sky.visible = true;
   camera.position.set(0, 12, 2); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
   if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
   renderer.render(scene, camera);

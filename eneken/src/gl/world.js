@@ -1,20 +1,19 @@
 // Il castello di Enekén sopra le nuvole, fatto con le opere dello studio:
-// piazza 1 = la corte di Casa Skoura; una porta ad arco nel muro est e una scala portano alla
-// piazza 2 = ODA Casa Rosa (l'arco a ogiva con la porta di legno nella vasca che riflette, le pietre conservate);
-// attraverso l'arco una scala curva sale alla piazza 3 = il taller di Miguel Tapia (il disco di legno
-// tornito nel muro e la sfera intagliata). Tutto in chukum e pietra chiara. Sotto, il mare di nuvole.
+// piazza 1 = il salotto di Casa Skoura con la piscina; una lunga scala curva sale al bastione dello studio;
+// dal bordo est una scala porta alla piazza 2 (la vasca che riflette, le pietre conservate di ODA Casa Rosa);
+// una scala curva sale alla piazza 3 = la scultura di listoni (l'agave di Enekén). Niente porte isolate:
+// solo terrazze, scale e muri. Tutto in chukum e pietra chiara. Sotto, il mare di nuvole.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { G, patch, QUALITY, COMMON_FRAG } from './core.js';
 import { GATE, STUDIO } from './courtyard.js';
-import { buildSlatSculpture } from './slats.js';
+import { buildLogoSculpture } from './sculpture.js';
 
 export const P1 = { x: 0, y: 0, z: -1, r: 10 };       // la terrazza aperta: lo studio e il salotto (Casa Skoura)
-export const P2 = { x: 22.8, y: 3.2, z: GATE.z, r: 7.0 };
 export const P3 = { x: 31.0, y: 7.6, z: -12.6, r: 6.0 };
 export const PS = { x: STUDIO.x, y: STUDIO.y, z: STUDIO.z, r: 8.6 };   // il bastione dello studio: due piani più su, a nord-ovest
 // la lunga scala tra i due piani: esce a nord dal salotto e gira a ovest fino al bastione
+export const P3_STAIR = { S: new THREE.Vector3(P1.r - 0.12, 0, GATE.z), C: new THREE.Vector3(P3.x, 0, GATE.z), E: new THREE.Vector3(P3.x, 0, P3.z + P3.r - 0.1), w: 4.2 };
 export const STUDIO_STAIR = { S: new THREE.Vector3(0, 0, -10.9), C: new THREE.Vector3(0, 0, PS.z), E: new THREE.Vector3(PS.x + PS.r - 0.1, 0, PS.z), w: 4.2 };
 
 // curva di Bézier quadratica sul piano, percorsa a velocità costante (u = frazione della lunghezza)
@@ -34,8 +33,6 @@ export function flatCurve(S, C, E) {
 }
 const BASE = -16;              // fondo dei basamenti (nascosto nelle nuvole)
 const CLOUD_Y = -9;
-const POOL2 = { x: P2.x + 1.4, z: P2.z, r: 3.0, rim: 0.42 };
-const ARCH = { w: 3.2, h: 4.8, d: 0.9, open: 1.5, spring: 2.4 };
 
 function mat(color, key, { tri = 0.4, normal = 0.7, mottle = 0.3, rough = 0.88 } = {}) {
   const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: rough, envMapIntensity: 0.55 });
@@ -53,25 +50,6 @@ function extrudeUp(shape, h, bevel = 0.015, curveSegments = 64) {
   const g = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.001, h - bevel * 2), bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments });
   g.rotateX(-Math.PI / 2); g.translate(0, bevel, 0);
   return g;
-}
-// arco a ogiva equilatero (le porte di ODA Casa Rosa): apice a 0.866·w sopra l'imposta
-function ogiveHole(path, cx, w, spring) {
-  path.moveTo(cx - w / 2, -0.01); path.lineTo(cx + w / 2, -0.01); path.lineTo(cx + w / 2, spring);
-  path.absarc(cx - w / 2, spring, w, 0, Math.PI / 3, false);
-  path.absarc(cx + w / 2, spring, w, (2 * Math.PI) / 3, Math.PI, false);
-  path.lineTo(cx - w / 2, -0.01);
-  return path;
-}
-function ogiveRing(w, spring, t) {
-  const s = new THREE.Shape(), W = w + 2 * t;
-  s.moveTo(-W / 2, 0); s.lineTo(-W / 2, spring);
-  s.absarc(W / 2, spring, W, Math.PI, (2 * Math.PI) / 3, true);
-  s.absarc(-W / 2, spring, W, Math.PI / 3, 0, true);
-  s.lineTo(W / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, spring);
-  s.absarc(-w / 2, spring, w, 0, Math.PI / 3, false);
-  s.absarc(w / 2, spring, w, (2 * Math.PI) / 3, Math.PI, false);
-  s.lineTo(-w / 2, 0); s.lineTo(-W / 2, 0);
-  return s;
 }
 // muro con vano ad arco (forma nel piano u = orizzontale, v = altezza)
 function archHole(path, cx, w, spring) {
@@ -102,8 +80,7 @@ export function buildWorld(scene, renderer) {
   const mWallD = mat('#ad6b52', 'w_wallD', { tri: 0.25, normal: 0.55, mottle: 0.34 }); mWallD.side = THREE.DoubleSide;
 
   // ---------------------------------------------------------------- piazza 1: terrazza aperta sul cielo
-  const PORTAL_X = 9.3;
-  {
+    {
     const t = add(new THREE.CylinderGeometry(P1.r, P1.r * 1.06, P1.y - 0.32 - BASE, 128), mBase);
     t.position.set(P1.x, (P1.y - 0.32 + BASE) / 2, P1.z);
     const top = add(new THREE.CylinderGeometry(P1.r + 0.05, P1.r + 0.05, 0.3, 128), mFloor);
@@ -122,119 +99,10 @@ export function buildWorld(scene, renderer) {
       const pq = add(extrudeUp(annularSector(PS.r - 0.26, PS.r, a0, a1), 0.7), mWall);
       pq.position.set(PS.x, PS.y, PS.z);
     }
-    // parapetto basso (0,7 m): tutto resta aperto; varco a est per l'arco e la scala
-    for (const [a0, a1] of [[0.2, Math.PI / 2 - 0.22], [Math.PI / 2 + 0.22, Math.PI * 1.5 - 0.2], [Math.PI * 1.5 + 0.2, Math.PI * 2 - 0.2]]) {
+    // parapetto basso (0,7 m): tutto resta aperto; varchi per le scale (est, nord, sud)
+    for (const [a0, a1] of [[0.25, Math.PI / 2 - 0.22], [Math.PI / 2 + 0.22, Math.PI * 1.5 - 0.2], [Math.PI * 1.5 + 0.2, Math.PI * 2 - 0.25]]) {
       const pp = add(extrudeUp(annularSector(P1.r - 0.26, P1.r, a0, a1), 0.7), mWall);
       pp.position.set(P1.x, P1.y, P1.z);
-    }
-    // l'arco libero sul bordo: la porta verso la piazza 2 (Visión)
-    const W2 = 4.2, Hh = 5.2, op = 2.6, sp = 2.9;
-    const ps = new THREE.Shape();
-    ps.moveTo(-W2 / 2, 0); ps.lineTo(W2 / 2, 0); ps.lineTo(W2 / 2, Hh); ps.lineTo(-W2 / 2, Hh); ps.lineTo(-W2 / 2, 0);
-    ps.holes.push(archHole(new THREE.Path(), 0, op, sp));
-    const pw = add(new THREE.ExtrudeGeometry(ps, { depth: 0.5, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2, curveSegments: 32 }), mWall);
-    pw.rotation.y = -Math.PI / 2; pw.position.set(PORTAL_X - 0.25, 0, GATE.z);
-    const pr = add(new THREE.ExtrudeGeometry(archRing(op, sp, 0.18), { depth: 0.6, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 2, curveSegments: 32 }), mStone);
-    pr.rotation.y = -Math.PI / 2; pr.position.set(PORTAL_X - 0.3, 0, GATE.z);
-  }
-
-  // ---------------------------------------------------------------- scala dalla porta est alla piazza 2
-  const xs0 = PORTAL_X + 0.3, xs1 = P2.x - P2.r + 0.1, W = 3.2;
-  {
-    const N = Math.round(P2.y / 0.2), run = (xs1 - xs0) / N;
-    const prof = new THREE.Shape();
-    prof.moveTo(xs0, CLOUD_Y - 2); prof.lineTo(xs0, -0.001);
-    for (let k = 1; k <= N; k++) { prof.lineTo(xs0 + (k - 1) * run, k * 0.2); prof.lineTo(xs0 + k * run, k * 0.2); }
-    prof.lineTo(xs1, CLOUD_Y - 2); prof.lineTo(xs0, CLOUD_Y - 2);
-    const st = add(new THREE.ExtrudeGeometry(prof, { depth: W, bevelEnabled: false }), mFloor);
-    st.position.z = GATE.z - W / 2;
-    // spallette inclinate
-    for (const side of [-1, 1]) {
-      const ch = new THREE.Shape();
-      ch.moveTo(xs0, CLOUD_Y - 2); ch.lineTo(xs0, 1.15); ch.lineTo(xs1, P2.y + 0.95); ch.lineTo(xs1, CLOUD_Y - 2); ch.lineTo(xs0, CLOUD_Y - 2);
-      const cg = add(new THREE.ExtrudeGeometry(ch, { depth: 0.24, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 }), mWall);
-      cg.position.z = GATE.z + side * (W / 2 + 0.12) - 0.12;
-    }
-  }
-
-  // ---------------------------------------------------------------- piazza 2 (Visión)
-  let reflector = null;
-  const archDoors = [];
-  {
-    const t = add(new THREE.CylinderGeometry(P2.r, P2.r * 1.06, P2.y - 0.32 - BASE, 128), mBase);
-    t.position.set(P2.x, (P2.y - 0.32 + BASE) / 2, P2.z);
-    const top = add(new THREE.CylinderGeometry(P2.r + 0.05, P2.r + 0.05, 0.3, 128), mFloor);
-    top.position.set(P2.x, P2.y - 0.15, P2.z);
-    // parapetto con due aperture: ovest (arrivo della scala) ed est (scala curva)
-    for (const [a0, a1] of [[0.3, Math.PI - 0.3], [Math.PI + 0.3, 2 * Math.PI - 0.3]]) {
-      const pp = add(extrudeUp(annularSector(P2.r - 0.3, P2.r, a0, a1), 0.95), mWall);
-      pp.position.set(P2.x, P2.y, P2.z);
-    }
-    // vasca tonda con bordo, e l'acqua che riflette come uno specchio
-    const rim = add(extrudeUp(annularSector(POOL2.r, POOL2.r + 0.35, 0, Math.PI * 2, 128), POOL2.rim + 0.06), mStone);
-    rim.position.set(POOL2.x, P2.y, POOL2.z);
-    const bed = add(new THREE.CircleGeometry(POOL2.r, 96).rotateX(-Math.PI / 2), mDark, { cast: false });
-    bed.position.set(POOL2.x, P2.y + 0.01, POOL2.z);
-    const s = QUALITY.refract;
-    const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-    reflector = new Reflector(new THREE.CircleGeometry(POOL2.r, 96), {
-      textureWidth: Math.round(size.x * s), textureHeight: Math.round(size.y * s), color: 0x8fa5a0, clipBias: 0.003,
-    });
-    reflector.rotateX(-Math.PI / 2);
-    reflector.position.set(POOL2.x, P2.y + POOL2.rim - 0.04, POOL2.z);
-    reflector.visible = false;
-    group.add(reflector);
-
-    // il grande arco nella vasca: muro di terracotta, arco di pietra chiara, porta di legno
-    const baseY = P2.y + POOL2.rim - 0.06;
-    const ws = new THREE.Shape();
-    ws.moveTo(-ARCH.w / 2, 0); ws.lineTo(ARCH.w / 2, 0); ws.lineTo(ARCH.w / 2, ARCH.h - 0.5); ws.lineTo(ARCH.w / 2 - 0.5, ARCH.h - 0.5);
-    ws.lineTo(ARCH.w / 2 - 0.5, ARCH.h); ws.lineTo(-ARCH.w / 2 + 0.9, ARCH.h); ws.lineTo(-ARCH.w / 2 + 0.9, ARCH.h - 0.25); ws.lineTo(-ARCH.w / 2, ARCH.h - 0.25); ws.lineTo(-ARCH.w / 2, 0);
-    ws.holes.push(ogiveHole(new THREE.Path(), 0, ARCH.open, ARCH.spring));
-    const wall = add(new THREE.ExtrudeGeometry(ws, { depth: ARCH.d, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2, curveSegments: 40 }), mWall);
-    wall.rotation.y = -Math.PI / 2; wall.position.set(POOL2.x - ARCH.d / 2, baseY, POOL2.z);
-    const ring = add(new THREE.ExtrudeGeometry(ogiveRing(ARCH.open, ARCH.spring, 0.3), { depth: ARCH.d + 0.12, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2, curveSegments: 40 }), mStone);
-    ring.rotation.y = -Math.PI / 2; ring.position.set(POOL2.x - ARCH.d / 2 - 0.06, baseY, POOL2.z);
-    const key = add(new RoundedBoxGeometry(ARCH.d + 0.2, 0.5, 0.42, 2, 0.02), mStone);
-    key.position.set(POOL2.x, baseY + ARCH.spring + ARCH.open * 0.866 + 0.32, POOL2.z);
-    // gradini di pietra che emergono dall'acqua, da entrambi i lati
-    for (const side of [-1, 1]) for (let k = 0; k < 2; k++) {
-      const g = add(new RoundedBoxGeometry(0.5, 0.2 + k * 0.0, ARCH.open + 0.4, 2, 0.02), mStone);
-      g.position.set(POOL2.x + side * (ARCH.d / 2 + 0.25 + k * 0.5), baseY - 0.02 - k * 0.16, POOL2.z);
-    }
-    // ante di legno incernierate ai lati del vano
-    for (const side of [-1, 1]) {
-      const pivot = new THREE.Group();
-      pivot.position.set(POOL2.x + ARCH.d / 2 - 0.1, baseY, POOL2.z + side * ARCH.open / 2);
-      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.08, ARCH.spring, ARCH.open / 2 - 0.02), mWood);
-      leaf.position.set(0, ARCH.spring / 2, -side * (ARCH.open / 4));
-      leaf.castShadow = leaf.receiveShadow = true;
-      pivot.add(leaf);
-      group.add(pivot);
-      archDoors.push({ pivot, side });
-    }
-    // lunetta di legno a ogiva sopra le ante
-    const fs = new THREE.Shape(), w = ARCH.open;
-    fs.moveTo(-w / 2, 0); fs.lineTo(w / 2, 0); fs.absarc(-w / 2, 0, w, 0, Math.PI / 3, false); fs.absarc(w / 2, 0, w, (2 * Math.PI) / 3, Math.PI, false);
-    const fan = add(new THREE.ShapeGeometry(fs, 24), mWood);
-    fan.rotation.y = -Math.PI / 2; fan.position.set(POOL2.x + ARCH.d / 2 - 0.12, baseY + ARCH.spring, POOL2.z);
-    // pietre conservate (le rovine di Casa Rosa) ai bordi della vasca
-    const mLime = mat('#c9b48e', 'w_lime', { tri: 1.2, normal: 1.8, mottle: 0.45, rough: 0.95 });
-    const ruin = (seed, w, h, d) => {
-      const g = new THREE.BoxGeometry(w, h, d, 14, 24, 5), p = g.attributes.position, v = new THREE.Vector3();
-      for (let i = 0; i < p.count; i++) {
-        v.fromBufferAttribute(p, i);
-        const top = (v.y + h / 2) / h;
-        v.y -= (top > 0.7 ? (top - 0.7) * 3.3 * (0.5 + 0.5 * Math.sin(v.x * 5 + seed * 3)) : 0) * h * 0.25;
-        const n = Math.sin(v.x * 3.1 + seed) * Math.sin(v.y * 2.3 + seed * 1.7) * Math.sin(v.z * 4.1 + seed) + 0.4 * Math.sin(v.y * 9 + v.x * 7 + seed);
-        v.x *= 1 + 0.06 * n; v.z *= 1 + 0.12 * n;
-        p.setXYZ(i, v.x, v.y, v.z);
-      }
-      g.computeVertexNormals();
-      return g;
-    };
-    for (const [x, z, w, h, d, ry] of [[P2.x - 2.2, P2.z - 3.6, 1.6, 2.4, 0.5, 0.5], [P2.x + 3.1, P2.z + 3.4, 1.0, 1.7, 0.45, -0.7], [P2.x + 3.6, P2.z - 3.2, 0.7, 1.1, 0.5, 0.9]]) {
-      const r = add(ruin(x, w, h, d), mLime); r.position.set(x, P2.y + h / 2 - 0.05, z); r.rotation.y = ry;
     }
   }
 
@@ -281,8 +149,9 @@ export function buildWorld(scene, renderer) {
   };
   // la scala larga dal salotto alla terrazza alta dello studio
   stair(STUDIO_STAIR.S, STUDIO_STAIR.C, STUDIO_STAIR.E, P1.y, PS.y, STUDIO_STAIR.w, [-1, 1]);
-  // la scala curva dalla piazza 2 alla piazza 3
-  stair(new THREE.Vector3(P2.x + P2.r - 0.1, 0, P2.z), new THREE.Vector3(P3.x + 4.0, 0, -0.6), new THREE.Vector3(P3.x, 0, P3.z + P3.r - 0.1), P2.y, P3.y, 3.2, [1, -1]);
+  // la lunga scala dal bordo est del salotto alla piazza alta: corre verso est e gira a nord, così si arriva
+  // davanti alla scultura
+  stair(P3_STAIR.S, P3_STAIR.C, P3_STAIR.E, P1.y, P3.y, P3_STAIR.w, [1, -1]);
   // la grande scala d'ingresso: sale dal mare di nuvole fino al bordo sud della terrazza del salotto
   stair(new THREE.Vector3(10.5, 0, 26.0), new THREE.Vector3(0.3, 0, 18.5), new THREE.Vector3(0, 0, P1.z + P1.r - 0.1), CLOUD_Y + 1.2, P1.y, 5.2, [-1, 1]);
 
@@ -309,10 +178,10 @@ export function buildWorld(scene, renderer) {
     }
     const dr = add(new THREE.TorusGeometry(1.62, 0.12, 16, 96), mStone);   // oculo aperto sul cielo
     dr.position.set(P3.x, P3.y + 3.2, zc + 0.39);
-    // al centro della piazza: la grande costruzione di legno — il logo di Enekén fatto di listelli
-    const plinth = add(new RoundedBoxGeometry(4.6, 0.45, 2.2, 2, 0.04), mStone);
+    // al centro della piazza: la grande costruzione di legno — il logo di Enekén fatto con 7 lastre
+    const plinth = add(new RoundedBoxGeometry(4.6, 0.45, 2.2, 2, 0.04), mWall);   // in chukum: il testo chiaro resta leggibile
     plinth.position.set(P3.x, P3.y + 0.225, P3.z);
-    const sc = buildSlatSculpture(5.2);
+    const sc = buildLogoSculpture(5.2);
     sc.mesh.position.set(P3.x, P3.y + 0.45, P3.z);
     group.add(sc.mesh);
   }
@@ -338,10 +207,6 @@ export function buildWorld(scene, renderer) {
   for (const [x, y, z, r] of [[-42, -2, -58, 6], [64, 1, -36, 5], [36, -4, 52, 4.5]]) {
     const b = add(new THREE.CylinderGeometry(r, r * 1.15, y - BASE, 48), mBase, { cast: false });
     b.position.set(x, (y + BASE) / 2, z);
-    const ws = new THREE.Shape(); ws.moveTo(-2.2, 0); ws.lineTo(2.2, 0); ws.lineTo(2.2, 4.4); ws.lineTo(-2.2, 4.4); ws.lineTo(-2.2, 0);
-    ws.holes.push(archHole(new THREE.Path(), 0, 1.6, 2.4));
-    const aw = add(new THREE.ExtrudeGeometry(ws, { depth: 0.8, bevelEnabled: false, curveSegments: 24 }), mWall, { cast: false });
-    aw.position.set(x, y, z); aw.rotation.y = Math.atan2(-x, -z);
   }
 
   // ---------------------------------------------------------------- banco di nuvole (volumetrico, a strati)
@@ -402,9 +267,5 @@ export function buildWorld(scene, renderer) {
   const puffMat = { set opacity(v) { for (const m of cloudMats) m.uniforms.uFade.value = Math.min(1, v / 0.85); cf.visible = v > 0.05; } };
 
   const hotContacto = new THREE.Vector3(P3.x, P3.y + 3.0, P3.z);
-  const hotVision = new THREE.Vector3(PORTAL_X, 1.3, GATE.z);
-  return {
-    group, reflector, archDoors, puffMat, hotContacto, hotVision,
-    setArchOpen(k) { for (const d of archDoors) d.pivot.rotation.y = d.side * (0.22 + 1.2 * k); },
-  };
+  return { group, puffMat, hotContacto };
 }

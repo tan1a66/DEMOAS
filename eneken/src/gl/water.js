@@ -2,7 +2,7 @@
 // superficie con refracción del vaso, reflejo del cielo, destellos de sol y salpicadura con gotas.
 import * as THREE from 'three';
 import { G, QUALITY, COMMON_FRAG, canFloatRT, patch, LAYER_UNDERWATER } from './core.js';
-import { POOL_R } from './courtyard.js';
+import { POOL_RW as POOL_R } from './courtyard.js';   // raggio nel mondo (il salotto è ingrandito)
 
 const FS_TRI = new THREE.BufferGeometry();
 FS_TRI.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
