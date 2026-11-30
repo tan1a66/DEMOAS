@@ -11,30 +11,28 @@ npm run build:preview  # un solo file: dist-preview/index.html (si apre con dopp
 ```
 
 Parametri utili nell'URL:
-- `?p=0.36` salta a un punto dello scroll (tappe: 0.36 Enekén Studio, 0.64 Historia, 0.98 Contacto) · `?k=0.3` congela l'entrata
+- `?p=0.36` salta a un punto dello scroll (0.36 la home, 0.98 la fine della strada) · `?b=hist|cont` sceglie la strada · `?k=0.3` congela l'entrata
 - `?cam=px,py,pz,tx,ty,tz` camera fissa (revisione) · `?norender` prova dello scroll senza disegno
 - `?fast` intro accelerata · `?debug` fps e oggetti in console · `?capture` orologio manuale (registrazione video)
 
 ## Stato
-Ispirazione di esperienza: ORVAE (Undream Studio, Awwwards) — un mondo di architetture sopra le nuvole con tappe.
-Qui il mondo è fatto con le opere di Enekén. **Lo scroll guida tutto**: senza scroll la camera è ferma; ogni tappa è
-obbligatoria (un gesto porta al massimo alla tappa successiva, si riparte con un gesto nuovo a camera ferma).
-Tra una tappa e l'altra il drone **ripercorre sempre le scale**.
-- [x] **Caricamento** — logo in inchiostro su crema; la linea di base è la barra
-- [x] **Entrata** — la carta si apre sulla cittadella sospesa sul banco di nuvole; scrollando si scende ai piedi della
-      grande scala che sale dalle nuvole e la si risale
-- [x] **Plaza 01 · Enekén Studio** — il salotto di Casa Skoura e la piscina (ingranditi), sulla terrazza aperta
-- [x] **Scala** — dal salotto una lunga scala curva sale di due piani fino al bastione dello studio
-- [x] **Plaza 02 · Historia y visión** — dentro lo studio, sul suo bastione (altro piano, staccato dal salotto):
-      tavolo con i plastici, le tavole alle pareti, il disco, la sfera e i totem di Miguel Tapia
-- [x] **Plaza 03 · Contacto** — si esce lentamente dalla porta aperta, si riscende la scala dello studio, si attraversa
-      il salotto e si sale la lunga scala fino alla piazza alta: al centro il logo di Enekén fatto con 7 grandi lastre
-      di legno; mailto info@nkn.mx, Instagram
-- [x] Titoli centrati nel carattere della intro (Cormorant, maiuscole spaziate come il marchio ENEKĒN)
-- [x] Niente porte isolate né bastioni senza tappa
+Ispirazione di esperienza: ORVAE (Undream Studio, Awwwards) — un mondo di architetture sopra le nuvole.
+**Tre bastioni** (pianta in `src/gl/layout.js`): si sale dalle nuvole alla **home** (il logo di Enekén fatto con
+7 lastre di legno); da lì si diramano due scale: a sinistra la **storia** (l'ufficio di Enekén — per ora lo studio,
+in attesa del materiale dell'ufficio), a destra i **contatti** (il salotto di Casa Skoura con la piscina).
+- [x] **Entrata** — la carta si apre direttamente sulla grande scala che sale dalle nuvole (nessuna panoramica);
+      scrollando la si risale fino alla home
+- [x] **Scroll** — guida tutto; senza scroll la camera è ferma; ogni tappa è obbligatoria (un gesto arriva al
+      massimo alla tappa successiva); alla home si va avanti solo scegliendo una strada
+- [x] **Scelta della strada** — un tocco su una scala (o sulla sua annotazione, o ←/→ da tastiera) la accende:
+      i gradini si illuminano e compare «Toca otra vez…»; un secondo tocco (o Invio) conferma e il drone la sale
+- [x] **Contatti al tramonto** — salendo verso i contatti il sole scende e si scalda: cielo, nuvole, nebbia,
+      riflesso della piscina e ombre lunghe
+- [x] Il drone ripercorre sempre le scale; tornando indietro con lo scroll si riscende alla home
+- [x] Titoli centrati nel carattere della intro (Cormorant, maiuscole spaziate); annotazioni sulle scale come in
+      una tavola di progetto (numero in corsivo, filo sottile)
 - [x] Cielo fotografico (Poly Haven, CC0), banco di nuvole volumetrico a strati, piante e alberi veri (Poly Haven, CC0)
-- [x] Tappe raggiungibili anche dal menu, dai segnaposto e da tastiera (frecce, spazio); ES/EN
-- [ ] Testi definitivi (per ora segnaposto: li manda Alessia)
+- [ ] L'ufficio di Enekén (storia) e i testi definitivi: li manda Alessia
 
 ## Struttura
 - `src/logo-data.js` — il logo ricalcato: 7 forme separate (punto, gambo, 4 foglie, linea di base).

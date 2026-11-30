@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { patch } from './core.js';
 import { PIT_K } from './courtyard.js';
+import { H, PS } from './layout.js';
 
 const URLS = {
   anthurium: new URL('../assets/plants/anthurium_botany_01.glb', import.meta.url).href,
@@ -27,8 +28,6 @@ const LAYOUT = [
   ['fern', -1.15, -4.15, 1.5, 0.6], ['fern', 1.35, -4.2, 1.4, 1.7], ['calathea', -1.55, -3.75, 1.5, 0.9],
   // alberi veri (pachira aquatica, Poly Haven CC0) sulle terrazze — [tipo, x, z, scala, giro, quota]
   ['tree', -6.0, 2.6, 3.6, 0.3, 0], ['tree', -6.4, -4.6, 2.7, 4.1, 0], ['tree', 6.8, 5.6, 2.6, 1.2, 0],
-  ['tree', 27.0, -11.0, 2.6, 1.4, 7.6],
-  ['tree', -11.2, -15.0, 2.4, 0.9, 6.4], ['tree', -11.0, -28.0, 2.3, 3.3, 6.4],   // sul bastione dello studio, ai lati dell'arrivo
   // macchie di verde ai piedi degli alberi
   ['anthurium', -6.2, 3.1, 1.6, 0.4], ['fern', -5.0, 1.6, 1.6, 2.2], ['calathea', 7.0, -4.9, 1.6, 1.1], ['fern', 6.0, 6.6, 1.5, 0.3],
 ];
@@ -65,7 +64,12 @@ export async function buildPlants3D(parent, manager) {
 
   const R = rnd(17);
   const byVariant = new Map();
-  for (let [kind, x, z, s, rot, y = 0] of LAYOUT) {
+  // alberi sulla home (ai lati della scultura) e sul bastione della storia (ai lati dell'ufficio)
+  const extra = [
+    ['tree', H.x - 5.4, H.z + 3.6, 2.6, 1.4, H.y], ['tree', H.x + 5.4, H.z + 3.4, 2.4, 0.4, H.y],
+    ['tree', PS.x + 5.71 + 1.42, PS.z - 3.95 + 2.06, 2.4, 0.9, PS.y], ['tree', PS.x - 5.71 + 1.42, PS.z + 3.95 + 2.06, 2.3, 3.3, PS.y],
+  ];
+  for (let [kind, x, z, s, rot, y = 0] of [...LAYOUT, ...extra]) {
     // le piante attorno al salotto seguono il suo ingrandimento
     if (kind !== 'tree' && y === 0 && Math.hypot(x, z) < 5) { x *= PIT_K; z *= PIT_K; s *= 1.25; }
     const vs = kinds[kind];

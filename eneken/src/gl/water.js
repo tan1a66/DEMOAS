@@ -148,7 +148,7 @@ export function buildWater(renderer, parent, sky) {
         vec2 offV = (viewMatrix * vec4(n.x, 0.0, n.z, 0.0)).xy;
         vec3 refr = texture2D(uRefract, suv + offV * 0.45 / max(vClip.w, 0.5)).rgb;
         vec3 R = reflect(-V, n);
-        vec3 sky = texture2D(uSky, equirectUv(R)).rgb * uSkyInt;
+        vec3 sky = texture2D(uSky, equirectUv(R)).rgb * uSkyInt * mix(vec3(1.0), vec3(1.25, 0.7, 0.55), uDusk);   // al tramonto il cielo riflesso si scalda
         float occl = smoothstep(0.45, 0.92, R.y);
         vec3 refl = mix(vec3(0.34, 0.15, 0.08) * uSkyInt, sky, occl);   // a ras de agua se refleja el chukum
         float shade = eGobo(vWPos) * sunVis(vWPos);

@@ -36,20 +36,17 @@
     </nav>
 
     <div class="pins" id="pins">
-      <button type="button" class="pin" data-pin="0"><i aria-hidden="true"></i><span data-i18n="nav.nosotros"></span></button>
-      <button type="button" class="pin" data-pin="1"><i aria-hidden="true"></i><span data-i18n="nav.vision"></span></button>
-      <button type="button" class="pin" data-pin="2"><i aria-hidden="true"></i><span data-i18n="nav.contacto"></span></button>
+      <!-- alla home: annotazioni come in una tavola di progetto, appese alle due scale -->
+      <button type="button" class="pin note" data-pin="1"><i aria-hidden="true"></i><b class="lead" aria-hidden="true"></b><span data-i18n="nav.vision"></span><em class="num" aria-hidden="true">i.</em></button>
+      <button type="button" class="pin note" data-pin="2"><i aria-hidden="true"></i><b class="lead" aria-hidden="true"></b><span data-i18n="nav.contacto"></span><em class="num" aria-hidden="true">ii.</em></button>
     </div>
 
+    <p class="choose" id="choose" data-i18n="home.choose" aria-live="polite"></p>
     <div class="panels">
       <section class="panel" id="nosotros" data-panel="0" aria-labelledby="nos-k">
         <p class="kicker" id="nos-k" data-i18n="nos.k"></p>
         <h1 class="ptitle" data-i18n="nos.t"></h1>
         <p class="ptext" data-i18n="nos.p"></p>
-        <figure class="person">
-          <img id="miguel" alt="Miguel Tapia" width="474" height="582" decoding="async" />
-          <figcaption><span class="pname" data-i18n="nos.name"></span><span class="prole" data-i18n="nos.role"></span></figcaption>
-        </figure>
       </section>
       <section class="panel" id="vision" data-panel="1" aria-labelledby="vis-k">
         <p class="kicker" id="vis-k" data-i18n="vis.k"></p>
@@ -60,7 +57,7 @@
           <span class="line" data-i18n="vis.4"></span>
         </p>
       </section>
-      <section class="panel bottom" id="contacto" data-panel="2" aria-labelledby="con-k">
+      <section class="panel" id="contacto" data-panel="2" aria-labelledby="con-k">
         <p class="kicker" id="con-k" data-i18n="con.k"></p>
         <a class="mail" href="mailto:info@nkn.mx">info@nkn.mx</a>
         <a class="ig" href="https://www.instagram.com/nkn.studio/" target="_blank" rel="noopener">@nkn.studio</a>

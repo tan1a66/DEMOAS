@@ -17,6 +17,7 @@ export const LAYER_UNDERWATER = 1;
 export const G = {
   uTime: { value: 0 },
   uSunDir: { value: new THREE.Vector3(0.3, 0.8, 0.52).normalize() }, // sol alto de Mérida, desde el sur-sureste
+  uDusk: { value: 0 },   // 0 = pleno día, 1 = atardecer (camino de los contactos)
   uGoboTex: { value: null },
   uGoboRect: { value: new THREE.Vector4(-14, -36, 28, 50) }, // x0, z0, ancho, largo (m): salotto e studio
   uGoboH: { value: 5.5 },
@@ -51,6 +52,7 @@ export const COMMON_FRAG = /* glsl */ `
 varying vec3 vWPos;
 uniform float uTime;
 uniform vec3 uSunDir;
+uniform float uDusk;
 uniform sampler2D uGoboTex;
 uniform vec4 uGoboRect;
 uniform float uGoboH;

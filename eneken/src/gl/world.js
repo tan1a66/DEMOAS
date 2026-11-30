@@ -1,38 +1,12 @@
-// Il castello di Enekén sopra le nuvole, fatto con le opere dello studio:
-// piazza 1 = il salotto di Casa Skoura con la piscina; una lunga scala curva sale al bastione dello studio;
-// dal bordo est una scala porta alla piazza 2 (la vasca che riflette, le pietre conservate di ODA Casa Rosa);
-// una scala curva sale alla piazza 3 = la scultura di listoni (l'agave di Enekén). Niente porte isolate:
-// solo terrazze, scale e muri. Tutto in chukum e pietra chiara. Sotto, il mare di nuvole.
+// Il castello di Enekén sopra le nuvole, fatto con le opere dello studio. Tre bastioni (pianta in layout.js):
+// la HOME con il logo di legno, da cui si diramano due scale: a sinistra la STORIA (l'ufficio), a destra i
+// CONTATTI (il salotto di Casa Skoura con la piscina). Dalla home scende la grande scala verso le nuvole.
+// Niente porte isolate: solo terrazze, scale e muri. Tutto in chukum e pietra chiara.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { G, patch, QUALITY, COMMON_FRAG } from './core.js';
-import { GATE, STUDIO } from './courtyard.js';
 import { buildLogoSculpture } from './sculpture.js';
-
-export const P1 = { x: 0, y: 0, z: -1, r: 10 };       // la terrazza aperta: lo studio e il salotto (Casa Skoura)
-export const P3 = { x: 31.0, y: 7.6, z: -12.6, r: 6.0 };
-export const PS = { x: STUDIO.x, y: STUDIO.y, z: STUDIO.z, r: 8.6 };   // il bastione dello studio: due piani più su, a nord-ovest
-// la lunga scala tra i due piani: esce a nord dal salotto e gira a ovest fino al bastione
-export const P3_STAIR = { S: new THREE.Vector3(P1.r - 0.12, 0, GATE.z), C: new THREE.Vector3(P3.x, 0, GATE.z), E: new THREE.Vector3(P3.x, 0, P3.z + P3.r - 0.1), w: 4.2 };
-export const STUDIO_STAIR = { S: new THREE.Vector3(0, 0, -10.9), C: new THREE.Vector3(0, 0, PS.z), E: new THREE.Vector3(PS.x + PS.r - 0.1, 0, PS.z), w: 4.2 };
-
-// curva di Bézier quadratica sul piano, percorsa a velocità costante (u = frazione della lunghezza)
-export function flatCurve(S, C, E) {
-  const raw = (t, o) => o.set((1 - t) ** 2 * S.x + 2 * (1 - t) * t * C.x + t * t * E.x, 0, (1 - t) ** 2 * S.z + 2 * (1 - t) * t * C.z + t * t * E.z);
-  const n = 256, lut = [0], a = new THREE.Vector3(), b = new THREE.Vector3();
-  raw(0, a);
-  for (let i = 1; i <= n; i++) { raw(i / n, b); lut.push(lut[i - 1] + a.distanceTo(b)); a.copy(b); }
-  const length = lut[n];
-  const at = (u, o = new THREE.Vector3()) => {
-    const L = Math.min(1, Math.max(0, u)) * length;
-    let i = 1; while (i < n && lut[i] < L) i++;
-    const f = (L - lut[i - 1]) / Math.max(1e-9, lut[i] - lut[i - 1]);
-    return raw((i - 1 + f) / n, o);
-  };
-  return { at, length };
-}
-const BASE = -16;              // fondo dei basamenti (nascosto nelle nuvole)
-const CLOUD_Y = -9;
+import { P1, H, PS, CLOUD_Y, BASE, HIST_STAIR, CONT_STAIR, ENTRY_STAIR, flatCurve, shapeAngle } from './layout.js';
 
 function mat(color, key, { tri = 0.4, normal = 0.7, mottle = 0.3, rough = 0.88 } = {}) {
   const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: rough, envMapIntensity: 0.55 });
@@ -79,38 +53,47 @@ export function buildWorld(scene, renderer) {
   const mDark = mat('#2b1c15', 'w_dark', { tri: 0.3, normal: 0.2, mottle: 0.1, rough: 0.9 });
   const mWallD = mat('#ad6b52', 'w_wallD', { tri: 0.25, normal: 0.55, mottle: 0.34 }); mWallD.side = THREE.DoubleSide;
 
-  // ---------------------------------------------------------------- piazza 1: terrazza aperta sul cielo
-    {
-    const t = add(new THREE.CylinderGeometry(P1.r, P1.r * 1.06, P1.y - 0.32 - BASE, 128), mBase);
-    t.position.set(P1.x, (P1.y - 0.32 + BASE) / 2, P1.z);
-    const top = add(new THREE.CylinderGeometry(P1.r + 0.05, P1.r + 0.05, 0.3, 128), mFloor);
-    top.position.set(P1.x, -0.15, P1.z);
-    const corn = add(new THREE.TorusGeometry(P1.r + 0.06, 0.09, 10, 160).rotateX(Math.PI / 2), mStone);
-    corn.position.set(P1.x, -0.32, P1.z);
-    // basamento sotto il padiglione nord (la casa)
-    // il bastione dello studio (due piani sopra il salotto), con il suo basamento e parapetto
-    const ts = add(new THREE.CylinderGeometry(PS.r, PS.r * 1.06, PS.y - 0.32 - BASE, 128), mBase);
-    ts.position.set(PS.x, (PS.y - 0.32 + BASE) / 2, PS.z);
-    const tsTop = add(new THREE.CylinderGeometry(PS.r + 0.05, PS.r + 0.05, 0.3, 128), mFloor);
-    tsTop.position.set(PS.x, PS.y - 0.15, PS.z);
-    const tsCorn = add(new THREE.TorusGeometry(PS.r + 0.06, 0.09, 10, 160).rotateX(Math.PI / 2), mStone);
-    tsCorn.position.set(PS.x, PS.y - 0.32, PS.z);
-    for (const [a0, a1] of [[0.28, Math.PI * 2 - 0.28]]) {   // varco a est: arriva la scala
-      const pq = add(extrudeUp(annularSector(PS.r - 0.26, PS.r, a0, a1), 0.7), mWall);
-      pq.position.set(PS.x, PS.y, PS.z);
+  // ---------------------------------------------------------------- i tre bastioni
+  // basamento cilindrico, piano, cornice e un parapetto basso (0,7 m) con i varchi per le scale
+  const bastion = (P, gaps) => {
+    const t = add(new THREE.CylinderGeometry(P.r, P.r * 1.06, P.y - 0.32 - BASE, 128), mBase);
+    t.position.set(P.x, (P.y - 0.32 + BASE) / 2, P.z);
+    const top = add(new THREE.CylinderGeometry(P.r + 0.05, P.r + 0.05, 0.3, 128), mFloor);
+    top.position.set(P.x, P.y - 0.15, P.z);
+    const corn = add(new THREE.TorusGeometry(P.r + 0.06, 0.09, 10, 160).rotateX(Math.PI / 2), mStone);
+    corn.position.set(P.x, P.y - 0.32, P.z);
+    // gaps: [direzione nel mondo (dx, dz), mezza larghezza in metri]
+    const g = gaps.map(([dx, dz, hw]) => [((shapeAngle(dx, dz) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), hw / P.r]).sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i < g.length; i++) {
+      const nx = i + 1 < g.length ? g[i + 1] : [g[0][0] + 2 * Math.PI, g[0][1]];
+      const a0 = g[i][0] + g[i][1], a1 = nx[0] - nx[1];
+      if (a1 - a0 < 0.02) continue;
+      const pp = add(extrudeUp(annularSector(P.r - 0.26, P.r, a0, a1), 0.7), mWall);
+      pp.position.set(P.x, P.y, P.z);
     }
-    // parapetto basso (0,7 m): tutto resta aperto; varchi per le scale (est, nord, sud)
-    for (const [a0, a1] of [[0.25, Math.PI / 2 - 0.22], [Math.PI / 2 + 0.22, Math.PI * 1.5 - 0.2], [Math.PI * 1.5 + 0.2, Math.PI * 2 - 0.25]]) {
-      const pp = add(extrudeUp(annularSector(P1.r - 0.26, P1.r, a0, a1), 0.7), mWall);
-      pp.position.set(P1.x, P1.y, P1.z);
-    }
-  }
+  };
+  const dirTo = (P, Q) => { const v = new THREE.Vector2(Q.x - P.x, Q.z - P.z).normalize(); return [v.x, v.y]; };
+  // contatti: varco verso la scala che arriva dalla home
+  bastion(P1, [[...dirTo(P1, CONT_STAIR.E), 2.5]]);
+  // storia (l'ufficio)
+  bastion(PS, [[...dirTo(PS, HIST_STAIR.E), 2.5]]);
+  // home: la scala d'ingresso a sud e le due scale verso nord
+  bastion(H, [[...dirTo(H, ENTRY_STAIR.E), 3.0], [...dirTo(H, HIST_STAIR.S), 2.45], [...dirTo(H, CONT_STAIR.S), 2.45]]);
 
   // ---------------------------------------------------------------- scale curve
   // gradini pieni senza sovrapposizioni; ai lati due muri continui (un solo nastro) con il bordo superiore
   // che segue la pendenza: niente facce complanari che tremolano
-  const stair = (S, C, E, y0, y1, width, sides) => {
+  const stair = (S, C, E, y0, y1, width, sides, { floor = mFloor, wall = mWallD, lights = false } = {}) => {
     const N = Math.round((y1 - y0) / 0.2), rise = (y1 - y0) / N;
+    const meshes = [];
+    let led = null;
+    if (lights) {
+      // le luci dei gradini: una linea calda sotto il naso di ogni gradino (si accendono quando si sceglie la strada)
+      led = new THREE.InstancedMesh(new THREE.BoxGeometry(width - 0.4, 0.06, 0.04), new THREE.MeshBasicMaterial({ color: 0xffd9a8, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }), N);
+      led.frustumCulled = false; led.visible = false;
+      group.add(led);
+    }
+    const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), yAx = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
     const bez = flatCurve(S, C, E).at;   // gradini tutti uguali lungo la curva
     const a = new THREE.Vector3(), b = new THREE.Vector3(), m = new THREE.Vector3();
     for (let k = 0; k < N; k++) {
@@ -118,8 +101,13 @@ export function buildWorld(scene, renderer) {
       m.copy(a).add(b).multiplyScalar(0.5);
       const len = a.distanceTo(b), ang = Math.atan2(b.x - a.x, b.z - a.z);
       const top = y0 + (k + 1) * rise, h = top - CLOUD_Y + 2;
-      const st = add(new THREE.BoxGeometry(width - 0.02, h, len + 0.002), mFloor);
+      const st = add(new THREE.BoxGeometry(width - 0.02, h, len + 0.002), floor);
       st.position.set(m.x, top - h / 2, m.z); st.rotation.y = ang;
+      meshes.push(st);
+      if (led) {
+        const f = new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang));
+        led.setMatrixAt(k, m4.compose(new THREE.Vector3(a.x - f.x * 0.02, top - 0.06, a.z - f.z * 0.02), qq.setFromAxisAngle(yAx, ang), one));
+      }
     }
     // fianchi: muri continui campionati fitti lungo la curva (facce interna, esterna e superiore separate)
     const M = N * 3, T = 0.26, bottom = CLOUD_Y - 2;
@@ -144,63 +132,29 @@ export function buildWorld(scene, renderer) {
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setIndex(idx);
       g.computeVertexNormals();
-      add(g, mWallD);
+      meshes.push(add(g, wall));
     }
+    return { meshes, led, floor, wall };
   };
-  // la scala larga dal salotto alla terrazza alta dello studio
-  stair(STUDIO_STAIR.S, STUDIO_STAIR.C, STUDIO_STAIR.E, P1.y, PS.y, STUDIO_STAIR.w, [-1, 1]);
-  // la lunga scala dal bordo est del salotto alla piazza alta: corre verso est e gira a nord, così si arriva
-  // davanti alla scultura
-  stair(P3_STAIR.S, P3_STAIR.C, P3_STAIR.E, P1.y, P3.y, P3_STAIR.w, [1, -1]);
-  // la grande scala d'ingresso: sale dal mare di nuvole fino al bordo sud della terrazza del salotto
-  stair(new THREE.Vector3(10.5, 0, 26.0), new THREE.Vector3(0.3, 0, 18.5), new THREE.Vector3(0, 0, P1.z + P1.r - 0.1), CLOUD_Y + 1.2, P1.y, 5.2, [-1, 1]);
+  // la grande scala d'ingresso: sale dal mare di nuvole fino alla home
+  stair(ENTRY_STAIR.S, ENTRY_STAIR.C, ENTRY_STAIR.E, ENTRY_STAIR.y0, ENTRY_STAIR.y1, ENTRY_STAIR.w, [-1, 1]);
+  // le due strade che si diramano dalla home: ognuna con i suoi materiali (si illuminano da sole) e le sue luci
+  const branchStair = (D) => stair(D.S, D.C, D.E, D.y0, D.y1, D.w, [-1, 1], {
+    floor: mat('#b9714d', 'w_floor', { tri: 0.4, normal: 0.6, mottle: 0.3 }),
+    wall: Object.assign(mat('#ad6b52', 'w_wallD', { tri: 0.25, normal: 0.55, mottle: 0.34 }), { side: THREE.DoubleSide }),
+    lights: true,
+  });
+  const branches = { hist: branchStair(HIST_STAIR), cont: branchStair(CONT_STAIR) };
+  const GLOW = new THREE.Color('#ffa266');
+  for (const b of Object.values(branches)) { b.floor.emissive.copy(GLOW); b.wall.emissive.copy(GLOW); b.floor.emissiveIntensity = b.wall.emissiveIntensity = 0; }
 
-  // ---------------------------------------------------------------- piazza 3 (Contacto) e il disco solare
+  // ---------------------------------------------------------------- home: al centro il logo di Enekén fatto con 7 lastre
   {
-    const t = add(new THREE.CylinderGeometry(P3.r, P3.r * 1.08, P3.y - 0.32 - BASE, 128), mBase);
-    t.position.set(P3.x, (P3.y - 0.32 + BASE) / 2, P3.z);
-    const top = add(new THREE.CylinderGeometry(P3.r + 0.05, P3.r + 0.05, 0.3, 128), mFloor);
-    top.position.set(P3.x, P3.y - 0.15, P3.z);
-    const pp = add(extrudeUp(annularSector(P3.r - 0.3, P3.r, -Math.PI / 2 + 0.32, Math.PI * 1.5 - 0.32), 0.95), mWall);
-    pp.position.set(P3.x, P3.y, P3.z);
-    // muro con il disco e due archi
-    const WW = 7.8, HH = 5.8, zc = P3.z - P3.r + 0.75;
-    const sh = new THREE.Shape();
-    sh.moveTo(-WW / 2, 0); sh.lineTo(WW / 2, 0); sh.lineTo(WW / 2, HH - 0.6); sh.lineTo(WW / 2 - 0.8, HH - 0.6); sh.lineTo(WW / 2 - 0.8, HH); sh.lineTo(-WW / 2, HH); sh.lineTo(-WW / 2, 0);
-    const disc = new THREE.Path(); disc.absarc(0, 3.2, 1.6, 0, Math.PI * 2, true); sh.holes.push(disc);
-    sh.holes.push(archHole(new THREE.Path(), -2.75, 1.1, 2.3));
-    sh.holes.push(archHole(new THREE.Path(), 2.75, 1.1, 2.3));
-    const w = add(new THREE.ExtrudeGeometry(sh, { depth: 0.75, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2, curveSegments: 48 }), mWall);
-    w.position.set(P3.x, P3.y, zc - 0.375);
-    for (const x of [-2.75, 2.75]) {
-      const r = add(new THREE.ExtrudeGeometry(archRing(1.1, 2.3, 0.22), { depth: 0.85, bevelEnabled: false, curveSegments: 32 }), mStone);
-      r.position.set(P3.x + x, P3.y, zc - 0.425);
-    }
-    const dr = add(new THREE.TorusGeometry(1.62, 0.12, 16, 96), mStone);   // oculo aperto sul cielo
-    dr.position.set(P3.x, P3.y + 3.2, zc + 0.39);
-    // al centro della piazza: la grande costruzione di legno — il logo di Enekén fatto con 7 lastre
-    const plinth = add(new RoundedBoxGeometry(4.6, 0.45, 2.2, 2, 0.04), mWall);   // in chukum: il testo chiaro resta leggibile
-    plinth.position.set(P3.x, P3.y + 0.225, P3.z);
+    const plinth = add(new RoundedBoxGeometry(4.6, 0.45, 2.2, 2, 0.04), mWall);
+    plinth.position.set(H.x, H.y + 0.225, H.z);
     const sc = buildLogoSculpture(5.2);
-    sc.mesh.position.set(P3.x, P3.y + 0.45, P3.z);
+    sc.mesh.position.set(H.x, H.y + 0.45, H.z);
     group.add(sc.mesh);
-  }
-
-  // ---------------------------------------------------------------- torri (la silhouette del castello)
-  for (const [x, z, r, topY] of [[-19.0, -3.5, 2.6, 13.5], [39.5, -20.0, 2.2, 17.0], [-7.4, 9.8, 2.0, 10.0]]) {
-    const tw = add(new THREE.CylinderGeometry(r, r * 1.1, topY - BASE, 64), mWall);
-    tw.position.set(x, (topY + BASE) / 2, z);
-    const cr = add(new THREE.CylinderGeometry(r + 0.18, r + 0.18, 0.7, 64), mWall);
-    cr.position.set(x, topY + 0.35 - 0.2, z);
-    const cap = add(new THREE.CylinderGeometry(r + 0.24, r + 0.24, 0.16, 64), mStone);
-    cap.position.set(x, topY - 0.55, z);
-    // feritoie scure
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + 0.3;
-      const sl = add(new THREE.BoxGeometry(0.18, 0.9, 0.06), mDark, { cast: false });
-      sl.position.set(x + Math.cos(a) * (r + 0.01), topY - 3 - (i % 2) * 2.4, z + Math.sin(a) * (r + 0.01));
-      sl.rotation.y = -a + Math.PI / 2;
-    }
   }
 
   // ---------------------------------------------------------------- isole lontane nella foschia
@@ -241,7 +195,10 @@ export function buildWorld(scene, renderer) {
           if (d < 0.01) discard;
           float dl = dens(vWPos.xz + vec2(-1.4, -0.9), min(1.0, uH + 0.18));   // verso il sole: auto-ombra
           float lit = clamp(0.5 + uH * 0.55 - (dl - d) * 0.35, 0.0, 1.0);
-          vec3 col = mix(vec3(0.58, 0.63, 0.73), vec3(1.0, 0.985, 0.96), lit);
+          // di giorno: cime bianche e valli azzurrine; al tramonto: cime arancio e valli lilla
+          vec3 shade = mix(vec3(0.58, 0.63, 0.73), vec3(0.52, 0.4, 0.52), uDusk);
+          vec3 light = mix(vec3(1.0, 0.985, 0.96), vec3(1.0, 0.68, 0.46), uDusk);
+          vec3 col = mix(shade, light, lit);
           float dist = length(vWPos.xz - cameraPosition.xz);
           float far = smoothstep(120.0, 520.0, dist);
           col = mix(col, uFogCol, far);
@@ -265,7 +222,22 @@ export function buildWorld(scene, renderer) {
   cf.position.y = CLOUD_Y - 4.6; cf.renderOrder = 0;
   group.add(cf);
   const puffMat = { set opacity(v) { for (const m of cloudMats) m.uniforms.uFade.value = Math.min(1, v / 0.85); cf.visible = v > 0.05; } };
+  // il colore della foschia lontana (stesso della nebbia della scena)
+  const setHaze = (c) => { cloudU.uFogCol.value.copy(c); floorM.color.copy(c).multiplyScalar(0.9); };
 
-  const hotContacto = new THREE.Vector3(P3.x, P3.y + 3.0, P3.z);
-  return { group, puffMat, hotContacto };
+  // punti per i segnaposto: la home e il centro di ognuna delle due scale
+  const onStairPt = (D, u, eye) => { const v = flatCurve(D.S, D.C, D.E).at(u); return new THREE.Vector3(v.x, D.y0 + u * (D.y1 - D.y0) + eye, v.z); };
+  const hot = { home: new THREE.Vector3(H.x, H.y + 3.2, H.z), hist: onStairPt(HIST_STAIR, 0.14, 1.0), cont: onStairPt(CONT_STAIR, 0.22, 1.0) };
+  // luce delle strade: k = 0..1 per ognuna (la scelta), t = tempo per un respiro lento
+  const setGlow = (k, t) => {
+    for (const [name, b] of Object.entries(branches)) {
+      const v = k[name] || 0;
+      const breath = 0.85 + 0.15 * Math.sin(t * 2.4);
+      b.floor.emissiveIntensity = 0.95 * v * breath;
+      b.wall.emissiveIntensity = 0.6 * v * breath;
+      b.led.visible = v > 0.01;
+      b.led.material.opacity = Math.min(1, v * 1.2);
+    }
+  };
+  return { group, puffMat, hot, branches, setGlow, setHaze };
 }

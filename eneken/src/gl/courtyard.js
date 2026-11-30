@@ -16,9 +16,10 @@ export const SOFA = { cx: 0.03, cz: -1.55, rOut: 1.6, rWall: 1.43, rSeat: 0.83 }
 export const STOOL = { x: 0.03, z: -1.58, r: 0.2, h: 0.4 };
 // puerta en el muro este (sale hacia la escalera de la segunda plaza)
 export const GATE = { z: -0.4, w: 1.3, h: 2.9 };
-// lo studio sta su un bastione a parte, due piani sopra il salotto e spostato a nord-ovest (PS in world.js):
-// centro del bastione, quota, giro (la facciata guarda a est, verso la scala) e centro del padiglione nel disegno
-export const STUDIO = { x: -14.5, y: 6.4, z: -21.5, rot: Math.PI / 2, zc: -9.6 };
+// lo studio (l'ufficio, la storia) sta sul suo bastione (layout.js): centro, quota, giro (la facciata guarda la
+// scala che arriva dalla home) e centro del padiglione nel disegno
+import { STUDIO } from './layout.js';
+export { STUDIO };
 // punto del disegno originale dello studio (coordinate di questo file) → mondo
 export function studioPoint(x, y, z, out = new THREE.Vector3()) {
   const lz = z - STUDIO.zc, c = Math.cos(STUDIO.rot), s = Math.sin(STUDIO.rot);
