@@ -1,0 +1,34 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>hands debug</title>
+<style>html,body{margin:0;background:#050505;height:100%;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { Hands } from '../src/gl/hands/Hands.js';
+import HandWorker from '../src/gl/hands/handWorker.js?worker&inline';
+const q = new URLSearchParams(location.search);
+const W = innerWidth, H = innerHeight;
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false });
+renderer.setPixelRatio(+(q.get('dpr')||1)); renderer.setSize(W, H);
+renderer.setClearColor(q.get('light') ? 0xf2f2f2 : 0x050505);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, W / H, 0.1, 50);
+camera.position.set(0, 0, +(q.get('dist') || 6));
+const shared = {
+  uTime: { value: 0 }, uPixelRatio: { value: +(q.get('dpr')||1) }, uViewport: { value: new THREE.Vector2(W, H) },
+  uTorch: { value: new THREE.Vector3(W/2, H/2, 300) }, uTorchMix: { value: +(q.get('torch') || 0) },
+  uLightDir: { value: new THREE.Vector3(-0.4, 0.6, 0.7).normalize() }, uInvert: { value: q.get('light') ? 1 : 0 }, uGain: { value: 1.6 },
+};
+const w = new HandWorker();
+w.postMessage({ jobs: [{ id: 'big', side: 1, count: 15000, seed: 3 }, { id: 'small', side: -1, child: true, count: 8000, seed: 5 }] });
+w.onmessage = (e) => {
+  const [b, s] = e.data.results;
+  const hands = new Hands(b, s, shared);
+  scene.add(hands.group);
+  const st = { approach: +(q.get('a') ?? 1), close: +(q.get('close') || 0), scatterBig: +(q.get('sc') || 0), scatterSmall: +(q.get('sc') || 0),
+    alphaBig: 1, alphaSmall: 1, x: +(q.get('x') || 0), y: +(q.get('y') || 0), z: 0, yaw: +(q.get('yaw') || 0), pitch: +(q.get('pitch') || 0), roll: 0, scale: 1, invert: q.get('light') ? 1 : 0 };
+  hands.update(st, 0);
+  renderer.render(scene, camera);
+  document.body.dataset.ready = '1';
+};
+</script></body></html>

@@ -1,0 +1,55 @@
+# GOD5 — "Qual è il tuo sogno?"
+
+Sito immersivo a capitoli (Vite + Three.js + GSAP ScrollTrigger + Lenis). Solo bianco, nero e grigi.
+
+```bash
+cd god5
+npm install
+npm run dev            # http://localhost:5173  (?lang=it|en|es, ?reduced, ?nogl, ?debug)
+npm run build          # sito pubblicabile in dist/
+npm run build:preview  # un solo file: dist-preview/index.html, si apre con doppio clic
+npm run capture        # rigenera le immagini statiche delle mani e og.jpg (richiede Playwright)
+```
+
+## Il percorso
+| Capitolo | Cosa succede |
+| --- | --- |
+| Preloader | Contatore 0→100; a 100 il cerchio nero del logo si espande e diventa l'ingresso |
+| I. Apertura | Schermo nero: il cursore (o il dito, o una luce che vaga da sola su touch) rivela la frase, parole sparse e la mano 3D. Scorrendo arriva "l'alba" e la frase si legge intera |
+| II. La domanda | "Qual è il tuo sogno?" e un campo che è solo una linea bianca lampeggiante. All'invio le lettere si sciolgono in particelle che salgono e formano una costellazione unica per quella frase |
+| III. Il percorso | Sezione bloccata che scorre in orizzontale: 01 Ascoltare, 02 Studiare, 03 Trasformare, 04 Crescere. La mano piccola si avvicina tappa dopo tappa e si posa nella grande, come nel logo |
+| IV. Il ritorno | La costellazione si ricompone nel testo del sogno, grande e illuminato. Senza sogno: "Il tuo sogno ti sta aspettando." |
+| V. Insieme | Inchiostro bianco: lo schermo passa al bianco, le mani diventano grafite e si chiudono. Modulo (nome, email, sogno precompilato) |
+| Footer | Logo G◉D5 gigante tagliato dal bordo inferiore, contatti, social, lingua |
+
+Tra un capitolo e l'altro: inchiostro nell'acqua (shader). Ovunque: grana animata, cursore personalizzato
+("Inizia" sugli elementi cliccabili), bottoni magnetici, parole chiave con distorsione liquida, suono facoltativo
+(spento di default, sintetizzato con Web Audio: nessun file audio).
+
+## Da completare prima della pubblicazione
+- `src/config.js`: **email reale** (ora `ciao@god5.example`), link social, eventuale `formEndpoint`
+  (senza endpoint il modulo apre la posta del visitatore con il messaggio pronto).
+- Logo: `public/logo.svg` e il simbolo `#mark-hands` in `index.html` sono ridisegnati a mano dall'immagine ricevuta:
+  sostituirli con il file vettoriale ufficiale.
+- Font: Instrument Serif e Inter Tight (OFL, subset latino, ~88 KB) al posto di PP Editorial New / Neue Montreal,
+  che richiedono licenza. Per usarli: file in `src/assets/fonts/` e nomi in `src/styles/fonts.css`.
+- SEO: con il dominio definitivo aggiungere `canonical`, URL assoluto di `og:image` e i link `hreflang`.
+
+## Struttura
+- `src/i18n/it.js`, `en.js`, `es.js`: tutti i testi. L'italiano viene scritto anche nell'HTML statico
+  (plugin `scripts/i18n-html.js`), così la pagina è completa anche senza JavaScript. `*parola*` = parola chiave.
+- `src/story.js`: regia dello scroll. Ogni tratto (capitolo fermo, transizione, percorso) ha un avanzamento 0..1;
+  la somma è il "tempo del racconto" e la tabella `K` dice cosa fa la scena in ogni momento.
+- `src/gl/hands/`: mani procedurali. Lo scheletro (`skeleton.js`) è fatto di capsule; `sampleHand.js` campiona punti sulla
+  superficie (in un worker) e `HandPoints.js` li anima con lo skinning sulle ossa. Nessun modello 3D da scaricare.
+- `src/gl/Dream.js` + `constellation.js` + `sampleText.js`: lettere → particelle → costellazione → testo.
+- `src/gl/Ink.js`: shader dell'inchiostro (WebGL minimale, senza three.js).
+- `src/ui/`: preloader, torcia, campo del sogno, ritorno del sogno, modulo, cursore, suono, grana, distorsione liquida.
+- `dev/hands.html`: banco di prova delle mani (usato da `npm run capture`).
+
+## Prestazioni e accessibilità
+- Smartphone: meno particelle (circa 10 mila invece di 23 mila), shader dell'inchiostro a 3 ottave e a risoluzione ridotta, pixel ratio limitato.
+- Senza WebGL: immagini statiche delle mani (renderizzate dalla stessa scena) e transizioni in dissolvenza.
+- `prefers-reduced-motion`: niente smooth scroll, pin, torcia o particelle; tutto leggibile e statico.
+- Il testo diviso in parole resta leggibile ai lettori di schermo; campi con etichette ed errori annunciati;
+  il sogno resta nel browser (sessionStorage) e non viene inviato a nessuno, se non dal modulo finale.

@@ -23,3 +23,8 @@ npm run dev        # http://localhost:5173  (aggiungere ?auto per far partire l'
 - [x] Fase 1: contenuti, intro, scelta città, percorsi animati
 - [x] Fase 2: progetti 3D, hover, click, cerchi di distanza
 - [x] Fase 3: pagina progetto, ricerca, WhatsApp, MXN/USD, rifinitura mobile
+
+---
+
+## GOD5 — sito immersivo "Qual è il tuo sogno?"
+Progetto separato nella cartella [`god5/`](god5/README.md) (dipendenze e comandi propri: `cd god5 && npm install && npm run dev`).

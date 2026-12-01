@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="it" class="is-loading">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{{attr:meta.title}}</title>
+    <meta name="description" content="{{attr:meta.description}}" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="color-scheme" content="dark light" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GOD5" />
+    <meta property="og:title" content="{{attr:meta.title}}" />
+    <meta property="og:description" content="{{attr:meta.description}}" />
+    <meta property="og:image" content="./og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="it_IT" />
+    <meta property="og:locale:alternate" content="en_GB" />
+    <meta property="og:locale:alternate" content="es_ES" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="%FAVICON%" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "GOD5",
+        "slogan": "Ogni grande cosa è iniziata da un sogno.",
+        "description": "Ti ascoltiamo, studiamo la tua realtà e camminiamo con te mentre il tuo progetto cresce."
+      }
+    </script>
+    <script>
+      // Classi impostate prima del primo disegno: niente lampi di contenuto non stilizzato.
+      document.documentElement.classList.add('js');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('reduced');
+    </script>
+    <link rel="stylesheet" href="/src/styles/index.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#c5" data-i18n="skip">{{skip}}</a>
+
+    <svg class="svg-defs" aria-hidden="true" focusable="false">
+      <defs>
+        <symbol id="mark-hands" viewBox="220 128 850 850">
+          <path class="mark__big" d="M566 505 L566 300 A33 33 0 0 1 632 300 L638 474 Q640.5 480 643 474 L683 243 A33 33 0 0 1 749 250 L726 468 Q728 474 730 468 L782 294 A32 32 0 0 1 844 308 L802 514 Q804 520 806 514 L854 413 A31 31 0 0 1 908 441 L872 560 C858 640 846 730 812 788 C778 842 722 860 662 860 C606 860 566 842 538 802 L367 532 A31 31 0 0 1 419 498 L596 770 L606 640 Z" />
+          <g class="mark__small" stroke-linecap="round" stroke-linejoin="round">
+            <path stroke="none" d="M566 505 L660 515 L676 556 L646 596 L614 648 L590 694 L552 702 L496 618 L462 556 L500 498 Z" />
+            <line x1="582" y1="521" x2="733" y2="538" stroke-width="32" />
+            <line x1="652" y1="586" x2="758" y2="688" stroke-width="23" />
+            <line x1="630" y1="626" x2="742" y2="748" stroke-width="23" />
+            <line x1="610" y1="660" x2="690" y2="765" stroke-width="21" />
+            <line x1="586" y1="690" x2="620" y2="762" stroke-width="19" />
+          </g>
+        </symbol>
+        <symbol id="mark" viewBox="220 128 850 850">
+          <circle class="mark__disc" cx="645" cy="553" r="425" />
+          <use href="#mark-hands" />
+        </symbol>
+        <filter id="liquid" x="-25%" y="-40%" width="150%" height="180%" color-interpolation-filters="sRGB">
+          <feTurbulence id="liquid-noise" type="fractalNoise" baseFrequency="0.011 0.028" numOctaves="2" seed="7" result="noise" />
+          <feDisplacementMap id="liquid-map" in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+    </svg>
+
+    <canvas class="gl" id="gl" aria-hidden="true"></canvas>
+    <div class="stills" id="stills" aria-hidden="true"></div>
+    <div class="torch-glow" aria-hidden="true"></div>
+    <canvas class="ink" id="ink" aria-hidden="true"></canvas>
+    <div class="ink-fade" id="ink-fade" aria-hidden="true"></div>
+    <div class="fx-vignette" aria-hidden="true"></div>
+    <div class="fx-grain" aria-hidden="true"></div>
+
+    <header class="nav" id="top">
+      <a class="nav__brand" href="#c1" data-i18n-aria="nav.home" aria-label="{{attr:nav.home}}" data-magnetic>
+        <svg class="mark" aria-hidden="true"><use href="#mark" /></svg>
+        <span class="nav__name">GOD5</span>
+      </a>
+      <p class="nav__chapter" aria-hidden="true">
+        <span class="nav__num" id="chapter-num">01</span>
+        <span class="nav__line"></span>
+        <span class="nav__label" id="chapter-label">{{nav.chapters.0}}</span>
+      </p>
+      <div class="lang" role="group" data-i18n-aria="nav.lang" aria-label="{{attr:nav.lang}}">
+        <button type="button" data-lang="it" lang="it" aria-pressed="true">IT</button>
+        <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+        <button type="button" data-lang="es" lang="es" aria-pressed="false">ES</button>
+      </div>
+    </header>
+
+    <button class="sound" id="sound" type="button" aria-pressed="false" data-magnetic>
+      <span class="sound__bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="sound__text"><span data-i18n="nav.sound">{{nav.sound}}</span> <span class="sound__state" id="sound-state">{{nav.off}}</span></span>
+    </button>
+    <div class="rail" aria-hidden="true"><span class="rail__fill" id="rail-fill"></span></div>
+
+    <main id="main">
+      <!-- I. Apertura: la torcia nel buio -->
+      <section class="chapter c1" id="c1" aria-labelledby="c1-title">
+        <div class="c1__stage">
+          <p class="kicker" data-i18n="c1.kicker">{{c1.kicker}}</p>
+          <div class="c1__stack">
+            <h1 class="display c1__title c1__title--base" id="c1-title" data-i18n="c1.title">{{c1.title}}</h1>
+            <p class="display c1__title c1__title--lit" aria-hidden="true" data-i18n="c1.title">{{c1.title}}</p>
+          </div>
+          <ul class="c1__fragments" aria-hidden="true">
+            <li data-i18n="c1.fragments.0">{{c1.fragments.0}}</li>
+            <li data-i18n="c1.fragments.1">{{c1.fragments.1}}</li>
+            <li data-i18n="c1.fragments.2">{{c1.fragments.2}}</li>
+            <li data-i18n="c1.fragments.3">{{c1.fragments.3}}</li>
+            <li data-i18n="c1.fragments.4">{{c1.fragments.4}}</li>
+            <li data-i18n="c1.fragments.5">{{c1.fragments.5}}</li>
+            <li data-i18n="c1.fragments.6">{{c1.fragments.6}}</li>
+            <li data-i18n="c1.fragments.7">{{c1.fragments.7}}</li>
+            <li data-i18n="c1.fragments.8">{{c1.fragments.8}}</li>
+          </ul>
+          <p class="c1__hint" aria-hidden="true">
+            <span class="c1__hint-dot"></span>
+            <span class="only-pointer" data-i18n="c1.hint">{{c1.hint}}</span>
+            <span class="only-touch" data-i18n="c1.hintTouch">{{c1.hintTouch}}</span>
+          </p>
+          <p class="scroll-cue" aria-hidden="true"><span data-i18n="c1.scroll">{{c1.scroll}}</span><i></i></p>
+        </div>
+      </section>
+
+      <!-- II. La domanda -->
+      <section class="chapter c2" id="c2" aria-labelledby="c2-title">
+        <div class="c2__stage">
+          <p class="kicker" data-i18n="c2.kicker">{{c2.kicker}}</p>
+          <h2 class="display c2__title" id="c2-title" data-i18n="c2.title" data-split>{{c2.title}}</h2>
+          <form class="dream" id="dream-form" novalidate>
+            <label class="sr-only" for="dream-input" data-i18n="c2.label">{{c2.label}}</label>
+            <div class="dream__field">
+              <div class="dream__mirror display" id="dream-mirror" aria-hidden="true"><span class="dream__caret"></span></div>
+              <textarea class="dream__input display" id="dream-input" name="dream" rows="1" maxlength="120" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" spellcheck="false" aria-describedby="dream-hint dream-privacy"></textarea>
+            </div>
+            <div class="dream__meta">
+              <p class="dream__hint" id="dream-hint">
+                <span class="only-pointer" data-i18n="c2.hint">{{c2.hint}}</span>
+                <span class="only-touch" data-i18n="c2.hintTouch">{{c2.hintTouch}}</span>
+              </p>
+              <button class="dream__send" type="submit" data-magnetic data-cursor="plain">
+                <span data-i18n="c2.send">{{c2.send}}</span><span class="dream__send-key" aria-hidden="true">↵</span>
+              </button>
+            </div>
+            <p class="dream__privacy" id="dream-privacy" data-i18n="c2.privacy">{{c2.privacy}}</p>
+            <p class="dream__sent" id="dream-sent" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+
+      <!-- III. Il percorso (orizzontale) -->
+      <section class="chapter c3" id="c3" aria-labelledby="c3-title">
+        <div class="c3__pin">
+          <div class="c3__track" id="c3-track">
+            <div class="panel panel--intro">
+              <p class="kicker" data-i18n="c3.kicker">{{c3.kicker}}</p>
+              <h2 class="display c3__title" id="c3-title" data-i18n="c3.title" data-split>{{c3.title}}</h2>
+              <p class="lead c3__intro" data-i18n="c3.intro">{{c3.intro}}</p>
+              <p class="scroll-cue scroll-cue--h" aria-hidden="true"><span data-i18n="c3.hint">{{c3.hint}}</span><i></i></p>
+            </div>
+            <article class="panel panel--step" data-step="0" aria-labelledby="step-0">
+              <span class="step__num" aria-hidden="true">01</span>
+              <div class="step__body">
+                <p class="step__label"><span data-i18n="c3.stepLabel">{{c3.stepLabel}}</span> 01</p>
+                <h3 class="display step__title" id="step-0" data-i18n="c3.steps.0.title" data-split>{{c3.steps.0.title}}</h3>
+                <p class="step__text" data-i18n="c3.steps.0.text">{{c3.steps.0.text}}</p>
+                <p class="step__detail" data-i18n="c3.steps.0.detail">{{c3.steps.0.detail}}</p>
+              </div>
+            </article>
+            <article class="panel panel--step" data-step="1" aria-labelledby="step-1">
+              <span class="step__num" aria-hidden="true">02</span>
+              <div class="step__body">
+                <p class="step__label"><span data-i18n="c3.stepLabel">{{c3.stepLabel}}</span> 02</p>
+                <h3 class="display step__title" id="step-1" data-i18n="c3.steps.1.title" data-split>{{c3.steps.1.title}}</h3>
+                <p class="step__text" data-i18n="c3.steps.1.text">{{c3.steps.1.text}}</p>
+                <p class="step__detail" data-i18n="c3.steps.1.detail">{{c3.steps.1.detail}}</p>
+              </div>
+            </article>
+            <article class="panel panel--step" data-step="2" aria-labelledby="step-2">
+              <span class="step__num" aria-hidden="true">03</span>
+              <div class="step__body">
+                <p class="step__label"><span data-i18n="c3.stepLabel">{{c3.stepLabel}}</span> 03</p>
+                <h3 class="display step__title" id="step-2" data-i18n="c3.steps.2.title" data-split>{{c3.steps.2.title}}</h3>
+                <p class="step__text" data-i18n="c3.steps.2.text">{{c3.steps.2.text}}</p>
+                <p class="step__detail" data-i18n="c3.steps.2.detail">{{c3.steps.2.detail}}</p>
+              </div>
+            </article>
+            <article class="panel panel--step" data-step="3" aria-labelledby="step-3">
+              <span class="step__num" aria-hidden="true">04</span>
+              <div class="step__body">
+                <p class="step__label"><span data-i18n="c3.stepLabel">{{c3.stepLabel}}</span> 04</p>
+                <h3 class="display step__title" id="step-3" data-i18n="c3.steps.3.title" data-split>{{c3.steps.3.title}}</h3>
+                <p class="step__text" data-i18n="c3.steps.3.text">{{c3.steps.3.text}}</p>
+                <p class="step__detail" data-i18n="c3.steps.3.detail">{{c3.steps.3.detail}}</p>
+              </div>
+            </article>
+          </div>
+          <div class="c3__progress" aria-hidden="true">
+            <span class="c3__tick">01</span><span class="c3__tick">02</span><span class="c3__tick">03</span><span class="c3__tick">04</span>
+            <span class="c3__bar"><span class="c3__bar-fill" id="c3-fill"></span></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- IV. Il ritorno del sogno -->
+      <section class="chapter c4" id="c4" aria-labelledby="c4-title">
+        <div class="c4__stage">
+          <p class="kicker" data-i18n="c4.kicker">{{c4.kicker}}</p>
+          <h2 class="c4__label" id="c4-title" data-i18n="c4.label">{{c4.label}}</h2>
+          <p class="display c4__dream" id="c4-dream" data-i18n="c4.empty">{{c4.empty}}</p>
+          <p class="c4__after" id="c4-after" data-i18n="c4.emptyAfter">{{c4.emptyAfter}}</p>
+          <a class="link c4__back" id="c4-back" href="#c2" data-cursor="start" data-i18n="c4.emptyCta">{{c4.emptyCta}}</a>
+        </div>
+      </section>
+
+      <!-- V. Invito finale -->
+      <section class="chapter c5" id="c5" aria-labelledby="c5-title">
+        <div class="c5__inner">
+          <p class="kicker" data-i18n="c5.kicker">{{c5.kicker}}</p>
+          <h2 class="display c5__title" id="c5-title" data-i18n="c5.title" data-split>{{c5.title}}</h2>
+          <p class="lead c5__lead" data-i18n="c5.lead">{{c5.lead}}</p>
+          <form class="contact" id="contact" novalidate>
+            <div class="field">
+              <input id="f-name" name="name" type="text" autocomplete="name" required placeholder=" " />
+              <label for="f-name" data-i18n="form.name">{{form.name}}</label>
+              <span class="field__error" id="f-name-error" aria-live="polite"></span>
+            </div>
+            <div class="field">
+              <input id="f-email" name="email" type="email" autocomplete="email" required placeholder=" " />
+              <label for="f-email" data-i18n="form.email">{{form.email}}</label>
+              <span class="field__error" id="f-email-error" aria-live="polite"></span>
+            </div>
+            <div class="field field--wide">
+              <input id="f-dream" name="dream" type="text" maxlength="160" placeholder=" " />
+              <label for="f-dream" data-i18n="form.dream">{{form.dream}}</label>
+            </div>
+            <div class="contact__foot">
+              <button class="btn-round" type="submit" data-magnetic data-cursor="plain">
+                <span class="btn-round__text" data-i18n="form.submit">{{form.submit}}</span>
+              </button>
+              <p class="contact__note" id="contact-note" data-i18n="form.note">{{form.note}}</p>
+            </div>
+            <p class="contact__status" id="contact-status" role="status" aria-live="polite"></p>
+          </form>
+          <p class="c5__direct">
+            <span data-i18n="c5.direct">{{c5.direct}}</span>
+            <a class="link link--big" data-email href="#" data-cursor="start"></a>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer" id="footer">
+      <div class="footer__grid">
+        <div class="footer__col">
+          <p class="footer__h" data-i18n="footer.write">{{footer.write}}</p>
+          <a class="link" data-email href="#"></a>
+        </div>
+        <div class="footer__col">
+          <p class="footer__h" data-i18n="footer.follow">{{footer.follow}}</p>
+          <ul class="footer__social" id="social"></ul>
+        </div>
+        <div class="footer__col">
+          <p class="footer__h" data-i18n="footer.lang">{{footer.lang}}</p>
+          <div class="lang lang--footer" role="group" data-i18n-aria="nav.lang" aria-label="{{attr:nav.lang}}">
+            <button type="button" data-lang="it" lang="it" aria-pressed="true">Italiano</button>
+            <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+            <button type="button" data-lang="es" lang="es" aria-pressed="false">Español</button>
+          </div>
+        </div>
+        <div class="footer__col footer__col--end">
+          <a class="footer__top" href="#c1" data-magnetic data-cursor="plain"><span data-i18n="footer.top">{{footer.top}}</span> <span aria-hidden="true">↑</span></a>
+        </div>
+      </div>
+      <p class="footer__motto display" data-i18n="footer.motto">{{footer.motto}}</p>
+      <p class="footer__legal">© <span id="year">2026</span> GOD5</p>
+      <div class="footer__logo" aria-hidden="true">
+        <span>G</span><svg class="mark footer__mark"><use href="#mark" /></svg><span>D5</span>
+      </div>
+    </footer>
+
+    <div class="cursor" id="cursor" aria-hidden="true">
+      <span class="cursor__dot"></span>
+      <span class="cursor__label" id="cursor-label">{{cursor.start}}</span>
+    </div>
+
+    <div class="preloader" id="preloader" aria-hidden="true">
+      <div class="preloader__top">
+        <span>GOD5</span>
+        <span data-i18n="loader.tagline">{{loader.tagline}}</span>
+      </div>
+      <div class="preloader__mark">
+        <span class="preloader__disc"></span>
+        <svg class="preloader__hands"><use href="#mark-hands" /></svg>
+      </div>
+      <p class="preloader__count"><span id="preloader-num">0</span></p>
+      <p class="preloader__label"><span data-i18n="loader.label">{{loader.label}}</span></p>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
