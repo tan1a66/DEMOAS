@@ -77,6 +77,8 @@ export function buildSkeleton({ side = 1, child = false } = {}) {
   // volumi del palmo: cuscinetto sotto le nocche, base del palmo, polso (che sfuma)
   prims.push({ a: z([0.33, -0.02, -0.25]), b: z([0.36, -0.02, 0.26]), r0: 0.085, r1: 0.09, bone: 0, group: 'palm' });
   prims.push({ a: z([-0.38, -0.01, -0.12]), b: z([-0.36, -0.03, 0.14]), r0: 0.12, r1: 0.13, bone: 0, group: 'palm' });
+  // cuscinetto del mignolo (ipotenar): dà al palmo il suo incavo
+  prims.push({ a: z([-0.33, -0.05, -0.17]), b: z([0.1, -0.04, -0.24]), r0: 0.1, r1: 0.084, bone: 0, group: 'palm' });
   prims.push({ a: [-0.42, 0, 0], b: [-1.5, 0.02, 0], r0: 0.2, r1: 0.24, bone: 0, group: 'palm' });
 
   return { bones, prims, side, child };

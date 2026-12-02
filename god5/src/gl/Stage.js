@@ -10,7 +10,7 @@ export class Stage {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: false,
+      antialias: true,
       alpha: false,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: false,
@@ -33,7 +33,15 @@ export class Stage {
       uLightDir: { value: new THREE.Vector3(-0.45, 0.6, 0.75).normalize() },
       uInvert: { value: 0 },
       uGain: { value: 1.6 },
+      // luci della scultura
+      uKeyDir: { value: new THREE.Vector3(-0.5, 0.62, 0.78).normalize() },
+      uKeyAmt: { value: 1 },
+      uTorchPos: { value: new THREE.Vector3(0, 0, 1.4) },
+      uTorchAmt: { value: 0 },
+      uBg: { value: new THREE.Color(0x050505) },
     };
+    this.ray = new THREE.Vector3();
+    this.torchOffset = new THREE.Vector3(-0.32, 0.38, 0.25);
     this.stars = new Stars(quality.stars, this.shared);
     this.scene.add(this.stars.points);
     this.dream = new Dream(quality.dream, this.shared);
@@ -42,8 +50,8 @@ export class Stage {
     this.resize();
   }
 
-  setHands(bigData, smallData) {
-    this.hands = new Hands(bigData, smallData, this.shared);
+  setHands(data) {
+    this.hands = new Hands(data, this.shared);
     this.scene.add(this.hands.group);
   }
 
@@ -78,12 +86,21 @@ export class Stage {
 
     this.clearColor.copy(this.dark).lerp(this.light, state.invert);
     this.renderer.setClearColor(this.clearColor, 1);
+    s.uBg.value.copy(this.clearColor);
 
     const cam = this.camera;
     const dist = this.fitDistance(state.camDist);
     cam.position.set(state.camX, state.camY, dist);
     this.lookAt.set(state.camX * 0.6, state.camY * 0.6 + state.lookY, 0);
     cam.lookAt(this.lookAt);
+    cam.updateMatrixWorld();
+
+    // la torcia: il punto sotto il cursore, su un piano davanti alla scultura
+    this.ray.set((state.torchX / this.width) * 2 - 1, 1 - (state.torchY / this.height) * 2, 0.5).unproject(cam).sub(cam.position).normalize();
+    const k = (0.75 - cam.position.z) / this.ray.z;
+    s.uTorchPos.value.copy(cam.position).addScaledVector(this.ray, k).add(this.torchOffset);
+    s.uTorchAmt.value = state.torchMix * (state.torchOn ?? 1);
+    s.uKeyAmt.value = 1 - state.torchMix * 0.94;
 
     if (this.hands) this.hands.update(state.hands, time);
     this.stars.update(state.starsAlpha, state.skyShift, state.invert);

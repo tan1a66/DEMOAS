@@ -12,7 +12,7 @@ const vertexShader = /* glsl */ `
     vec2 p = position.xy;
     p.y = fract(p.y + uShift * (0.2 + aRand.z * 0.6));
     p.x += sin(uTime * 0.05 + aRand.x * 6.28) * 0.004;
-    gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+    gl_Position = vec4(p * 2.0 - 1.0, 0.9995, 1.0);
     float tw = 0.55 + 0.45 * sin(uTime * (0.6 + aRand.y * 1.8) + aRand.w * 6.28);
     vAlpha = tw * (0.25 + aRand.x * 0.75);
     gl_PointSize = (0.8 + pow(aRand.y, 6.0) * 3.2) * uPixelRatio;
@@ -48,7 +48,7 @@ export class Stars {
       fragmentShader,
       uniforms: { ...shared, uAlpha: { value: 0 }, uShift: { value: 0 } },
       transparent: true,
-      depthTest: false,
+      depthTest: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });

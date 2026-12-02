@@ -43,7 +43,8 @@ const pointsVertex = /* glsl */ `
     vec2 target = aText + uTextOrigin;
     vec2 c2 = mix(p, target, 0.5) + vec2((aRand.w - 0.5) * 280.0, (aRand.x - 0.5) * 180.0);
     p = bez(p, c2, target, rc);
-    gl_Position = vec4(toClip(p), 0.0, 1.0);
+    // nel cielo sta dietro le mani; quando torna testo viene in primo piano
+    gl_Position = vec4(toClip(p), mix(0.9995, -0.9995, step(0.02, uRecompose)), 1.0);
 
     float tw = 0.6 + 0.4 * sin(uTime * (1.1 + aRand.y * 2.2) + aRand.w * 6.28);
     float size = mix(2.4, mix(1.1, 4.2, aKind), tr);
@@ -82,7 +83,7 @@ const linesVertex = /* glsl */ `
     vec2 from = aFrom * uViewport;
     vec2 to = mix(from, aTo * uViewport, k);
     vec2 p = mix(from, to, aEnd) + vec2(0.0, uSkyShift);
-    gl_Position = vec4(toClip(p), 0.0, 1.0);
+    gl_Position = vec4(toClip(p), 0.9995, 1.0);
   }
 `;
 
@@ -131,7 +132,7 @@ export class Dream {
       fragmentShader: pointsFragment,
       uniforms: this.uniforms,
       transparent: true,
-      depthTest: false,
+      depthTest: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
@@ -222,7 +223,7 @@ export class Dream {
         fragmentShader: linesFragment,
         uniforms: this.lineUniforms,
         transparent: true,
-        depthTest: false,
+        depthTest: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       });

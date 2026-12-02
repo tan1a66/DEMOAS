@@ -17,16 +17,17 @@ const server = await createServer({ root, configFile: false, server: { port: 519
 await server.listen();
 const base = 'http://localhost:5191/dev/hands.html';
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// le pagine aspettano il worker delle sculture: margine ampio
 
 const shots = [
-  { file: 'src/assets/fallback/hands-apart.jpg', q: 'a=0&sc=0.06&yaw=-0.25&x=0.15', w: 1600, h: 1000 },
+  { file: 'src/assets/fallback/hands-apart.jpg', q: 'a=0&small=0&yaw=-0.25&x=0.15', w: 1600, h: 1000 },
   { file: 'src/assets/fallback/hands-joined.jpg', q: 'a=1&yaw=0.05&x=0.15', w: 1600, h: 1000 },
   { file: 'src/assets/fallback/hands-light.jpg', q: 'a=1&close=1&light=1&yaw=-0.1&x=0.15', w: 1600, h: 1000 },
 ];
 for (const s of shots) {
   const page = await browser.newPage({ viewport: { width: s.w, height: s.h }, deviceScaleFactor: 1 });
   await page.goto(`${base}?dpr=1.6&${s.q}`);
-  await page.waitForSelector('body[data-ready]', { timeout: 30000 });
+  await page.waitForSelector('body[data-ready]', { timeout: 60000 });
   await page.waitForTimeout(200);
   await page.screenshot({ path: out(s.file), type: 'jpeg', quality: 78 });
   await page.close();
@@ -37,7 +38,7 @@ for (const s of shots) {
 {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
   await page.goto(`${base}?dpr=1.4&a=1&yaw=0.05&x=0.55&y=0.05`);
-  await page.waitForSelector('body[data-ready]', { timeout: 30000 });
+  await page.waitForSelector('body[data-ready]', { timeout: 60000 });
   await page.addStyleTag({
     content: `
       @font-face { font-family: 'IS'; src: url('/src/assets/fonts/instrument-serif-latin-400-italic.woff2'); font-style: italic; }

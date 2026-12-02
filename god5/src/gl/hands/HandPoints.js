@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BONE_COUNT, buildSkeleton, jointAngle } from './skeleton.js';
+import { BONE_COUNT } from './skeleton.js';
 
 const vertexShader = /* glsl */ `
   attribute vec2 aBones;
@@ -98,19 +98,14 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-const tmpLocal = new THREE.Matrix4();
-const tmpRot = new THREE.Matrix4();
-const tmpAxis = new THREE.Vector3();
-const tmpScale = new THREE.Vector3();
-
 export class HandPoints {
   /**
    * @param {object} data   uscita del worker
-   * @param {object} opts   { side, child, occluder, rim }
-   * @param {object} shared uniform condivise tra le due mani
+   * @param {import('./rig.js').HandRig} rig ossa condivise con la scultura
+   * @param {object} shared uniform condivise
+   * @param {object} opts   { child, rim }
    */
-  constructor(data, opts, shared) {
-    this.skeleton = buildSkeleton(opts);
+  constructor(data, rig, shared, opts = {}) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(data.position, 3));
     geometry.setAttribute('normal', new THREE.BufferAttribute(data.normal, 3));
@@ -118,22 +113,13 @@ export class HandPoints {
     geometry.setAttribute('aWeight', new THREE.BufferAttribute(data.weight, 1));
     geometry.setAttribute('aRand', new THREE.BufferAttribute(data.rand, 4));
     geometry.setAttribute('aFade', new THREE.BufferAttribute(data.fade, 1));
-
-    this.boneMatrices = Array.from({ length: BONE_COUNT }, () => new THREE.Matrix4());
-    this.world = Array.from({ length: BONE_COUNT }, () => new THREE.Matrix4());
-    this.offsets = this.skeleton.bones.map((b) => {
-      const ph = b.parent >= 0 ? this.skeleton.bones[b.parent].head : [0, 0, 0];
-      return new THREE.Vector3(b.head[0] - ph[0], b.head[1] - ph[1], b.head[2] - ph[2]);
-    });
-    this.unbind = this.skeleton.bones.map((b) => new THREE.Matrix4().makeTranslation(-b.head[0], -b.head[1], -b.head[2]));
-
     this.uniforms = {
       ...shared,
-      uBones: { value: this.boneMatrices },
+      uBones: { value: rig.boneMatrices },
       uScatter: { value: 0 },
       uAlpha: { value: 1 },
       uRim: { value: opts.rim || 0 },
-      uSize: { value: opts.child ? 2.4 : 2.6 },
+      uSize: { value: opts.child ? 2.2 : 2.4 },
     };
     this.material = new THREE.ShaderMaterial({
       vertexShader,
@@ -147,53 +133,10 @@ export class HandPoints {
     this.points = new THREE.Points(geometry, this.material);
     this.points.frustumCulled = false;
     this.points.renderOrder = 2;
-
-    if (opts.occluder) {
-      // scrive solo la profondità: ciò che sta dietro la mano piccola sparisce, come nel logo
-      this.occluderMaterial = new THREE.ShaderMaterial({
-        vertexShader,
-        fragmentShader,
-        defines: { OCCLUDER: '' },
-        uniforms: { ...this.uniforms, uSize: { value: opts.occluderSize || 15 } },
-        colorWrite: false,
-        depthWrite: true,
-        depthTest: true,
-        transparent: false,
-      });
-      this.occluder = new THREE.Points(geometry, this.occluderMaterial);
-      this.occluder.frustumCulled = false;
-      this.occluder.renderOrder = 0;
-    }
-    this.root = new THREE.Matrix4();
-  }
-
-  /** pose: { position, quaternion, scale, curl, thumb, fingers } */
-  setPose(pose) {
-    tmpScale.setScalar(pose.scale);
-    this.root.compose(pose.position, pose.quaternion, tmpScale);
-    const bones = this.skeleton.bones;
-    for (let i = 0; i < bones.length; i++) {
-      const b = bones[i];
-      if (b.parent < 0) {
-        this.world[i].copy(this.root);
-      } else {
-        tmpAxis.set(b.axis[0], b.axis[1], b.axis[2]);
-        tmpRot.makeRotationAxis(tmpAxis, jointAngle(b, pose));
-        tmpLocal.makeTranslation(this.offsets[i].x, this.offsets[i].y, this.offsets[i].z).multiply(tmpRot);
-        this.world[i].multiplyMatrices(this.world[b.parent], tmpLocal);
-      }
-      this.boneMatrices[i].multiplyMatrices(this.world[i], this.unbind[i]);
-    }
   }
 
   setLightMode(isLight) {
     const blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
     if (this.material.blending !== blending) this.material.blending = blending;
-  }
-
-  dispose() {
-    this.points.geometry.dispose();
-    this.material.dispose();
-    this.occluderMaterial?.dispose();
   }
 }

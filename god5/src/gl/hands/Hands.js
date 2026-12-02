@@ -1,8 +1,11 @@
 import * as THREE from 'three';
+import { HandRig } from './rig.js';
+import { HandMesh } from './HandMesh.js';
 import { HandPoints } from './HandPoints.js';
 
-// Coppia di mani: la grande (aperta, palmo verso di noi, dita in alto, come nel logo)
-// e la piccola, che arriva da lontano e si posa sul palmo con le dita verso il basso.
+// Coppia di mani, come nel logo: la grande in gesso bianco (aperta, palmo verso di noi,
+// dita in alto) e la piccola in marmo nero, che arriva da lontano e si posa sul palmo.
+// Quando devono sparire si dissolvono: la scultura si apre e resta la polvere.
 
 const basis = (x, y, z) => {
   const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(...x), new THREE.Vector3(...y), new THREE.Vector3(...z));
@@ -21,34 +24,38 @@ const SMALL_Q = (() => {
   const z = new THREE.Vector3().crossVectors(x, y);
   return basis(x.toArray(), y.toArray(), z.toArray());
 })();
-const SMALL_START_Q = SMALL_Q.clone().multiply(
-  new THREE.Quaternion().setFromEuler(new THREE.Euler(1.1, 0.5, -0.7)),
-);
+const SMALL_START_Q = SMALL_Q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(1.1, 0.5, -0.7)));
 
 const BIG_POS = new THREE.Vector3(0, -0.45, 0);
-const SMALL_REST = new THREE.Vector3(-0.33, -0.2, 0.25);
+const SMALL_REST = new THREE.Vector3(-0.33, -0.2, 0.2);
 const SMALL_START = new THREE.Vector3(-1.55, 1.1, 0.7);
 const SMALL_SCALE = 0.58;
 
 const ease = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
+const smooth = (a, b, x) => {
+  const t = Math.min(Math.max((x - a) / (b - a), 0), 1);
+  return t * t * (3 - 2 * t);
+};
 
 export class Hands {
-  constructor(bigData, smallData, shared) {
-    this.big = new HandPoints(bigData, { side: 1 }, shared);
-    this.small = new HandPoints(smallData, { side: -1, child: true, occluder: true, rim: 0.72 }, shared);
-    // la mano piccola non si nasconde da sola: niente test di profondità per le sue particelle
-    this.small.material.depthTest = false;
+  /** data: { big: {mesh, dust}, small: {mesh, dust} } dal worker */
+  constructor(data, shared) {
+    this.bigRig = new HandRig({ side: 1 });
+    this.smallRig = new HandRig({ side: -1, child: true });
+    this.big = new HandMesh(data.big.mesh, this.bigRig, shared, { material: 0 });
+    this.small = new HandMesh(data.small.mesh, this.smallRig, shared, { material: 1 });
+    this.bigDust = new HandPoints(data.big.dust, this.bigRig, shared);
+    this.smallDust = new HandPoints(data.small.dust, this.smallRig, shared, { child: true, rim: 0.3 });
     this.group = new THREE.Group();
-    this.group.add(this.small.occluder, this.big.points, this.small.points);
+    this.group.add(this.big.mesh, this.small.mesh, this.bigDust.points, this.smallDust.points);
     this.bigPose = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), scale: 1, curl: 0, thumb: 0 };
     this.smallPose = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), scale: SMALL_SCALE, curl: 0, thumb: 0 };
-    this.tmpQ = new THREE.Quaternion();
     this.start = new THREE.Vector3();
     this.tmpE = new THREE.Euler();
   }
 
   /**
-   * s: { approach, close, scatterBig, scatterSmall, alphaBig, alphaSmall, x, y, z, yaw, pitch, roll, scale, invert }
+   * s: { approach, close, scatterBig, scatterSmall, alphaBig, alphaSmall, x, y, z, yaw, pitch, roll, scale, spread, invert }
    */
   update(s, time) {
     const g = this.group;
@@ -56,6 +63,7 @@ export class Hands {
     this.tmpE.set(s.pitch + Math.sin(time * 0.31) * 0.015, s.yaw + Math.sin(time * 0.23) * 0.03, s.roll);
     g.quaternion.setFromEuler(this.tmpE);
     g.scale.setScalar(s.scale);
+    g.updateMatrixWorld(true);
 
     // mano grande: respira appena, e alla fine si chiude dolcemente
     const bp = this.bigPose;
@@ -64,12 +72,11 @@ export class Hands {
     bp.quaternion.copy(BIG_Q);
     bp.curl = 0.02 + s.close * 0.26 + Math.sin(time * 0.6) * 0.01;
     bp.thumb = 0.05 + s.close * 0.45;
-    this.big.setPose(bp);
+    this.bigRig.setPose(bp);
 
     // mano piccola: da lontano verso il palmo, lungo una curva
     const a = ease(Math.min(Math.max(s.approach, 0), 1));
     const sp = this.smallPose;
-    // su schermi stretti la mano piccola parte più vicina, per restare nell'inquadratura
     this.start.copy(SMALL_START).sub(SMALL_REST).multiplyScalar(s.spread ?? 1).add(SMALL_REST);
     sp.position.lerpVectors(this.start, SMALL_REST, a);
     const arc = Math.sin(a * Math.PI);
@@ -79,17 +86,28 @@ export class Hands {
     sp.quaternion.slerpQuaternions(SMALL_START_Q, SMALL_Q, a);
     sp.curl = 0.12 + (1 - a) * 0.15 + s.close * 0.12;
     sp.thumb = 0.1 + s.close * 0.2;
-    this.small.setPose(sp);
+    this.smallRig.setPose(sp);
 
-    this.big.material.uniforms.uScatter.value = s.scatterBig;
-    this.small.material.uniforms.uScatter.value = s.scatterSmall;
-    this.big.material.uniforms.uAlpha.value = s.alphaBig;
-    this.small.material.uniforms.uAlpha.value = s.alphaSmall;
-    this.big.points.visible = s.alphaBig > 0.002;
-    this.small.points.visible = s.alphaSmall > 0.002;
-    this.small.occluder.visible = this.small.points.visible && s.alphaSmall > 0.3 && s.scatterSmall < 0.3;
+    // ombra di contatto: ciascuna mano riceve l'ombra dell'altra
+    this.smallRig.writeContact(g.matrixWorld, s.scale, this.big.occA, this.big.occB);
+    this.bigRig.writeContact(g.matrixWorld, s.scale, this.small.occA, this.small.occB);
+
+    // scultura <-> polvere
+    const pairs = [
+      [this.big, this.bigDust, s.scatterBig, s.alphaBig],
+      [this.small, this.smallDust, s.scatterSmall, s.alphaSmall],
+    ];
     const light = s.invert > 0.5;
-    this.big.setLightMode(light);
-    this.small.setLightMode(light);
+    for (const [mesh, dust, scatter, alpha] of pairs) {
+      const dissolve = smooth(0.03, 0.36, scatter);
+      mesh.uniforms.uDissolve.value = dissolve;
+      mesh.uniforms.uAlpha.value = alpha;
+      mesh.mesh.visible = alpha > 0.003 && dissolve < 0.999;
+      dust.uniforms.uScatter.value = scatter;
+      const dustAlpha = alpha * smooth(0.02, 0.22, scatter);
+      dust.uniforms.uAlpha.value = dustAlpha;
+      dust.points.visible = dustAlpha > 0.003;
+      dust.setLightMode(light);
+    }
   }
 }

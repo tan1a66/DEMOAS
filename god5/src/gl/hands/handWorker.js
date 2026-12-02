@@ -1,24 +1,27 @@
-// Worker: calcola le nuvole di punti delle mani fuori dal thread principale,
+// Worker: costruisce le due sculture (mesh) e la loro polvere fuori dal thread principale,
 // così il contatore del preloader resta fluido.
 import { buildSkeleton } from './skeleton.js';
+import { createField } from './field.js';
+import { meshHand } from './meshHand.js';
 import { sampleHand } from './sampleHand.js';
 
-self.onmessage = (event) => {
-  const results = event.data.jobs.map((job) => {
-    const data = sampleHand(buildSkeleton(job), job.count, job.seed);
-    // copie compatte (le subarray condividono il buffer originale)
-    return {
-      id: job.id,
-      count: data.count,
-      position: data.position.slice(),
-      normal: data.normal.slice(),
-      bones: data.bones.slice(),
-      weight: data.weight.slice(),
-      rand: data.rand.slice(),
-      fade: data.fade.slice(),
-    };
-  });
-  const transfer = [];
-  results.forEach((r) => transfer.push(r.position.buffer, r.normal.buffer, r.bones.buffer, r.weight.buffer, r.rand.buffer, r.fade.buffer));
-  self.postMessage({ results }, transfer);
-};
+export function buildHands(jobs) {
+  const out = {};
+  for (const job of jobs) {
+    const skeleton = buildSkeleton(job);
+    const field = createField(skeleton);
+    out[job.id] = { mesh: meshHand(skeleton, job.cell, field), dust: sampleHand(skeleton, job.dust, job.seed, field) };
+  }
+  return out;
+}
+
+if (typeof self !== 'undefined' && typeof window === 'undefined') {
+  self.onmessage = (event) => {
+    const result = buildHands(event.data.jobs);
+    const transfer = [];
+    for (const hand of Object.values(result))
+      for (const part of [hand.mesh, hand.dust])
+        for (const v of Object.values(part)) if (ArrayBuffer.isView(v)) transfer.push(v.buffer);
+    self.postMessage({ result }, [...new Set(transfer)]);
+  };
+}

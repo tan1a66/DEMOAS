@@ -28,28 +28,28 @@ const now = () => (performance.now() - clock0) / 1000;
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.scrollTo(0, 0);
 
-/** Nuvole di punti delle mani, calcolate nel worker (o qui, se i worker non sono disponibili). */
+/** Sculture delle mani, costruite nel worker (o qui, se i worker non sono disponibili). */
 function loadHands(stage) {
   const q = env.quality;
+  // la mano piccola è in scala 0.58: celle proporzionalmente più fini per lo stesso dettaglio a schermo
   const jobs = [
-    { id: 'big', side: 1, count: q.bigHand, seed: 3 },
-    { id: 'small', side: -1, child: true, count: q.smallHand, seed: 5 },
+    { id: 'big', side: 1, cell: q.cell, dust: q.dust, seed: 3 },
+    { id: 'small', side: -1, child: true, cell: q.cell * 0.75, dust: Math.round(q.dust * 0.6), seed: 5 },
   ];
-  const done = (results) => {
-    const [big, small] = results;
-    stage.setHands(big, small);
+  const done = (result) => {
+    stage.setHands(result);
     stage.renderer.compile(stage.scene, stage.camera);
   };
   return new Promise((resolve) => {
     const fallback = async () => {
-      const [{ buildSkeleton }, { sampleHand }] = await Promise.all([import('./gl/hands/skeleton.js'), import('./gl/hands/sampleHand.js')]);
-      done(jobs.map((j) => sampleHand(buildSkeleton(j), j.count, j.seed)));
+      const { buildHands } = await import('./gl/hands/handWorker.js');
+      done(buildHands(jobs));
       resolve();
     };
     try {
       const worker = new HandWorker();
       worker.onmessage = (e) => {
-        done(e.data.results);
+        done(e.data.result);
         worker.terminate();
         resolve();
       };

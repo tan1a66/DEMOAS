@@ -15,11 +15,11 @@ npm run capture        # rigenera le immagini statiche delle mani e og.jpg (rich
 | Capitolo | Cosa succede |
 | --- | --- |
 | Preloader | Contatore 0→100; a 100 il cerchio nero del logo si espande e diventa l'ingresso |
-| I. Apertura | Schermo nero: il cursore (o il dito, o una luce che vaga da sola su touch) rivela la frase, parole sparse e la mano 3D. Scorrendo arriva "l'alba" e la frase si legge intera |
+| I. Apertura | Schermo nero: il cursore (o il dito, o una luce che vaga da sola su touch) è una luce vera che rivela la frase, parole sparse e scolpisce la mano di gesso. Scorrendo arriva "l'alba" e la frase si legge intera |
 | II. La domanda | "Qual è il tuo sogno?" e un campo che è solo una linea bianca lampeggiante. All'invio le lettere si sciolgono in particelle che salgono e formano una costellazione unica per quella frase |
-| III. Il percorso | Sezione bloccata che scorre in orizzontale: 01 Ascoltare, 02 Studiare, 03 Trasformare, 04 Crescere. La mano piccola si avvicina tappa dopo tappa e si posa nella grande, come nel logo |
+| III. Il percorso | Sezione bloccata che scorre in orizzontale: 01 Ascoltare, 02 Studiare, 03 Trasformare, 04 Crescere. La mano piccola (marmo nero) si avvicina tappa dopo tappa e si posa nella grande (gesso bianco), come nel logo |
 | IV. Il ritorno | La costellazione si ricompone nel testo del sogno, grande e illuminato. Senza sogno: "Il tuo sogno ti sta aspettando." |
-| V. Insieme | Inchiostro bianco: lo schermo passa al bianco, le mani diventano grafite e si chiudono. Modulo (nome, email, sogno precompilato) |
+| V. Insieme | Inchiostro bianco: lo schermo passa al bianco, la mano grande si chiude sulla piccola. Modulo (nome, email, sogno precompilato) |
 | Footer | Logo G◉D5 gigante tagliato dal bordo inferiore, contatti, social, lingua |
 
 Tra un capitolo e l'altro: inchiostro nell'acqua (shader). Ovunque: grana animata, cursore personalizzato
@@ -40,15 +40,17 @@ Tra un capitolo e l'altro: inchiostro nell'acqua (shader). Ovunque: grana animat
   (plugin `scripts/i18n-html.js`), così la pagina è completa anche senza JavaScript. `*parola*` = parola chiave.
 - `src/story.js`: regia dello scroll. Ogni tratto (capitolo fermo, transizione, percorso) ha un avanzamento 0..1;
   la somma è il "tempo del racconto" e la tabella `K` dice cosa fa la scena in ogni momento.
-- `src/gl/hands/`: mani procedurali. Lo scheletro (`skeleton.js`) è fatto di capsule; `sampleHand.js` campiona punti sulla
-  superficie (in un worker) e `HandPoints.js` li anima con lo skinning sulle ossa. Nessun modello 3D da scaricare.
+- `src/gl/hands/`: mani procedurali, nessun modello 3D da scaricare. Lo scheletro (`skeleton.js`) è fatto di capsule e
+  `field.js` ne ricava un campo di distanza; nel worker `meshHand.js` estrae la superficie (surface nets) con occlusione
+  ambientale e pesi delle ossa, `sampleHand.js` la polvere per la dissolvenza. `HandMesh.js` è il materiale (gesso / marmo
+  nero, luce chiave, torcia, ombra di contatto, dissolvenza), `rig.js` anima le ossa.
 - `src/gl/Dream.js` + `constellation.js` + `sampleText.js`: lettere → particelle → costellazione → testo.
 - `src/gl/Ink.js`: shader dell'inchiostro (WebGL minimale, senza three.js).
 - `src/ui/`: preloader, torcia, campo del sogno, ritorno del sogno, modulo, cursore, suono, grana, distorsione liquida.
 - `dev/hands.html`: banco di prova delle mani (usato da `npm run capture`).
 
 ## Prestazioni e accessibilità
-- Smartphone: meno particelle (circa 10 mila invece di 23 mila), shader dell'inchiostro a 3 ottave e a risoluzione ridotta, pixel ratio limitato.
+- Smartphone: sculture a maglia più larga (circa 25 mila triangoli invece di 75 mila), meno polvere, shader dell'inchiostro a 3 ottave e a risoluzione ridotta, pixel ratio limitato.
 - Senza WebGL: immagini statiche delle mani (renderizzate dalla stessa scena) e transizioni in dissolvenza.
 - `prefers-reduced-motion`: niente smooth scroll, pin, torcia o particelle; tutto leggibile e statico.
 - Il testo diviso in parole resta leggibile ai lettori di schermo; campi con etichette ed errori annunciati;
