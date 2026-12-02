@@ -38,6 +38,28 @@ export const CONCH = {
 };
 
 
+// La espira de Casa Caracol (foto de detalle): cono alto y estrecho de gradas, cada una
+// con una corona de puntas en estrella casi horizontales; abajo, grandes cuernos curvos.
+// Misma topología que CONCH: la concha de la playa se transforma vértice a vértice.
+export const HOUSE_SPIRE = {
+  ...CONCH,
+  expansion: 1.55,
+  radius: 0.24,
+  a: 0.27,
+  bUp: 0.2,
+  bLow: 0.5,
+  drop: 0.8,
+  spikeLen: 0.4,
+  spikeLenTop: 1.35,
+  spikeTilt: 0.72,
+  spikeTiltTop: 0.1,
+  spikeFrom: [0.02, 0.2],
+  spikeHalfT: 0.4,
+  spikeHalfS: 0.56,
+  spikeSharp: 1.3,
+  spikeVarAmp: 0.6,
+};
+
 const smooth = (a, b, x) => {
   const t = Math.min(Math.max((x - a) / (b - a), 0), 1);
   return t * t * (3 - 2 * t);
@@ -83,14 +105,19 @@ export const buildConchGeometry = (P = CONCH) => {
     const lip = smooth(lipStart, Theta, th);
     const mouth = smooth(mouthStart, Theta, th) * P.mouth;
     const growth = th / Theta;
-    const spikeGrow = smooth(0.18, 0.55, growth) * (1 - smooth(lipStart - 0.6, Theta - 0.5, th));
+    const sf = P.spikeFrom || [0.18, 0.55];
+    const spikeGrow = smooth(sf[0], sf[1], growth) * (1 - smooth(lipStart - 0.6, Theta - 0.5, th));
+    // en la espira de la casa: puntas en estrella (horizontales) arriba, cuernos abajo
+    const body = smooth(0.62, 0.86, growth);
+    const tilt = THREE.MathUtils.lerp(P.spikeTiltTop ?? P.spikeTilt, P.spikeTilt, body);
+    const lenMul = THREE.MathUtils.lerp(P.spikeLenTop ?? 1, 1, body);
 
     // punta más cercana a lo largo de la espiral
     const xs = th / spacing;
     const n = Math.floor(xs);
     const ft = xs - n - 0.5;
     const pt = Math.max(0, 1 - Math.abs(ft) / P.spikeHalfT);
-    const spikeVar = 0.78 + 0.44 * rand(n);
+    const spikeVar = 1 + (P.spikeVarAmp ?? 0.44) * (rand(n) - 0.5);
     // las vueltas anteriores a la última quedan, por debajo de la sutura, dentro de la
     // siguiente: solo se ven a través de la abertura → se pintan como interior
     const hidden = smooth(lastWhorl + 0.15, lastWhorl - 0.15, th) * smooth(lastWhorl - 1.0, lastWhorl - 0.45, th);
@@ -131,13 +158,13 @@ export const buildConchGeometry = (P = CONCH) => {
 
       // corona de puntas en el hombro
       const ps = Math.max(0, 1 - Math.abs(angDist(s, P.shoulder)) / P.spikeHalfS);
-      const shape = (pt * ps) ** 1.35;
+      const shape = (pt * ps) ** (P.spikeSharp ?? 1.35);
       const spike = shape * spikeGrow;
       if (spike > 0) {
-        const len = P.spikeLen * g * spikeVar * spike;
-        const dx = erx * Math.cos(P.spikeTilt);
-        const dy = Math.sin(P.spikeTilt);
-        const dz = erz * Math.cos(P.spikeTilt);
+        const len = P.spikeLen * g * spikeVar * spike * lenMul;
+        const dx = erx * Math.cos(tilt);
+        const dy = Math.sin(tilt);
+        const dz = erz * Math.cos(tilt);
         px += dx * len;
         py += dy * len;
         pz += dz * len;
@@ -239,6 +266,27 @@ export const buildLipGeometry = (P = CONCH, thickness = 0.045) => {
   return geo;
 };
 
+// Añade a la geometría de la concha la forma "casa" (aPos2/aNor2/aSpike2) con el mismo
+// índice: las normales de la forma B se calculan con el orden de caras de la forma A.
+const addMorphTarget = (geoA, geoB) => {
+  const tmp = new THREE.BufferGeometry();
+  tmp.setAttribute('position', geoB.attributes.position.clone());
+  tmp.setIndex(geoA.index.clone());
+  tmp.computeVertexNormals();
+  geoA.setAttribute('aPos2', tmp.attributes.position);
+  geoA.setAttribute('aNor2', tmp.attributes.normal);
+  geoA.setAttribute('aSpike2', geoB.attributes.aSpike || new THREE.BufferAttribute(new Float32Array(geoA.attributes.position.count), 1));
+  geoA.computeBoundingSphere();
+  return geoA;
+};
+
+const addLipMorph = (lipA, lipB) => {
+  lipA.setAttribute('aPos2', lipB.attributes.position.clone());
+  lipA.setAttribute('aNor2', lipB.attributes.normal.clone());
+  lipA.setAttribute('aSpike2', new THREE.BufferAttribute(new Float32Array(lipA.attributes.position.count), 1));
+  return lipA;
+};
+
 // Garantiza que las caras delanteras miren hacia fuera (el interior es rosa).
 const orientOutward = (geo) => {
   const p = geo.attributes.position;
@@ -264,6 +312,10 @@ attribute vec2 aParam;
 attribute float aSpike;
 attribute float aAO;
 attribute vec2 aInner;
+attribute vec3 aPos2; // forma de la espira de la casa (transformación)
+attribute vec3 aNor2;
+attribute float aSpike2;
+uniform float uMorph;
 varying vec3 vWorld;
 varying vec3 vNormalW;
 varying vec2 vParam;
@@ -271,12 +323,15 @@ varying float vSpike;
 varying float vAO;
 varying vec2 vInner;
 void main() {
-  vInner = aInner;
-  vec4 wp = modelMatrix * vec4(position, 1.);
+  vInner = aInner * (1. - uMorph);
+  // sin aPos2 (resto de piezas) uMorph vale 0 y no cambia nada
+  vec3 pos = mix(position, aPos2, uMorph);
+  vec3 nrm = normalize(mix(normal, aNor2, uMorph) + vec3(0., 1e-5, 0.));
+  vec4 wp = modelMatrix * vec4(pos, 1.);
   vWorld = wp.xyz;
-  vNormalW = normalize(mat3(modelMatrix) * normal);
+  vNormalW = normalize(mat3(modelMatrix) * nrm);
   vParam = aParam;
-  vSpike = aSpike;
+  vSpike = mix(aSpike, aSpike2, uMorph);
   vAO = aAO;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
@@ -295,6 +350,7 @@ uniform vec3 uPink;
 uniform vec3 uWater;
 uniform float uHasParams;
 uniform float uBackPink; // 1 = interior rosado (concha), 0 = cal (muros de la casa)
+uniform float uMorph; // 0 = concha de la playa, 1 = espira de la casa
 uniform float uGrowY; // línea de construcción (y de mundo): por encima no hay nada aún
 uniform float uGrowGlow;
 varying vec3 vWorld;
@@ -322,12 +378,12 @@ void main() {
   // interior (caras traseras): nácar rosado, más intenso hacia dentro
   float pinkAmt = 0.;
   if (!outside) {
-    pinkAmt = mix(.75, 1., smoothstep(1., .9, growth) * uHasParams) * uBackPink;
+    pinkAmt = mix(.75, 1., smoothstep(1., .9, growth) * uHasParams) * uBackPink * (1. - uMorph);
   } else if (vInner.x + vInner.y > .01) {
     pinkAmt = max(vInner.x, vInner.y * .85);
   } else {
     // cara interna del labio, junto a la abertura
-    pinkAmt = smoothstep(.975, 1., growth) * smoothstep(.55, .9, abs(vParam.y - .5) * 2.) * .7 * uHasParams;
+    pinkAmt = smoothstep(.975, 1., growth) * smoothstep(.55, .9, abs(vParam.y - .5) * 2.) * .7 * uHasParams * (1. - uMorph);
   }
   vec3 pink = mix(uPink, uPink * vec3(.95, .78, .74), smoothstep(.95, .8, growth));
   albedo = mix(albedo, pink, pinkAmt);
@@ -342,7 +398,9 @@ void main() {
   vec3 sss = vec3(1., .82, .72);
   float shadow = sunShadow(vWorld, N);
   diff *= mix(.25, 1., shadow);
-  vec3 light = uSunColor * diff * .74 + amb * .52 + sss * (1. - diff) * .12;
+  // la cal de la casa rebota mucha luz: en sombra sigue siendo blanca, no gris
+  float house = max(1. - uHasParams, uMorph);
+  vec3 light = uSunColor * diff * .74 + amb * (.52 + .2 * house) + sss * (1. - diff) * .12;
 
   float ao = vAO * mix(.62, 1., smoothstep(0., .2, vWorld.y));
   vec3 col = albedo * light * mix(1., ao, .85);
@@ -395,6 +453,7 @@ export const createShellMaterial = (hasParams = true, side = THREE.DoubleSide) =
       uGrowY: { value: 1e4 },
       uGrowGlow: { value: 0 },
       uBackPink: { value: hasParams ? 1 : 0 },
+      uMorph: { value: 0 },
     },
     vertexShader: shellVertex,
     fragmentShader: shellFragment,
@@ -467,9 +526,11 @@ export const createShell = async () => {
     return group;
   }
   const material = createShellMaterial(true);
-  const mesh = new THREE.Mesh(buildConchGeometry(), material);
+  const mesh = new THREE.Mesh(addMorphTarget(buildConchGeometry(CONCH), buildConchGeometry(HOUSE_SPIRE)), material);
   mesh.name = 'conch-procedural';
-  const lip = new THREE.Mesh(buildLipGeometry(), material);
+  mesh.frustumCulled = false; // la forma cambia en el shader
+  const lip = new THREE.Mesh(addLipMorph(buildLipGeometry(CONCH), buildLipGeometry(HOUSE_SPIRE)), material);
+  lip.frustumCulled = false;
   lip.name = 'conch-lip';
   group.add(mesh, lip);
   group.userData = { source: 'procedural', material };

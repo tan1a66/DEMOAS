@@ -326,7 +326,7 @@ const parapetGeometry = (outline) => {
 // falda del tejado: superficie de concha que sube desde el borde del tejado hasta la
 // espira, con el borde ondulado sobre los ojos de buey (la gran masa blanca de la foto)
 const roofSkirtGeometry = () => {
-  const prof = v2([[2.15, 2.78], [2.05, 2.96], [1.75, 3.14], [1.3, 3.3], [0.8, 3.42], [0.35, 3.48], [0.0, 3.5]]);
+  const prof = v2([[1.62, 2.9], [1.52, 3.04], [1.3, 3.18], [0.98, 3.3], [0.6, 3.4], [0.25, 3.45], [0.0, 3.46]]);
   const geo = new THREE.LatheGeometry(prof, 96);
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i += 1) {
@@ -336,20 +336,28 @@ const roofSkirtGeometry = () => {
     const a = Math.atan2(z, x);
     const r = Math.hypot(x, z);
     // borde festoneado y lóbulos (más largo hacia la fachada)
-    const lobe = 1 + 0.08 * Math.sin(a * 5 + 0.7) + 0.1 * Math.max(Math.sin(a), 0);
-    const k = r > 1.6 ? lobe : 1 + (lobe - 1) * (r / 1.6);
-    p.setXYZ(i, x * k, y - (r > 1.9 ? 0.12 * Math.max(Math.sin(a * 5 + 0.7), 0) : 0), z * k * 0.9);
+    const lobe = 1 + 0.06 * Math.sin(a * 5 + 0.7);
+    const k = 1 + (lobe - 1) * Math.min(r / 1.4, 1);
+    p.setXYZ(i, x * k, y, z * k * 0.92);
   }
   geo.computeVertexNormals();
   return prepare(geo);
 };
 
 // gran arco de la derecha: capucha de concha abierta hacia la fachada
+const HOOD_PROFILE = [[1.3, -0.1], [1.36, 1.0], [1.36, 2.1], [1.22, 3.05], [0.92, 3.72], [0.5, 4.08], [0.0, 4.18]];
 const hoodGeometry = () => {
-  const prof = v2([[1.15, -0.1], [1.2, 0.9], [1.22, 1.9], [1.12, 2.7], [0.85, 3.25], [0.45, 3.55], [0.0, 3.65]]);
-  const geo = new THREE.LatheGeometry(prof, 64, Math.PI / 2, Math.PI);
-  geo.scale(1, 1, 0.75);
+  const geo = new THREE.LatheGeometry(v2(HOOD_PROFILE), 72, Math.PI / 2, Math.PI);
+  geo.scale(1, 1, 0.8);
   geo.computeVertexNormals();
+  return prepare(geo);
+};
+// canto grueso del arco: un tubo que recorre el borde delantero
+const hoodRimGeometry = () => {
+  const half = HOOD_PROFILE.map(([r, y]) => new THREE.Vector3(r, y, 0));
+  const pts = [...half, ...half.slice(0, -1).reverse().map((p) => new THREE.Vector3(-p.x, p.y, 0))];
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const geo = new THREE.TubeGeometry(curve, 160, 0.13, 12, false);
   return prepare(geo);
 };
 
@@ -361,7 +369,7 @@ const caracolitoGeometry = () => {
   const geo = new THREE.SphereGeometry(1, 240, 120, 0, Math.PI * 2, 0, Math.PI * 0.56);
   const pos = geo.attributes.position;
   const v = new THREE.Vector3();
-  const spiral = { x: -0.12, y: 1.32, R: 0.78, turns: 3.4 };
+  const spiral = { x: -0.05, y: 1.22, R: 0.98, turns: 3.6 };
   const b = spiral.R / (Math.PI * 2 * spiral.turns);
   for (let i = 0; i < pos.count; i += 1) {
     v.fromBufferAttribute(pos, i);
@@ -375,10 +383,10 @@ const caracolitoGeometry = () => {
         const k = Math.round((r - b * phi) / (2 * Math.PI * b));
         const dist = Math.abs(r - b * (phi + 2 * Math.PI * k));
         // relieve en "escalón" redondeado, como el yeso modelado de la foto
-        const ridge = Math.exp(-((dist / 0.05) ** 2)) * (1 - smooth(spiral.R * 0.82, spiral.R * 1.05, r));
+        const ridge = Math.exp(-((dist / 0.06) ** 2)) * (1 - smooth(spiral.R * 0.82, spiral.R * 1.05, r));
         const center = Math.exp(-((r / 0.1) ** 2));
         const nn = new THREE.Vector3(v.x / (rx * rx), v.y / (ry * ry), v.z / (rz * rz)).normalize();
-        v.addScaledVector(nn, 0.085 * Math.max(ridge, center));
+        v.addScaledVector(nn, 0.12 * Math.max(ridge, center));
       }
     }
     pos.setXYZ(i, v.x, v.y, v.z);
@@ -621,8 +629,10 @@ export const createHouse = ({ shell }) => {
   const hoodMat = createShellMaterial(false, THREE.DoubleSide);
   const hood = new THREE.Mesh(hoodGeometry(), hoodMat);
   hood.position.set(0.75, 0, 2.3);
-  main.add(hood);
-  growers.push({ mat: hoodMat, top: 3.7, start: 0.4, end: 0.6 });
+  const hoodRim = new THREE.Mesh(hoodRimGeometry(), hoodMat);
+  hoodRim.position.set(0.75, 0, 2.3);
+  main.add(hood, hoodRim);
+  growers.push({ mat: hoodMat, top: 4.35, start: 0.4, end: 0.6 });
 
   // depósito de agua azul y caseta en la azotea
   const tank = new THREE.Group();
@@ -1018,6 +1028,9 @@ export const createHouse = ({ shell }) => {
     shell.quaternion.slerpQuaternions(beach.q, roof.q, k);
     shell.scale.setScalar(THREE.MathUtils.lerp(beach.s, roof.s, k));
     shell.updateMatrixWorld(true);
+    // la concha se convierte en la espira real: gradas con puntas en estrella y cuernos
+    const morph = shell.userData.material?.uniforms?.uMorph;
+    if (morph) morph.value = smooth(0.22, 0.5, p);
 
     // el suelo de la casa se revela en círculo desde la piscina
     wp.copy(revealCenter);
