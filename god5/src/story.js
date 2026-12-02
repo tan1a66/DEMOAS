@@ -33,7 +33,7 @@ const K = {
   scatterSmall: [[3.3, 0.55], [4.1, 0], [5.4, 0], [6.1, 0.12], [6.9, 0.14], [7.55, 0]],
   approach: [[4.0, 0], [4.25, 0.18], [4.5, 0.45], [4.75, 0.76], [5.0, 1]],
   close: [[5.0, 0], [6.6, 0.12], [7.5, 0.75], [8.3, 1]],
-  x: [[0, 1.05], [0.9, 0.95], [1.4, 0], [3.4, 0.95], [5.05, 0.95], [5.7, 0], [7.3, 0], [7.75, 1.7], [9.2, 1.7]],
+  x: [[0, 1.0], [0.9, 0.95], [1.4, 0], [3.4, 0.95], [5.05, 0.95], [5.7, 0], [7.3, 0], [7.75, 1.7], [9.2, 1.7]],
   y: [[0, -0.15], [1.5, 0.15], [3.4, 0.05], [5.5, 0.05], [6.5, -0.1], [7.3, -0.1], [7.75, -0.3], [9.6, -0.1]],
   camDist: [[0, 4.6], [1.4, 6.6], [3.5, 6.1], [5.2, 5.7], [6.2, 8.4], [7.0, 8.6], [7.6, 6.2], [9.6, 7]],
   yaw: [[0, -0.32], [1.5, 0.18], [3.6, -0.3], [5.0, 0.06], [6, 0], [7.5, -0.12], [9.6, 0.12]],
@@ -309,7 +309,7 @@ export function initStory({ env, stage, ink, torch, dreamInput, dreamReturn }) {
     }
 
     // immagini statiche al posto del 3D
-    if (!env.gl) {
+    if (!env.gl || env.stills) {
       const name = !motion ? null : s < 4.4 ? 'apart' : s < 7.5 ? 'joined' : 'light';
       if (name) setStill(name);
     }
@@ -346,7 +346,7 @@ export function initStory({ env, stage, ink, torch, dreamInput, dreamReturn }) {
     h.scatterSmall = kf(s, K.scatterSmall);
     // su schermi stretti, nell'invito le mani restano un'eco dietro il modulo
     // su schermi stretti le mani stanno dietro al testo: in apertura e nell'invito restano un'eco
-    const formDim = 1 - (1 - wide) * Math.max(kf(s, [[7.7, 0], [8.1, 0.82]]), kf(s, [[0, 0.45], [1.3, 0.45], [1.6, 0]]));
+    const formDim = 1 - (1 - wide) * Math.max(kf(s, [[7.7, 0], [8.1, 0.82]]), kf(s, [[0, 0.3], [1.3, 0.3], [1.6, 0]]));
     h.alphaBig = kf(s, K.alphaBig) * formDim;
     h.alphaSmall = kf(s, K.alphaSmall) * formDim;
     h.x = kf(s, K.x) * wide;

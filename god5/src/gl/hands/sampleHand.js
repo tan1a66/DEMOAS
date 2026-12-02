@@ -54,6 +54,7 @@ export function sampleHand(skeleton, count, seed = 1, field = createField(skelet
     p[0] = pr.a[0] + (pr.b[0] - pr.a[0]) * t + rr * Math.cos(th) * r;
     p[1] = pr.a[1] + (pr.b[1] - pr.a[1]) * t + rr * Math.sin(th) * r;
     p[2] = pr.a[2] + (pr.b[2] - pr.a[2]) * t + zz * r;
+    field.focus(p[0], p[1], p[2], field.nearest(p[0], p[1], p[2]) + 0.3);
     if (field.sdf(p[0], p[1], p[2]) < -0.035) continue;
     field.project(p, 3);
     if (Math.abs(field.sdf(p[0], p[1], p[2])) > 0.004) continue;
@@ -71,6 +72,7 @@ export function sampleHand(skeleton, count, seed = 1, field = createField(skelet
     fade[n] = f;
     n++;
   }
+  field.focusAll();
   return {
     count: n,
     position: position.slice(0, n * 3),

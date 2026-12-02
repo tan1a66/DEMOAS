@@ -13,11 +13,19 @@ const vertexShader = /* glsl */ `
   attribute float aAO;
   attribute float aFade;
   uniform mat4 uBones[${BONE_COUNT}];
+  uniform vec4 uOccA[${CONTACT}];
+  uniform vec4 uOccB[${CONTACT}];
   varying vec3 vWorld;
   varying vec3 vN;
   varying vec3 vBind;
   varying float vAO;
   varying float vFade;
+  float capsule(vec3 p, vec4 a, vec4 b) {
+    vec3 pa = p - a.xyz;
+    vec3 ba = b.xyz - a.xyz;
+    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
+    return length(pa - ba * h) - mix(a.w, b.w, h);
+  }
   void main() {
     mat4 ma = uBones[int(aBones.x)];
     mat4 mb = uBones[int(aBones.y)];
@@ -27,7 +35,10 @@ const vertexShader = /* glsl */ `
     vWorld = w.xyz;
     vN = normalize(mat3(modelMatrix) * n);
     vBind = position;
-    vAO = aAO;
+    // ombra di contatto: l'altra mano, vicina, toglie luce
+    float dmin = 10.0;
+    for (int i = 0; i < ${CONTACT}; i++) dmin = min(dmin, capsule(w.xyz, uOccA[i], uOccB[i]));
+    vAO = aAO * mix(0.28, 1.0, smoothstep(0.0, 0.2, dmin));
     vFade = aFade;
     gl_Position = projectionMatrix * viewMatrix * w;
   }
@@ -44,8 +55,6 @@ const fragmentShader = /* glsl */ `
   uniform float uAlpha;
   uniform float uDissolve;
   uniform float uMaterial;
-  uniform vec4 uOccA[${CONTACT}];
-  uniform vec4 uOccB[${CONTACT}];
   varying vec3 vWorld;
   varying vec3 vN;
   varying vec3 vBind;
@@ -74,34 +83,29 @@ const fragmentShader = /* glsl */ `
     }
     return v;
   }
-  float capsule(vec3 p, vec4 a, vec4 b) {
-    vec3 pa = p - a.xyz;
-    vec3 ba = b.xyz - a.xyz;
-    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
-    return length(pa - ba * h) - mix(a.w, b.w, h);
-  }
 
   void main() {
-    // dissolvenza: la scultura si apre in polvere, con un bordo di luce
-    float dn = fbm3(vBind * 4.2 + 3.1);
-    float th = uDissolve * 1.25 - 0.12;
-    if (uDissolve > 0.001 && dn < th) discard;
-    float edge = uDissolve > 0.001 ? 1.0 - smoothstep(0.0, 0.05, dn - th) : 0.0;
+    // dissolvenza: la scultura si apre in polvere, con un bordo di luce (calcolata solo quando serve)
+    float edge = 0.0;
+    if (uDissolve > 0.001) {
+      float dn = fbm3(vBind * 4.2 + 3.1);
+      float th = uDissolve * 1.25 - 0.12;
+      if (dn < th) discard;
+      edge = 1.0 - smoothstep(0.0, 0.05, dn - th);
+    }
     // il polso si sgretola, invece di sfumare (niente sagome scure davanti all'altra mano)
-    float crumble = fbm3(vBind * 7.0 + 11.0);
-    if (vFade < 0.999 && crumble > vFade * 0.95 + 0.04) discard;
-    edge = max(edge, (1.0 - smoothstep(0.0, 0.04, vFade * 0.95 + 0.04 - crumble)) * step(vFade, 0.999) * 0.5);
+    if (vFade < 0.995) {
+      float crumble = fbm3(vBind * 7.0 + 11.0);
+      if (crumble > vFade * 0.95 + 0.04) discard;
+      edge = max(edge, (1.0 - smoothstep(0.0, 0.04, vFade * 0.95 + 0.04 - crumble)) * 0.5);
+    }
 
     // la normale viene dal campo (sempre verso l'esterno): nessun ribaltamento per le facce piegate
     vec3 N = normalize(vN);
     vec3 V = normalize(cameraPosition - vWorld);
     float NdV = clamp(dot(N, V), 0.0, 1.0);
 
-    // ombra di contatto: l'altra mano, vicina, toglie luce
-    float dmin = 10.0;
-    for (int i = 0; i < ${CONTACT}; i++) dmin = min(dmin, capsule(vWorld, uOccA[i], uOccB[i]));
-    float contact = mix(0.28, 1.0, smoothstep(0.0, 0.2, dmin));
-    float ao = vAO * contact;
+    float ao = vAO;
 
     vec3 L = normalize(uKeyDir);
     float key = max((dot(N, L) + 0.35) / 1.35, 0.0);
@@ -109,14 +113,14 @@ const fragmentShader = /* glsl */ `
     vec3 tv = uTorchPos - vWorld;
     float td = length(tv);
     vec3 Lt = tv / td;
-    float fall = uTorchAmt * 1.6 / (1.0 + td * td * 2.4);
+    float fall = uTorchAmt * 1.7 / (1.0 + td * td * 1.3);
     float torch = max(dot(N, Lt), 0.0);
     torch = pow(torch, 1.3) * fall;
     float sky = 0.5 + 0.5 * N.y;
     float rim = pow(1.0 - NdV, 3.0);
 
     // gesso: bianco opaco, grana minima, ombre morbide
-    float grain = fbm3(vBind * 60.0);
+    float grain = noise3(vBind * 60.0) * 0.6 + noise3(vBind * 130.0) * 0.4;
     vec3 plaster = vec3(0.86 + grain * 0.07);
     vec3 cPlaster = plaster * (ao * (0.05 + sky * 0.12) * uKeyAmt + key * uKeyAmt * mix(0.45, 1.0, ao) * 0.95 + torch * ao);
     cPlaster += rim * (0.14 * uKeyAmt + fall * 0.22) * (1.0 - uInvert);

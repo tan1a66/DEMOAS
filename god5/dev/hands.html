@@ -37,7 +37,7 @@ const shared = {
 const w = new HandWorker();
 w.postMessage({ jobs: [
   { id: 'big', side: 1, cell: +(q.get('cell') || 0.016), dust: 9000, seed: 3 },
-  { id: 'small', side: -1, child: true, cell: +(q.get('cell') || 0.016) * 0.75, dust: 5400, seed: 5 },
+  { id: 'small', side: -1, child: true, cell: +(q.get('cell') || 0.016) * 1.35, dust: 5400, seed: 5 },
 ] });
 w.onmessage = (e) => {
   const hands = new Hands(e.data.result, shared);

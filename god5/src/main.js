@@ -22,44 +22,77 @@ import stillLight from './assets/fallback/hands-light.jpg';
 
 gsap.registerPlugin(ScrollTrigger);
 const html = document.documentElement;
+const TEST = new URLSearchParams(location.search);
 const clock0 = performance.now();
 const now = () => (performance.now() - clock0) / 1000;
 
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.scrollTo(0, 0);
 
-/** Sculture delle mani, costruite nel worker (o qui, se i worker non sono disponibili). */
+/** Sculture delle mani, costruite nel worker (o qui, se i worker non sono disponibili).
+ *  Piano B a cascata: scultura -> polvere (se lo shader non va) -> immagini statiche (se la costruzione fallisce). */
 function loadHands(stage) {
   const q = env.quality;
-  // la mano piccola è in scala 0.58: celle proporzionalmente più fini per lo stesso dettaglio a schermo
   const jobs = [
     { id: 'big', side: 1, cell: q.cell, dust: q.dust, seed: 3 },
-    { id: 'small', side: -1, child: true, cell: q.cell * 0.75, dust: Math.round(q.dust * 0.6), seed: 5 },
+    { id: 'small', side: -1, child: true, cell: q.cell * 1.35, dust: Math.round(q.dust * 0.6), seed: 5 },
   ];
-  const done = (result) => {
-    stage.setHands(result);
-    stage.renderer.compile(stage.scene, stage.camera);
-  };
+  const t0 = performance.now();
   return new Promise((resolve) => {
-    const fallback = async () => {
-      const { buildHands } = await import('./gl/hands/handWorker.js');
-      done(buildHands(jobs));
+    let settled = false;
+    let worker = null;
+    const finish = () => {
+      settled = true;
+      clearTimeout(timer);
+      worker?.terminate();
       resolve();
     };
+    const fail = (why) => {
+      if (settled) return;
+      console.warn('[GOD5] mani 3D non disponibili, uso le immagini statiche:', why);
+      env.stills = true;
+      html.classList.add('no-hands');
+      setupStills();
+      finish();
+    };
+    const done = (result) => {
+      if (settled) return;
+      try {
+        const t1 = performance.now();
+        stage.setHands(result);
+        const ok = stage.checkHands() && !TEST.has('dust');
+        if (!ok) {
+          console.warn('[GOD5] scultura non disegnabile su questo dispositivo: mani di polvere.');
+          stage.hands.setDustOnly(true);
+        }
+        if (env.debug) console.info(`[GOD5] mani: costruzione ${Math.round(t1 - t0)} ms, verifica ${Math.round(performance.now() - t1)} ms, scultura ${ok ? 'ok' : 'no'}`);
+        finish();
+      } catch (err) {
+        fail(err);
+      }
+    };
+    const local = async () => {
+      try {
+        const { buildHands } = await import('./gl/hands/handWorker.js');
+        done(buildHands(jobs));
+      } catch (err) {
+        fail(err);
+      }
+    };
+    const timer = setTimeout(() => fail('tempo scaduto'), 25000);
+    if (TEST.has('nohands')) return fail('prova');
     try {
-      const worker = new HandWorker();
-      worker.onmessage = (e) => {
-        done(e.data.result);
+      worker = new HandWorker();
+      worker.onmessage = (e) => done(e.data.result);
+      worker.onerror = (e) => {
+        e.preventDefault?.();
         worker.terminate();
-        resolve();
-      };
-      worker.onerror = () => {
-        worker.terminate();
-        fallback();
+        worker = null;
+        local();
       };
       worker.postMessage({ jobs });
     } catch {
-      fallback();
+      local();
     }
   });
 }

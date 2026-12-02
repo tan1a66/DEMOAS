@@ -52,6 +52,12 @@ export class Hands {
     this.smallPose = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), scale: SMALL_SCALE, curl: 0, thumb: 0 };
     this.start = new THREE.Vector3();
     this.tmpE = new THREE.Euler();
+    this.dustOnly = false;
+  }
+
+  /** Paracadute: se il browser non riesce a disegnare la scultura, le mani restano di polvere. */
+  setDustOnly(on) {
+    this.dustOnly = on;
   }
 
   /**
@@ -102,9 +108,9 @@ export class Hands {
       const dissolve = smooth(0.03, 0.36, scatter);
       mesh.uniforms.uDissolve.value = dissolve;
       mesh.uniforms.uAlpha.value = alpha;
-      mesh.mesh.visible = alpha > 0.003 && dissolve < 0.999;
+      mesh.mesh.visible = !this.dustOnly && alpha > 0.003 && dissolve < 0.999;
       dust.uniforms.uScatter.value = scatter;
-      const dustAlpha = alpha * smooth(0.02, 0.22, scatter);
+      const dustAlpha = this.dustOnly ? alpha : alpha * smooth(0.02, 0.22, scatter);
       dust.uniforms.uAlpha.value = dustAlpha;
       dust.points.visible = dustAlpha > 0.003;
       dust.setLightMode(light);

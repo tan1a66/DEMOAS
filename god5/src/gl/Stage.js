@@ -16,6 +16,12 @@ export class Stage {
       preserveDrawingBuffer: false,
     });
     this.renderer.setClearColor(0x050505, 1);
+    // un errore di compilazione non deve lasciare lo schermo vuoto: lo segnaliamo e si passa al piano B
+    this.shaderError = false;
+    this.renderer.debug.onShaderError = (gl, program, vs, fs) => {
+      this.shaderError = true;
+      console.warn('[GOD5] shader non compilato:', gl.getProgramInfoLog(program), gl.getShaderInfoLog(fs), gl.getShaderInfoLog(vs));
+    };
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
     this.camera.position.set(0, 0, 6);
@@ -53,6 +59,18 @@ export class Stage {
   setHands(data) {
     this.hands = new Hands(data, this.shared);
     this.scene.add(this.hands.group);
+  }
+
+  /** Compila le sculture e verifica che il browser le sappia disegnare. */
+  checkHands() {
+    const r = this.renderer;
+    r.compile(this.scene, this.camera);
+    const gl = r.getContext();
+    for (const m of [this.hands.big.material, this.hands.small.material]) {
+      const prog = r.properties.get(m).currentProgram;
+      if (prog && prog.program && !gl.getProgramParameter(prog.program, gl.LINK_STATUS)) return false;
+    }
+    return !this.shaderError;
   }
 
   resize() {
@@ -100,9 +118,12 @@ export class Stage {
     const k = (0.75 - cam.position.z) / this.ray.z;
     s.uTorchPos.value.copy(cam.position).addScaledVector(this.ray, k).add(this.torchOffset);
     s.uTorchAmt.value = state.torchMix * (state.torchOn ?? 1);
-    s.uKeyAmt.value = 1 - state.torchMix * 0.94;
+    s.uKeyAmt.value = 1 - state.torchMix * 0.74;
 
-    if (this.hands) this.hands.update(state.hands, time);
+    if (this.hands) {
+      if (this.shaderError && !this.hands.dustOnly) this.hands.setDustOnly(true);
+      this.hands.update(state.hands, time);
+    }
     this.stars.update(state.starsAlpha, state.skyShift, state.invert);
     this.dream.update({
       time,

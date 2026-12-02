@@ -40,8 +40,9 @@ export function createTorch({ touch }) {
       t.tx = pointer.x;
       t.ty = pointer.y;
     } else {
-      t.tx = W * (0.32 + 0.12 * Math.sin(time * 0.4));
-      t.ty = H * (0.5 + 0.08 * Math.sin(time * 0.6));
+      // nessun movimento ancora: la luce passa sulla frase e sulla mano
+      t.tx = W * (0.46 + 0.26 * Math.sin(time * 0.32));
+      t.ty = H * (0.48 + 0.1 * Math.sin(time * 0.55));
     }
     const k = 1 - Math.exp(-dt * (touch ? 3.5 : 7));
     t.x += (t.tx - t.x) * k;

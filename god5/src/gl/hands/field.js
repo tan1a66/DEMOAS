@@ -57,12 +57,34 @@ export function createField(skeleton) {
     return (Math.sqrt(dx * dx + dy * dy + dz * dz) - r) / (FLAT[i] > 1 ? 1.1 : 1);
   };
 
+  // "fuoco": in ogni zona contano solo le parti vicine (stesso risultato, molto meno calcolo)
+  let actPalm = palmIdx;
+  let actChains = chainList;
+  const nearest = (x, y, z) => {
+    let m = 1e9;
+    for (let i = 0; i < P; i++) m = Math.min(m, capsule(i, x, y, z));
+    return m;
+  };
+  /** Limita il campo alle parti entro `reach` da (x,y,z). Esatto finché i punti valutati restano vicini. */
+  const focus = (x, y, z, reach) => {
+    actPalm = palmIdx.filter((i) => capsule(i, x, y, z) < reach);
+    actChains = [];
+    for (const c of chainList) {
+      const idx = c.idx.filter((i) => capsule(i, x, y, z) < reach);
+      if (idx.length) actChains.push({ idx, k: c.k });
+    }
+  };
+  const focusAll = () => {
+    actPalm = palmIdx;
+    actChains = chainList;
+  };
+
   const sdf = (x, y, z) => {
     let palm = 1e9;
-    for (let n = 0; n < palmIdx.length; n++) palm = smin(palm, capsule(palmIdx[n], x, y, z), 0.1);
+    for (let n = 0; n < actPalm.length; n++) palm = smin(palm, capsule(actPalm[n], x, y, z), 0.1);
     let d = palm;
-    for (let c = 0; c < chainList.length; c++) {
-      const { idx, k } = chainList[c];
+    for (let c = 0; c < actChains.length; c++) {
+      const { idx, k } = actChains[c];
       let f = capsule(idx[0], x, y, z);
       for (let n = 1; n < idx.length; n++) f = smin(f, capsule(idx[n], x, y, z), 0.016);
       d = Math.min(d, smin(palm, f, k));
@@ -139,7 +161,7 @@ export function createField(skeleton) {
   });
   bounds.min[0] = Math.max(bounds.min[0], -1.12);
 
-  return { sdf, grad, project, skin, capsule, bounds, prims };
+  return { sdf, grad, project, skin, capsule, bounds, prims, nearest, focus, focusAll };
 }
 
 export const wristFade = (x) => {

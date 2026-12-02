@@ -20,6 +20,6 @@ export const CONFIG = {
 
 // Qualità degli effetti: leggera su smartphone, piena su desktop.
 export const QUALITY = {
-  desktop: { dpr: 1.75, cell: 0.016, dust: 9000, dream: 3600, stars: 520, inkScale: 0.5, octaves: 5 },
+  desktop: { dpr: 1.6, cell: 0.016, dust: 9000, dream: 3600, stars: 520, inkScale: 0.5, octaves: 5 },
   mobile: { dpr: 1.5, cell: 0.024, dust: 3500, dream: 1500, stars: 220, inkScale: 0.35, octaves: 3 },
 };

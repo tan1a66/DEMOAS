@@ -81,7 +81,8 @@ html.is-light .fx-grain {
 }
 
 /* ---------- immagini statiche (senza WebGL / animazioni ridotte) ---------- */
-html.no-gl .stills {
+html.no-gl .stills,
+html.no-hands .stills {
   display: block;
 }
 .stills__img {

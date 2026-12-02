@@ -21,26 +21,31 @@ export function meshHand(skeleton, cell = 0.016, field = createField(skeleton)) 
   const nz = Math.ceil((max[2] - min[2]) / cell) + 1;
   const at = (i, j, k) => i + nx * (j + ny * k);
 
-  // 1. campo sulla griglia (con un primo passaggio grossolano per saltare lo spazio vuoto)
+  // 1. campo sulla griglia, a blocchi: lontano dalla superficie basta una stima,
+  //    vicino si calcola esatto ma solo con le parti della mano che contano lì
   const values = new Float32Array(nx * ny * nz);
-  const coarse = 4;
-  const far = cell * coarse * 1.8;
-  for (let k = 0; k < nz; k += coarse)
-    for (let j = 0; j < ny; j += coarse)
-      for (let i = 0; i < nx; i += coarse) {
-        const d = field.sdf(min[0] + i * cell, min[1] + j * cell, min[2] + k * cell);
-        const fill = d > far;
-        for (let kk = k; kk < Math.min(k + coarse, nz); kk++)
-          for (let jj = j; jj < Math.min(j + coarse, ny); jj++)
-            for (let ii = i; ii < Math.min(i + coarse, nx); ii++)
-              values[at(ii, jj, kk)] = fill ? d : NaN;
+  const B = 4;
+  const rb = (B * cell * Math.sqrt(3)) / 2;
+  for (let k0 = 0; k0 < nz; k0 += B)
+    for (let j0 = 0; j0 < ny; j0 += B)
+      for (let i0 = 0; i0 < nx; i0 += B) {
+        const k1 = Math.min(k0 + B, nz);
+        const j1 = Math.min(j0 + B, ny);
+        const i1 = Math.min(i0 + B, nx);
+        const cxp = min[0] + ((i0 + i1 - 1) / 2) * cell;
+        const cyp = min[1] + ((j0 + j1 - 1) / 2) * cell;
+        const czp = min[2] + ((k0 + k1 - 1) / 2) * cell;
+        const dc = field.nearest(cxp, cyp, czp);
+        if (dc - 0.03 > rb) {
+          for (let k = k0; k < k1; k++) for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) values[at(i, j, k)] = dc;
+          continue;
+        }
+        field.focus(cxp, cyp, czp, dc + 2 * rb + 0.12);
+        for (let k = k0; k < k1; k++)
+          for (let j = j0; j < j1; j++)
+            for (let i = i0; i < i1; i++) values[at(i, j, k)] = field.sdf(min[0] + i * cell, min[1] + j * cell, min[2] + k * cell);
       }
-  for (let k = 0; k < nz; k++)
-    for (let j = 0; j < ny; j++)
-      for (let i = 0; i < nx; i++) {
-        const id = at(i, j, k);
-        if (Number.isNaN(values[id])) values[id] = field.sdf(min[0] + i * cell, min[1] + j * cell, min[2] + k * cell);
-      }
+  field.focusAll();
 
   // 2. un vertice per ogni cella attraversata
   const cx = nx - 1;
@@ -120,6 +125,7 @@ export function meshHand(skeleton, cell = 0.016, field = createField(skeleton)) 
     const ox = p[0];
     const oy = p[1];
     const oz = p[2];
+    field.focus(ox, oy, oz, field.nearest(ox, oy, oz) + 0.32);
     field.project(p, 2);
     // nelle pieghe strette Newton può saltare: si resta vicini alla cella
     if (Math.hypot(p[0] - ox, p[1] - oy, p[2] - oz) > cell) {
@@ -133,6 +139,7 @@ export function meshHand(skeleton, cell = 0.016, field = createField(skeleton)) 
       const d = 0.022 * s;
       occ += (d - field.sdf(p[0] + g[0] * d, p[1] + g[1] * d, p[2] + g[2] * d)) / (1 << s);
     }
+    field.focusAll();
     field.skin(p[0], p[1], p[2], sk);
     position.set(p, n * 3);
     normal.set(g, n * 3);
