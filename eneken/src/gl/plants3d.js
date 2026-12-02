@@ -67,7 +67,7 @@ export async function buildPlants3D(parent, manager) {
   // alberi sulla home (ai lati della scultura) e sul bastione della storia (ai lati dell'ufficio)
   const extra = [
     ['tree', H.x - 5.4, H.z + 3.6, 2.6, 1.4, H.y], ['tree', H.x + 5.4, H.z + 3.4, 2.4, 0.4, H.y],
-    ['tree', PS.x + 5.71 + 1.42, PS.z - 3.95 + 2.06, 2.4, 0.9, PS.y], ['tree', PS.x - 5.9 * 0.822 - 5.0 * 0.569, PS.z + 5.9 * 0.569 - 5.0 * 0.822, 2.3, 3.3, PS.y],
+    ['tree', PS.x + 5.9 * 0.822 - 5.0 * 0.569, PS.z - 5.9 * 0.569 - 5.0 * 0.822, 2.4, 0.9, PS.y], ['tree', PS.x - 6.95 * 0.822 + 2.5 * 0.569, PS.z + 6.95 * 0.569 + 2.5 * 0.822, 2.3, 3.3, PS.y],
   ];
   for (let [kind, x, z, s, rot, y = 0] of [...LAYOUT, ...extra]) {
     // le piante attorno al salotto seguono il suo ingrandimento

@@ -80,11 +80,12 @@ export function createDirector({ camera, water, courtyard, world, sun, bounce, s
   // la historia, como en el video de la visita al estudio: 1 delante del edificio de concreto (la escalera exterior
   // a la izquierda), 2 dentro del taller (el tronco con la cabeza tallada, la escultura de hierro, los troncos),
   // 3 arriba, en la oficina: la pared de los trabajos
-  const HS1 = () => (portrait() ? [...sp(-8.6, 3.0, 4.2), ...sp(-1.6, 3.7, -9.0)] : [...sp(-9.4, 3.2, 5.4), ...sp(-1.4, 3.6, -9.0)]);
-  const HS2 = () => (portrait() ? [...sp(1.7, 1.55, -6.4), ...sp(-0.1, 1.05, -10.6)] : [...sp(2.0, 1.65, -6.1), ...sp(-0.3, 1.0, -10.9)]);
-  const HS3 = () => (portrait() ? [...sp(-2.3, 5.45, -11.2), ...sp(3.7, 5.45, -11.2)] : [...sp(-2.8, 5.3, -11.2), ...sp(3.7, 5.7, -11.2)]);
+  const so = (x, y, z) => sp(-x, y, z);   // el edificio de la historia está espejado (escalera a la derecha, como en el video)
+  const HS1 = () => (portrait() ? [...so(-8.6, 3.0, 4.2), ...so(-1.6, 3.7, -9.0)] : [...so(-9.4, 3.2, 5.4), ...so(-1.4, 3.6, -9.0)]);
+  const HS2 = () => (portrait() ? [...so(1.7, 1.55, -6.4), ...so(-0.1, 1.05, -10.6)] : [...so(2.0, 1.65, -6.1), ...so(-0.3, 1.0, -10.9)]);
+  const HS3 = () => (portrait() ? [...so(-2.3, 5.45, -11.2), ...so(3.7, 5.45, -11.2)] : [...so(-2.8, 5.3, -11.2), ...so(3.7, 5.7, -11.2)]);
   // la escalera exterior de concreto, pegada al muro izquierdo: fracción u → [x, ojos, z]
-  const onExt = (u, eye = 1.65) => [-4.6, 3.6 * clamp01(u) + eye, -4.75 - 5.4 * clamp01(u)];
+  const onExt = (u, eye = 1.65) => [-4.6, 3.6 * clamp01(u) + eye, -4.75 - 5.4 * clamp01(u)];   // coordenadas del dibujo (antes del espejo)
   // el dron recorre siempre las escaleras: punto en la escalera a la fracción u, a la altura de los ojos
   const along = (D) => { const c = flatCurve(D.S, D.C, D.E); return (u, eye = 1.7) => { const v = c.at(u); return [v.x, D.y0 + clamp01(u) * (D.y1 - D.y0) + eye, v.z]; }; };
   const onEntry = along(ENTRY_STAIR), onHist = along(HIST_STAIR), onCont = along(CONT_STAIR);
@@ -110,17 +111,17 @@ export function createDirector({ camera, water, courtyard, world, sun, bounce, s
       [0.41, H.x - 3.5, H.y + 2.4, H.z + 0.5, ...onHist(0.15, 2.0), f],
       [0.46, ...onHist(0.02, 2.4), ...onHist(0.4, 1.4), f],
       [0.52, ...onHist(0.35, 2.4), ...onHist(0.75, 1.6), f],
-      [0.58, ...onHist(0.7, 2.4), ...sp(-1, 3.6, -9), f],          // arriba: el edificio de concreto
-      [0.645, ...onHist(0.97, 2.4), ...sp(-1.4, 3.4, -9), f],
+      [0.58, ...onHist(0.7, 2.4), ...so(-1, 3.6, -9), f],          // arriba: el edificio de concreto
+      [0.645, ...onHist(0.97, 2.4), ...so(-1.4, 3.4, -9), f],
       [b1 - h, ...HS1(), f], [b1 + h, ...HS1(), f],
-      [0.765, ...sp(0.8, 1.7, -2.4), ...sp(0.0, 1.2, -10.4), f],     // delante del portón del taller
+      [0.765, ...so(0.8, 1.7, -2.4), ...so(0.0, 1.2, -10.4), f],     // delante del portón del taller
       [b2 - h, ...HS2(), f], [b2 + h, ...HS2(), f],
-      [0.845, ...sp(1.0, 1.7, -3.2), ...sp(-4.6, 2.6, -6.5), f],     // se sale y se gira a la izquierda
-      [0.87, ...sp(-3.0, 1.75, -2.2), ...sp(-4.6, 3.2, -9.0), f],
-      [0.89, ...sp(...onExt(0.05)), ...sp(...onExt(0.75, 1.9)), f],               // al pie de la escalera exterior
-      [0.91, ...sp(...onExt(0.5)), ...sp(...onExt(1.0, 1.8)), f],
-      [0.93, ...sp(-4.6, 5.25, -10.95), ...sp(0.0, 5.3, -10.95), f],              // el rellano: se gira hacia la puerta
-      [0.947, ...sp(-2.9, 5.25, -10.95), ...sp(3.7, 5.4, -11.2), f],              // se entra en la oficina
+      [0.845, ...so(1.0, 1.7, -3.2), ...so(-4.6, 2.6, -6.5), f],     // se sale y se gira a la izquierda
+      [0.87, ...so(-3.0, 1.75, -2.2), ...so(-4.6, 3.2, -9.0), f],
+      [0.89, ...so(...onExt(0.05)), ...so(...onExt(0.75, 1.9)), f],               // al pie de la escalera exterior
+      [0.91, ...so(...onExt(0.5)), ...so(...onExt(1.0, 1.8)), f],
+      [0.93, ...so(-4.6, 5.25, -10.95), ...so(0.0, 5.3, -10.95), f],              // el rellano: se gira hacia la puerta
+      [0.947, ...so(-2.9, 5.25, -10.95), ...so(3.7, 5.4, -11.2), f],              // se entra en la oficina
       [c - h, ...HS3(), f],
       [1.0, ...HS3(), f],
     );

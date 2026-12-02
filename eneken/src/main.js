@@ -257,6 +257,7 @@ function newGesture(now) {
   for (const v of sp) { if (v < y - 3) lo = v; else if (v > y + 3) { hi = v; break; } }
   // dalla home si prosegue solo scegliendo una strada (clic sulla scala)
   if (!director.branch) hi = Math.min(hi, sp[0]);
+  else hi = Math.min(hi, sp[sp.length - 1]);   // oltre l'ultima tappa non c'è niente: lo scroll si ferma lì
   gesture.lo = lo; gesture.hi = hi;
   gesture.live = true;
 }

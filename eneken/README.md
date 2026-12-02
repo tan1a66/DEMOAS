@@ -22,7 +22,8 @@ Ispirazione di esperienza: ORVAE (Undream Studio, Awwwards) — un mondo di arch
 - [x] **Entrata** — la carta si apre direttamente sulla grande scala che sale dalle nuvole; scrollando si arriva alla home
 - [x] **Scroll** — guida tutto; senza scroll la camera è ferma; ogni tappa è obbligatoria
 - [x] **Historia** — l'edificio di Enekén ricostruito dal video della visita (`src/gl/office.js`): cemento a vista in
-      casseri di tavole, scala esterna con il parapetto a gradoni e la grata sotto, finestra d'angolo con le veneziane,
+      casseri di tavole, scala esterna sul fianco destro (sale verso il fondo, come nella realtà) con il parapetto a
+      gradoni e la grata sotto, finestra d'angolo con le veneziane,
       finestrella blu. Tre tappe: 1 davanti all'edificio (la storia), 2 nel taller al piano terra (Miguel Tapia, il
       ceppo con la testa scolpita, la scultura a "I" arrugginita, scaffali di ceppi, parete degli attrezzi),
       3 su per la scala esterna, nell'ufficio: la parete dei progetti — ogni quadro si tocca e apre la galleria

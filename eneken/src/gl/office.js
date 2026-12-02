@@ -30,6 +30,7 @@ const canvasTex = (w, h, draw, repeat) => {
 };
 
 export function buildOffice({ add, group, chukum }) {
+  const first = group.children.length;   // per lo specchio finale
   const { zF, zB, x: XW, t: T, y1: Y1, yC: YC, yP: YP } = BLD;
   const X0 = -XW + T, X1 = XW - T, ZF = zF - T, ZB = zB + T;   // facce interne
   const box = (w, h, d, m, x, y, z, o) => { const b = add(new THREE.BoxGeometry(w, h, d), m, o); b.position.set(x, y, z); return b; };
@@ -402,12 +403,18 @@ export function buildOffice({ add, group, chukum }) {
     const { x, zc, yc, w, h, g } = WORKS;
     OBRAS.slice(0, 9).forEach((o, i) => {
       const c = i % 3, r = Math.floor(i / 3);
-      const z = zc + (c - 1) * (w + g), y = yc + (1 - r) * (h + g);
+      const z = zc + (1 - c) * (w + g), y = yc + (1 - r) * (h + g);   // (dopo lo specchio si legge da sinistra a destra)
       box(0.03, h + 0.06, w + 0.06, mFrame, x - 0.005, y, z, { cast: false });
       const ph = plane(w, h, photoMat(o.photos[0], w / h), x - 0.025, y, z, -Math.PI / 2);
       ph.userData.obra = i;
       works.push(ph);
     });
+  }
+  // come nella realtà (video): la scala esterna sta sul fianco destro e sale verso il fondo, la porta col vetrocemento
+  // accanto al suo piede, la finestra d'angolo in alto a sinistra. Il disegno qui sopra è speculare: lo si specchia in x.
+  for (const o of group.children.slice(first)) {
+    o.position.x *= -1; o.rotation.y *= -1; o.rotation.z *= -1;
+    if (o.geometry && o.geometry.type === 'ExtrudeGeometry') o.scale.x *= -1;   // forme disegnate in coordinate assolute
   }
   return { works };
 }
