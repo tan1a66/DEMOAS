@@ -23,7 +23,7 @@ export const TRANSLATIONS = {
     'descent.line': 'No es solo un caracol…',
 
     // 2 · Match cut
-    'cut.line': '…es donde vas a dormir.',
+    'cut.line': '…es donde vas a quedarte.',
 
     // Menú (aparece cuando la concha se ha convertido en la casa)
     'menu.book': 'Reservar',
@@ -64,7 +64,7 @@ export const TRANSLATIONS = {
 
     'descent.line': "It's not just a shell…",
 
-    'cut.line': "…it's where you'll sleep.",
+    'cut.line': "…it's where you'll stay.",
 
     'menu.book': 'Book',
     'menu.contact': 'Contact',

@@ -19,7 +19,7 @@ npm run build:preview   # UN SOLO file HTML in dist-preview/index.html, da aprir
 ## Storyboard attuale
 1. Spiaggia vista dall'alto, conchiglia, onda, caustiche — "Acerca el oído"
 2. Discesa fino alla corona di punte contro il cielo — "No es solo un caracol…"
-3. **La conchiglia diventa la casa**: la camera risale come un drone, la conchiglia si gonfia e diventa il tetto, crescono casa, Caracolito (con la spirale), cupola a turbante, muri, oblò, balcone, pergola, ombrelloni, jacuzzi; la piscina si riempie, il mare si ritira, il giardino cresce — "…es donde vas a dormir."
+3. **La conchiglia diventa la casa**: la camera risale come un drone, la conchiglia si gonfia e diventa il tetto, crescono casa, Caracolito (con la spirale), cupola a turbante, muri, oblò, balcone, pergola, ombrelloni, jacuzzi; la piscina si riempie, il mare si ritira, il giardino cresce — "…es donde vas a quedarte."
 4. Match cut: il plastico 3D si dissolve nella foto aerea reale (`aerial.jpg`), stessa inquadratura
 5. Appare il menu **Reservar · Contacto · Galería**; da lì in poi resta nel pulsante "Menú" della barra
 
