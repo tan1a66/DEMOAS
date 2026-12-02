@@ -32,9 +32,11 @@ export const CONCH = {
   spikeTilt: 1.12, // inclinación de las puntas hacia arriba (rad)
   lipTurns: 0.3, // tramo final: el labio (sin abrir, solo una leve curva)
   flare: 0.0,
+  lipRise: 2.6, // cuánto sube el labio abierto
   mouthTurns: 0.24, // tramo final en que la abertura se estrecha
   mouth: 0.8, // cuánto se estrecha (0 = tubo abierto, 1 = rendija)
 };
+
 
 const smooth = (a, b, x) => {
   const t = Math.min(Math.max((x - a) / (b - a), 0), 1);
@@ -120,7 +122,7 @@ export const buildConchGeometry = (P = CONCH) => {
         const outer = Math.max(cs, 0) ** 0.7;
         const up = Math.max(ss, 0);
         u += P.flare * lip * outer * P.a * (0.8 + 0.6 * up);
-        v += P.flare * lip * up * outer * P.bUp * 2.6;
+        v += P.flare * lip * up * outer * P.bUp * P.lipRise;
       }
 
       let px = cx + (erx * u) * g;
@@ -291,6 +293,7 @@ uniform vec3 uSand;
 uniform vec3 uPink;
 uniform vec3 uWater;
 uniform float uHasParams;
+uniform float uBackPink; // 1 = interior rosado (concha), 0 = cal (muros de la casa)
 uniform float uGrowY; // línea de construcción (y de mundo): por encima no hay nada aún
 uniform float uGrowGlow;
 varying vec3 vWorld;
@@ -318,7 +321,7 @@ void main() {
   // interior (caras traseras): nácar rosado, más intenso hacia dentro
   float pinkAmt = 0.;
   if (!outside) {
-    pinkAmt = mix(.75, 1., smoothstep(1., .9, growth) * uHasParams);
+    pinkAmt = mix(.75, 1., smoothstep(1., .9, growth) * uHasParams) * uBackPink;
   } else if (vInner.x + vInner.y > .01) {
     pinkAmt = max(vInner.x, vInner.y * .85);
   } else {
@@ -388,6 +391,7 @@ export const createShellMaterial = (hasParams = true, side = THREE.DoubleSide) =
       uHasParams: { value: hasParams ? 1 : 0 },
       uGrowY: { value: 1e4 },
       uGrowGlow: { value: 0 },
+      uBackPink: { value: hasParams ? 1 : 0 },
     },
     vertexShader: shellVertex,
     fragmentShader: shellFragment,

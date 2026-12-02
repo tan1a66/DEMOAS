@@ -166,11 +166,22 @@
       <!-- Espaciador alto: el scroll recorre la historia 3D mientras el lienzo queda fijo -->
       <section class="story" id="story" aria-label="Casa Caracol"></section>
 
-      <section class="casa" id="galeria">
-        <div class="casa__inner">
-          <p class="casa__kicker" data-i18n="phase.kicker">Galería · Fase 2</p>
-          <h2 class="casa__title" data-i18n="phase.title">La casa por dentro</h2>
-          <p class="casa__note" data-i18n="phase.note">Aquí llegan el túnel de nácar y las fotos de la casa.</p>
+      <section class="gallery" id="galeria" aria-labelledby="gallery-title">
+        <header class="section-head">
+          <p class="kicker" data-i18n="gallery.kicker">Galería</p>
+          <h2 class="section-title" id="gallery-title" data-i18n="gallery.title">La casa</h2>
+        </header>
+        <div class="gallery__grid" id="gallery-grid"></div>
+      </section>
+
+      <section class="history" id="historia" aria-labelledby="history-title">
+        <figure class="history__media"><img id="history-img" alt="" loading="lazy" decoding="async" /></figure>
+        <div class="history__text">
+          <p class="kicker"><span data-i18n="history.kicker">Historia</span> <span class="wip" data-i18n="history.wip">En construcción</span></p>
+          <h2 class="section-title" id="history-title" data-i18n="history.title">Dos hermanos, una concha</h2>
+          <p data-i18n="history.p1">Casa Caracol nació de los hermanos Ocampo: Eduardo, arquitecto, y Octavio, pintor.</p>
+          <p data-i18n="history.p2">Eduardo imaginó una casa sin esquinas, como el interior de una concha. Octavio llenó sus paredes con su obra.</p>
+          <p class="history__note" data-i18n="history.note">Texto provisional: a confirmar con los propietarios.</p>
         </div>
       </section>
 

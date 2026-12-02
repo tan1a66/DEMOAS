@@ -22,8 +22,8 @@
 
 export const MATCH_CUT = {
   camera: {
-    position: [3.1, 18.2, -12.2],
-    rotation: [-60, 180, 0],
+    position: [3.1, 13.03, -8.06],
+    rotation: [-64, 180, 0],
     fov: 58,
   },
   photo: {
@@ -36,16 +36,16 @@ export const MATCH_CUT = {
     position: [0, 0, 0],
     rotationY: 180,
     scale: 1,
-    roof: { position: [-0.1, 0.05, -0.55], rotationY: 200, scale: 4.2 },
-    main: { position: [0, 0, 0], rotationY: 0, scale: 1 },
-    caracolito: { position: [-4.4, 0, 0.6], rotationY: 0, scale: 1 },
-    porch: { position: [-2.55, 0, 0.95], rotationY: 0, scale: 1 },
+    roof: { position: [-0.8, 1.6, 0], rotationY: 150, scale: 2.4 },
+    main: { position: [-0.8, 0, 0], rotationY: 0, scale: 1 },
+    caracolito: { position: [-6.0, 0, 0.7], rotationY: 0, scale: 1 },
+    porch: { position: [-3.4, 0, 0.8], rotationY: 0, scale: 1 },
     turban: { position: [-1.95, 0, -3.6], rotationY: 0, scale: 1 },
     walls: { position: [0, 0, 0], rotationY: 0, scale: 1 },
     pool: { position: [-3.9, 0, 5.1], rotationY: -8, scale: 1 },
     pergola: { position: [0.9, 0, 4.9], rotationY: 0, scale: 1 },
     jacuzzi: { position: [1.5, 0, 7.4], rotationY: 0, scale: 1 },
-    umbrellas: { position: [-3.6, 0, 7.6], rotationY: 0, scale: 1 },
+    umbrellas: { position: [-3.5, 0, 6.9], rotationY: 0, scale: 0.85 },
   },
   shell: {
     scale: 1,

@@ -33,10 +33,26 @@ export const TRANSLATIONS = {
     'menu.open': 'Abrir el menú',
     'menu.close': 'Cerrar el menú',
 
-    // Galería (marcador provisional: se completa en la Fase 2)
-    'phase.kicker': 'Galería · Fase 2',
-    'phase.title': 'La casa por dentro',
-    'phase.note': 'Aquí llegan el túnel de nácar y las fotos de la casa.',
+    // Galería
+    'gallery.kicker': 'Galería',
+    'gallery.title': 'La casa',
+    'gallery.c1': 'La casa entre palmeras',
+    'gallery.c2': 'Desde la piscina',
+    'gallery.c3': 'La espira y su ventana',
+    'gallery.c4': 'La espiral del Caracolito',
+    'gallery.c5': 'Fachada al mediodía',
+    'gallery.c6': 'Corona de puntas',
+    'gallery.c7': 'Tumbonas junto al agua',
+    'gallery.c8': 'El mar detrás de las palmeras',
+    'gallery.c9': 'Desde el cielo',
+
+    // Historia (EN CONSTRUCCIÓN: texto provisional, a confirmar con los propietarios)
+    'history.kicker': 'Historia',
+    'history.wip': 'En construcción',
+    'history.title': 'Dos hermanos, una concha',
+    'history.p1': 'Casa Caracol nació de los hermanos Ocampo: Eduardo, arquitecto, y Octavio, pintor.',
+    'history.p2': 'Eduardo imaginó una casa sin esquinas, como el interior de una concha. Octavio llenó sus paredes con su obra.',
+    'history.note': 'Texto provisional: a confirmar con los propietarios.',
 
     // Contacto (datos provisionales)
     'contact.kicker': 'Contacto',
@@ -73,9 +89,24 @@ export const TRANSLATIONS = {
     'menu.open': 'Open the menu',
     'menu.close': 'Close the menu',
 
-    'phase.kicker': 'Gallery · Phase 2',
-    'phase.title': 'Inside the house',
-    'phase.note': 'The mother-of-pearl tunnel and the house photos go here.',
+    'gallery.kicker': 'Gallery',
+    'gallery.title': 'The house',
+    'gallery.c1': 'The house among the palms',
+    'gallery.c2': 'From the pool',
+    'gallery.c3': 'The spire and its window',
+    'gallery.c4': 'The Caracolito spiral',
+    'gallery.c5': 'Facade at noon',
+    'gallery.c6': 'Crown of spikes',
+    'gallery.c7': 'Loungers by the water',
+    'gallery.c8': 'The sea beyond the palms',
+    'gallery.c9': 'From the sky',
+
+    'history.kicker': 'History',
+    'history.wip': 'Work in progress',
+    'history.title': 'Two brothers, one shell',
+    'history.p1': 'Casa Caracol was born from the Ocampo brothers: Eduardo, an architect, and Octavio, a painter.',
+    'history.p2': 'Eduardo imagined a house without corners, like the inside of a shell. Octavio filled its walls with his work.',
+    'history.note': 'Provisional text: to be confirmed with the owners.',
 
     'contact.kicker': 'Contact',
     'contact.title': 'Write to us directly, no middlemen',

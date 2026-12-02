@@ -26,6 +26,7 @@ npm run build:preview   # UN SOLO file HTML in dist-preview/index.html, da aprir
 ## Stato
 - [x] **Fase 1**: setup, loader con caustica, spiaggia (sabbia, onda, caustiche), discesa della camera, match cut con pannello di debug, audio del mare, ES/EN
 - [x] **Fase 1b**: la conchiglia diventa la casa (plastico stilizzato), match cut sulla foto aerea, menu
+- [x] Galería con le prime foto, sezione Historia (testo provvisorio, "en construcción")
 - [ ] Fase 2: tunnel di madreperla + sezioni della casa con foto reali
 - [ ] Fase 3: finale in spiaggia, CTA, meta tag/OG, versione statica senza WebGL, rifiniture di performance
 
@@ -50,6 +51,12 @@ Apri `…/?debug`. Con **Fijar en el corte** attivo la casa è completa, la came
 L'allineamento vale per qualsiasi schermo: il FOV si riferisce alla foto intera e la foto viene proiettata con la stessa camera, quindi ciò che allinei sull'iPhone resta allineato su desktop (cambia solo quanto della foto si vede ai lati o sopra/sotto).
 
 Altri parametri utili per i test: `?lang=en`, `?reduced` (simula movimento ridotto), `?nogl` (simula assenza di WebGL).
+
+## Foto incluse nel build (`src/assets/`)
+- `src/assets/galeria/`: le foto della **Galería**, in ordine alfabetico (basta aggiungere o togliere file; le didascalie sono in `translations.js`, `gallery.c1`…)
+- `src/assets/photos/aerial.jpg`: la foto aerea del match cut (ora una versione piccola, 484×643: sostituirla con l'originale ad alta risoluzione)
+
+Queste foto finiscono anche dentro l'HTML unico di `build:preview`.
 
 ## Asset (in `public/`)
 Finché un file manca, il sito usa un segnaposto automatico:

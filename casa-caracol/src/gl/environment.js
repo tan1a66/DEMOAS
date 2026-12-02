@@ -87,7 +87,7 @@ void main() {
   if (uGarden > 0.) {
     vec2 dv = xz - uHouse.xy;
     vec2 hl = vec2(dv.x * uHouse.z - dv.y * uHouse.w, dv.x * uHouse.w + dv.y * uHouse.z);
-    float clearD = min(boxSd(hl, vec2(-2.6, 4.6), vec2(5.7, 5.), 1.6), boxSd(hl, vec2(-1.9, -1.35), vec2(4.9, 4.05), 1.3));
+    float clearD = min(boxSd(hl, vec2(-2.6, 4.6), vec2(5.7, 5.), 1.6), boxSd(hl, vec2(-2.6, -1.3), vec2(5.6, 4.1), 1.3));
     float garden = smoothstep(.05, .7, clearD + (vnoise(xz * 1.3) - .5) * .5) * uGarden * (1. - smoothstep(10.5, 12.5, hl.y));
     col = mix(col, vec3(.16, .27, .18) * (.75 + .5 * n), garden * .9);
   }

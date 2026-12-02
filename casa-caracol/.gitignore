@@ -4,3 +4,4 @@ dist
 *.local
 .vercel
 dist-preview
+dev-*.html

@@ -17,6 +17,7 @@ import { createState, buildStory, gsap, ScrollTrigger } from './story/timeline.j
 import { WordReveal } from './ui/reveal.js';
 import { initNav } from './ui/nav.js';
 import { initGrain } from './ui/grain.js';
+import { initGallery, bundledPhoto } from './ui/gallery.js';
 
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -64,6 +65,7 @@ const startWithoutGL = () => {
 const boot = async () => {
   const t0 = performance.now();
   applyTranslations();
+  initGallery({ ScrollTrigger });
   initGrain();
   setTone(0);
   if (!ENV.webgl) {
@@ -78,7 +80,7 @@ const boot = async () => {
 
   // ── foto del match cut (o segmento de reemplazo) ──
   const fontsReady = loadFonts();
-  const photo = await loadPhotoTexture(MATCH_CUT.photo.file);
+  const photo = await loadPhotoTexture(MATCH_CUT.photo.file, bundledPhoto(MATCH_CUT.photo.file));
   const refreshPhoto = () => {
     if (!world.photo.isPlaceholder) return;
     world.usePlaceholder(t('placeholder.label') + ' · encuadre de referencia');

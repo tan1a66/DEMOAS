@@ -198,26 +198,36 @@ const prepare = (geo) => {
   return geo;
 };
 
-// Planta "squircle" (rectángulo muy redondeado y algo orgánico) extruida hacia arriba.
-const organicBlock = ({ w, d, h, n = 3.4, wobble = 0.035, bevel = 0.3 }) => {
-  const pts = [];
-  const N = 96;
-  for (let i = 0; i < N; i += 1) {
-    const t = (i / N) * Math.PI * 2;
-    const c = Math.cos(t);
-    const s = Math.sin(t);
-    const k = 1 + wobble * Math.sin(3 * t + 1.1) + wobble * 0.6 * Math.sin(5 * t + 0.4);
-    pts.push(new THREE.Vector2((w / 2) * Math.sign(c) * Math.abs(c) ** (2 / n) * k, (d / 2) * Math.sign(s) * Math.abs(s) ** (2 / n) * k));
+// Cuerpo de la casa principal: dos plantas de muros curvos que suben hasta el hombro
+// de la concha (las puntas de la concha sobresalen como cuernos, como en la casa real).
+const bodyGeometry = () => {
+  const prof = [
+    [0.0, -0.2], [1.42, -0.2], [1.46, 0.05], [1.42, 0.7], [1.34, 1.35], [1.3, 1.95],
+    [1.32, 2.45], [1.38, 2.8], [1.24, 3.02], [0.75, 3.16], [0.0, 3.2],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  const geo = new THREE.LatheGeometry(prof, 96);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i += 1) {
+    const x = p.getX(i);
+    const z = p.getZ(i);
+    const y = p.getY(i);
+    // planta algo ovalada y orgánica
+    const wob = 1 + 0.035 * Math.sin(Math.atan2(z, x) * 3 + y * 0.9);
+    p.setXYZ(i, x * 1.08 * wob, y, z * 0.94 * wob);
   }
-  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), {
-    depth: h,
-    bevelEnabled: true,
-    bevelThickness: bevel,
-    bevelSize: bevel,
-    bevelSegments: 6,
-    curveSegments: 4,
-  });
-  geo.rotateX(-Math.PI / 2); // la extrusión pasa a ser la altura; +y de la planta = -z
+  geo.computeVertexNormals();
+  return prepare(geo);
+};
+
+// El gran arco de la derecha: una "capucha" de concha (cuarto de cúpula) abierta hacia
+// la fachada; debajo quedan el balcón de madera y las vidrieras.
+const hoodGeometry = () => {
+  const prof = [
+    [1.12, -0.1], [1.18, 0.9], [1.2, 1.9], [1.1, 2.65], [0.82, 3.2], [0.42, 3.52], [0.0, 3.62],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  const geo = new THREE.LatheGeometry(prof, 64, Math.PI / 2, Math.PI);
+  geo.scale(1, 1, 0.85);
+  geo.computeVertexNormals();
   return prepare(geo);
 };
 
@@ -330,12 +340,11 @@ const bushGeometry = () => {
 // ── Definición de las piezas (posiciones en coordenadas de la casa) ──
 const WINDOWS = [
   // casa principal (fachada)
-  { piece: 'main', x: -1.45, y: 1.95, kind: 'round', w: 0.6, h: 0.6 },
-  { piece: 'main', x: -0.55, y: 2.0, kind: 'round', w: 0.48, h: 0.48 },
-  { piece: 'main', x: -1.5, y: 0.85, kind: 'round', w: 0.6, h: 0.6 },
-  { piece: 'main', x: -0.55, y: 0.8, kind: 'oval', w: 0.36, h: 0.54 },
-  { piece: 'main', x: 1.15, y: 1.65, kind: 'arch', w: 1.1, h: 0.9 },
-  { piece: 'main', x: 1.15, y: 0.08, kind: 'arch', w: 1.3, h: 1.15 },
+  { piece: 'main', x: -0.55, y: 1.85, kind: 'oval', w: 0.62, h: 0.66 },
+  { piece: 'main', x: 0.32, y: 1.9, kind: 'oval', w: 0.34, h: 0.56 },
+  { piece: 'main', x: -0.55, y: 0.3, kind: 'arch', w: 0.55, h: 0.8 },
+  { piece: 'main', x: 0.3, y: 0.42, kind: 'oval', w: 0.36, h: 0.6 },
+  { piece: 'main', x: -1.2, y: 1.15, kind: 'oval', w: 0.3, h: 0.5 },
   // Caracolito
   { piece: 'caracolito', x: -0.85, y: 0.62, kind: 'oval', w: 0.8, h: 0.62 },
   { piece: 'caracolito', x: 1.05, y: 0.62, kind: 'oval', w: 0.3, h: 0.55 },
@@ -367,12 +376,19 @@ export const createHouse = ({ shell }) => {
     return g;
   };
 
-  // casa principal
+  // casa principal: muros curvos bajo la concha (la concha de la playa es su tejado)
   const main = addPiece('main');
   const mainMat = wall();
-  const mainMesh = new THREE.Mesh(organicBlock({ w: 5.0, d: 4.0, h: 2.1 }), mainMat);
+  const mainMesh = new THREE.Mesh(bodyGeometry(), mainMat);
   main.add(mainMesh);
-  growers.push({ mat: mainMat, piece: main, top: 2.45, start: 0.2, end: 0.5 });
+  growers.push({ mat: mainMat, piece: main, top: 3.25, start: 0.2, end: 0.5 });
+
+  // gran arco (capucha) a la derecha de la fachada
+  const hoodMat = createShellMaterial(false, THREE.DoubleSide);
+  const hood = new THREE.Mesh(hoodGeometry(), hoodMat);
+  hood.position.set(2.05, 0, 0.95);
+  main.add(hood);
+  growers.push({ mat: hoodMat, piece: main, top: 3.7, start: 0.34, end: 0.58 });
 
   // Caracolito
   const car = addPiece('caracolito');
@@ -393,6 +409,7 @@ export const createHouse = ({ shell }) => {
   drum.position.y = 0.7;
   const roofGeo = buildConchGeometry({ ...CONCH, spikeLen: 0, mouth: 0, drop: 0.62, bUp: 0.24 });
   const turbanRoofMat = createShellMaterial(true, THREE.FrontSide);
+  turbanRoofMat.uniforms.uBackPink.value = 0;
   const turbanRoof = new THREE.Mesh(roofGeo, turbanRoofMat);
   turbanRoof.scale.setScalar(2.1);
   turbanRoof.position.y = 0.62;
@@ -414,11 +431,11 @@ export const createHouse = ({ shell }) => {
   // balcón con barandilla de madera (en la fachada de la casa principal)
   const balcony = new THREE.Group();
   const slabMat = wall();
-  const slab = new THREE.Mesh(prepare(new RoundedBoxGeometry(1.8, 0.14, 0.75, 3, 0.05)), slabMat);
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.34, 0.05), wood);
-  rail.position.set(0, 0.24, 0.35);
+  const slab = new THREE.Mesh(prepare(new RoundedBoxGeometry(2.0, 0.14, 0.9, 3, 0.06)), slabMat);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.36, 0.05), wood);
+  rail.position.set(0, 0.25, 0.43);
   balcony.add(slab, rail);
-  growers.push({ mat: slabMat, piece: main, top: 1.6, start: 0.55, end: 0.65 });
+  growers.push({ mat: slabMat, piece: main, top: 1.7, start: 0.55, end: 0.65 });
   poppers.push({ obj: rail, start: 0.6, end: 0.72 });
 
   // piscina, jacuzzi
@@ -526,7 +543,7 @@ export const createHouse = ({ shell }) => {
   WINDOWS.forEach((wspec, i) => {
     const probe = measure(wspec.piece);
     let hit = null;
-    for (const m of probe.children) {
+    for (const m of probe.children.slice(0, 1)) {
       hit = placeOnSurface(m, wspec.x, wspec.y + wspec.h / 2);
       if (hit) break;
     }
@@ -546,13 +563,16 @@ export const createHouse = ({ shell }) => {
     (windowsByPiece[wspec.piece] ||= []).push(g);
   });
 
-  // balcón: delante de la fachada
+  // bajo el arco: vidriera alta, balcón de madera y puertas de cristal
   {
-    const probe = measure('main');
-    let hit = null;
-    for (const m of probe.children) hit = placeOnSurface(m, 1.15, 1.45) || hit;
-    balcony.position.set(1.15, 1.45, (hit ? hit.point.z : 2.2) + 0.3);
+    balcony.position.set(2.05, 1.5, 1.25);
     main.add(balcony);
+    const upper = new THREE.Mesh(new THREE.ShapeGeometry(archShape(1.5, 1.25), 24), glass);
+    upper.position.set(2.05, 1.6, 0.12);
+    const lower = new THREE.Mesh(new THREE.ShapeGeometry(archShape(1.7, 1.3), 24), glass);
+    lower.position.set(2.05, 0.02, 0.2);
+    main.add(upper, lower);
+    poppers.push({ obj: upper, start: 0.56, end: 0.68 }, { obj: lower, start: 0.58, end: 0.7 });
   }
 
   // ── vegetación: arbustos y palmeras alrededor (no sobre la terraza ni las casas) ──
@@ -560,7 +580,7 @@ export const createHouse = ({ shell }) => {
   const inside = (x, z, x0, x1, z0, z1) => x > x0 && x < x1 && z > z0 && z < z1;
   const clear = (x, z) =>
     inside(x, z, -8.3, 3.1, -0.4, 9.6) || // terraza y piscina
-    inside(x, z, -6.8, 3.0, -2.8, 2.7) || // casas
+    inside(x, z, -8.2, 3.0, -2.8, 2.9) || // casas
     inside(x, z, -5.2, 2.6, -5.4, -0.4) || // patio de atrás y cúpula
     Math.hypot(x - 1.5, z - 7.4) < 1.3;
   const bushes = [];
@@ -674,7 +694,7 @@ export const createHouse = ({ shell }) => {
     // sombras de contacto: la concha en la playa → las piezas de la casa
     const beachK = 1 - k;
     blobs[0].set(shell.position.x, shell.position.z, 0.4 * beach.s * beachK, 1.06 * beach.s * beachK);
-    setBlob(1, main, 2.7, 3.4, smooth(0.2, 0.5, p));
+    setBlob(1, main, 1.9, 3.6, smooth(0.2, 0.5, p));
     setBlob(2, car, 1.8, 2.2, smooth(0.3, 0.56, p));
     setBlob(3, turban, 1.35, 2.6, smooth(0.36, 0.64, p));
     setBlob(4, perg, 1.2, 1.4, smooth(0.6, 0.75, p));

@@ -33,8 +33,8 @@ const fitToTexture = (img, max) => {
   return c;
 };
 
-export const loadPhotoTexture = async (name) => {
-  const img = await loadImage(`${CONFIG.photos.base}${name}`);
+export const loadPhotoTexture = async (name, bundledUrl = null) => {
+  const img = (bundledUrl && (await loadImage(bundledUrl))) || (await loadImage(`${CONFIG.photos.base}${name}`));
   if (!img) return null;
   const source = fitToTexture(img, CONFIG.photos.maxTextureSize);
   const tex = source instanceof HTMLCanvasElement ? new THREE.CanvasTexture(source) : new THREE.Texture(source);
