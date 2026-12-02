@@ -152,7 +152,8 @@ export class CameraRig {
     const c2 = this.aerial.cyl;
     const eR = 1 - (1 - e) ** 2.4; // se aleja pronto: la concha crece y no debe tragarse la cámara
     const r = logLerp(c1.r, c2.r, eR);
-    const y = logLerp(c1.y + 0.35, c2.y + 0.35, smooth(0, 1, e) * 0.7 + eR * 0.3) - 0.35;
+    // sale pronto: la casa crece por debajo de la cámara, nunca delante de ella
+    const y = logLerp(c1.y + 0.35, c2.y + 0.35, 1 - (1 - e) ** 2.2) - 0.35;
     const a = c1.a + this.sweepB * easeInOutSine(e);
     this._p.set(Math.sin(a) * r, y, Math.cos(a) * r);
     // mira primero a la maqueta que crece, luego al punto de la foto

@@ -46,6 +46,11 @@ export const U = {
   // casa: posición/rotación (para el jardín en la arena) y progreso del jardín
   uHouse: { value: new THREE.Vector4(0, 0, -1, 0) },
   uGarden: { value: 0 },
+  // sombra del sol (mapa de profundidad) — se activa cuando la casa está terminada
+  uShadowMap: { value: null },
+  uShadowMatrix: { value: new THREE.Matrix4() },
+  uShadowOn: { value: 0 },
+  uShadowTexel: { value: 1 / 2048 },
   // 1 = render "plano" (se usa para generar el segmento de reemplazo de la foto)
   uFlat: { value: 0 },
 };

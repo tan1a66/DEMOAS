@@ -135,3 +135,25 @@ vec3 skyColor(vec3 d) {
   return c;
 }
 `;
+
+// Sombra del sol (mapa de profundidad ortográfico). Se activa en la vista de la casa.
+export const SHADOW = /* glsl */ `
+uniform sampler2D uShadowMap;
+uniform mat4 uShadowMatrix;
+uniform float uShadowOn;
+uniform float uShadowTexel;
+
+float sunShadow(vec3 wp, vec3 n) {
+  if (uShadowOn <= 0.) return 1.;
+  vec4 sc = uShadowMatrix * vec4(wp + n * .05, 1.);
+  vec3 c = sc.xyz / sc.w;
+  if (c.x <= 0. || c.x >= 1. || c.y <= 0. || c.y >= 1. || c.z >= 1.) return 1.;
+  float s = 0.;
+  for (int i = -1; i <= 1; i++)
+  for (int j = -1; j <= 1; j++) {
+    float d = texture2D(uShadowMap, c.xy + vec2(float(i), float(j)) * uShadowTexel * 1.6).r;
+    s += step(c.z - .0012, d);
+  }
+  return mix(1., s / 9., uShadowOn);
+}
+`;

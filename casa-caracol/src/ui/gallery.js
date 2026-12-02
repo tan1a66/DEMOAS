@@ -1,9 +1,8 @@
 import { applyTranslations } from '../i18n/index.js';
 
-// Galería: las fotos de src/assets/galeria/ (orden alfabético) + la aérea al final.
+// Galería: las fotos de src/assets/galeria/ (orden alfabético).
 // Dos fotos pasan de blanco y negro a color con el scroll.
 const FILES = import.meta.glob('../assets/galeria/*.{jpg,jpeg,png,webp}', { eager: true, import: 'default' });
-const AERIAL = import.meta.glob('../assets/photos/aerial.{jpg,jpeg,png,webp}', { eager: true, import: 'default' });
 
 const BW = new Set([7, 8]); // tumbonas y palmeras con el mar
 
@@ -13,8 +12,6 @@ export const initGallery = ({ ScrollTrigger }) => {
   const items = Object.keys(FILES)
     .sort()
     .map((k) => FILES[k]);
-  const aerial = Object.values(AERIAL)[0];
-  if (aerial) items.push(aerial);
 
   items.forEach((url, i) => {
     const n = i + 1;

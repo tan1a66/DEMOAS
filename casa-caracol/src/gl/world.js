@@ -5,6 +5,7 @@ import { createShell } from './shell.js';
 import { createHouse } from './house.js';
 import { PhotoPass } from './photoPass.js';
 import { Caustics, Ripples } from './caustics.js';
+import { SunShadow } from './shadows.js';
 import { CONFIG } from '../config.js';
 import { ENV } from '../core/env.js';
 import { MATCH_CUT } from '../story/matchcut.js';
@@ -34,13 +35,16 @@ export const createWorld = async (stage) => {
   const house = createHouse({ shell });
   const photo = new PhotoPass();
   scene.add(sky, sand, shell, house.root, water, photo.mesh);
+  const sun = new SunShadow(renderer, ENV.mobile ? 1536 : 2048, 15);
+  const shadowHidden = [sky, sand, water, photo.mesh, ...house.shadowHidden];
 
   // ── la playa se convierte en el jardín de la casa ──
   const W = CONFIG.wave;
   const setAssemble = (p, force = false) => {
-    house.update(p, force);
+    if (house.update(p, force)) sun.dirty = true;
+    U.uShadowOn.value = smooth(0.72, 0.9, p);
     U.uWaveOn.value = 1 - smooth(0.0, 0.3, p);
-    U.uWaveA.value.x = THREE.MathUtils.lerp(W.start, -12.5, smooth(0.05, 0.5, p));
+    U.uWaveA.value.x = THREE.MathUtils.lerp(W.start, -11.2, smooth(0.05, 0.5, p));
     U.uCausticIntensity.value = THREE.MathUtils.lerp(CONFIG.caustics.intensity, 0.12, smooth(0.1, 0.5, p));
     U.uGarden.value = smooth(0.42, 0.85, p);
     water.visible = p < 0.35;
@@ -77,6 +81,7 @@ export const createWorld = async (stage) => {
     placeholderCam.updateMatrixWorld(true);
     const prevProgress = house.progress;
     setAssemble(1, true);
+    renderShadows();
     sky.position.copy(placeholderCam.position);
     const wasVisible = photo.mesh.visible;
     photo.mesh.visible = false;
@@ -108,8 +113,16 @@ export const createWorld = async (stage) => {
     return raycaster.ray.intersectPlane(ground, hit) ? hit : null;
   };
 
+  // la sombra del sol solo se recalcula cuando la casa ha cambiado
+  const renderShadows = () => {
+    if (U.uShadowOn.value <= 0 || !sun.dirty) return;
+    sun.center.copy(house.shadowCenter());
+    sun.render(scene, shadowHidden);
+  };
+
   return {
     scene,
+    renderShadows,
     sky,
     sand,
     water,

@@ -80,7 +80,8 @@ const boot = async () => {
 
   // ── foto del match cut (o segmento de reemplazo) ──
   const fontsReady = loadFonts();
-  const photo = await loadPhotoTexture(MATCH_CUT.photo.file, bundledPhoto(MATCH_CUT.photo.file));
+  // La foto aérea real NO se muestra en la historia: solo sirve en ?debug para alinear la maqueta.
+  const photo = ENV.debug ? await loadPhotoTexture(MATCH_CUT.photo.file, bundledPhoto(MATCH_CUT.photo.file)) : null;
   const refreshPhoto = () => {
     if (!world.photo.isPlaceholder) return;
     world.usePlaceholder(t('placeholder.label') + ' · encuadre de referencia');
@@ -283,7 +284,7 @@ const boot = async () => {
     }
     // tinta sobre arena, blanco sobre cielo o foto (según lo que hay detrás del texto)
     const skyBehind = smooth(0.06, 0.32, rig.topRayY ?? -1);
-    const tone = Math.max(skyBehind, clamp01(state.cut * 1.5)) * (1 - ui.leave);
+    const tone = skyBehind * (1 - ui.leave);
     if (Math.abs(tone - toneShown) > 0.004) {
       toneShown = tone;
       setTone(tone);
@@ -311,9 +312,10 @@ const boot = async () => {
       reduced: ENV.reducedMotion,
       lock,
     });
+    world.renderShadows();
     world.sky.position.copy(stage.camera.position);
     const mode = lock ? debug.photoMode() : PHOTO_MODES.dissolve;
-    world.photo.update(stage.camera, stage.width, stage.height, state.cut, mode, debug?.overlay ?? 0);
+    world.photo.update(stage.camera, stage.width, stage.height, 0, mode, debug?.overlay ?? 0);
     stage.render();
   };
 
@@ -325,7 +327,7 @@ const boot = async () => {
   world.setAssemble(0, true);
   await stage.compile();
   await fontsReady;
-  if (!photo) refreshPhoto();
+  if (ENV.debug && !photo) refreshPhoto();
   stage.render();
   gsap.ticker.add(tick);
   await hideLoader(t0);

@@ -2,16 +2,15 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createShellMaterial, ensureAttributes, buildConchGeometry, CONCH } from './shell.js';
-import { NOISE, TIME, LIGHT, CAUSTICS } from './chunks.js';
+import { NOISE, TIME, LIGHT, CAUSTICS, SHADOW } from './chunks.js';
 import { U } from './uniforms.js';
 import { MATCH_CUT } from '../story/matchcut.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  La conchiglia diventa la casa: maqueta blanca estilizada (NO realista) construida
-//  a partir de la planta de la foto aérea y de las alturas de la fachada.
+//  La conchiglia diventa la casa: maqueta de Casa Caracol construida sobre la planta
+//  REAL (medida sobre la foto aérea proyectando cada punto con la cámara del dron).
 //  Coordenadas de la casa: x a la derecha, y arriba, +z = fachada (piscina, mar).
-//  Cada pieza "crece" desde la arena con una línea de luz; las ventanas se abren,
-//  la piscina se llena y la vegetación brota alrededor.
+//  La foto real NO se muestra: solo se usa como referencia (y en ?debug para alinear).
 // ─────────────────────────────────────────────────────────────────────────────
 
 const DEG = THREE.MathUtils.DEG2RAD;
@@ -23,33 +22,61 @@ const smooth = (a, b, x) => {
 const easeOutBack = (x) => {
   if (x <= 0) return 0;
   if (x >= 1) return 1;
-  const c = 1.5;
+  const c = 1.4;
   return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2;
 };
 const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;
   return (seed - 1) / 2147483646;
 };
+const v2 = (pts) => pts.map(([x, z]) => new THREE.Vector2(x, z));
 
-// ── Material sencillo (madera, sombrillas, vegetación, vidrio) ──
+// polígono cerrado suavizado (Catmull-Rom) a partir de puntos medidos en la foto
+const smoothOutline = (pts, n = 96) => {
+  const curve = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
+  return curve.getSpacedPoints(n).slice(0, n).map((p) => [p.x, p.z]);
+};
+const pointInPoly = (x, z, poly) => {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i, i += 1) {
+    const [xi, zi] = poly[i];
+    const [xj, zj] = poly[j];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+};
+
+// ── Planta real (coordenadas de la casa, medidas sobre la foto aérea) ──
+const PLAN = {
+  terrace: [
+    [-6.7, 1.3], [-4.6, 1.2], [-2.4, 1.15], [-0.2, 1.9], [1.3, 2.6], [2.35, 3.7], [1.95, 5.15], [1.25, 6.1],
+    [-0.1, 6.3], [-1.25, 7.2], [-1.9, 7.5], [-3.1, 7.35], [-3.95, 7.6], [-5.0, 7.5], [-5.95, 7.25], [-6.6, 6.45],
+    [-6.85, 5.4], [-6.8, 3.75],
+  ],
+  path: [[-6.9, 3.4], [-6.0, 3.8], [-6.3, 7.0], [-7.1, 9.8], [-8.6, 9.9], [-8.2, 6.5], [-7.7, 3.6]],
+  yard: [[-5.4, -2.3], [0.9, -2.2], [0.8, -3.0], [-0.4, -3.4], [-0.6, -5.4], [-3.4, -5.6], [-5.5, -4.8]],
+  deck: { x: 0.51, z: 6.84, r: 1.2 },
+};
+
+// ── Material sencillo con sombra (madera, vidrio, vegetación, piedra, hojas de palma) ──
 const solidVertex = /* glsl */ `
 varying vec3 vWorld;
 varying vec3 vN;
 varying vec2 vUv;
 varying vec3 vTint;
+varying float vLocalY;
 uniform float uSway;
 uniform float uTime;
 void main() {
-  vec3 p = position;
   #ifdef USE_INSTANCING
     mat4 im = instanceMatrix;
   #else
     mat4 im = mat4(1.);
   #endif
-  vec4 wp = modelMatrix * im * vec4(p, 1.);
-  // vaivén muy leve (palmeras / arbustos)
-  wp.x += uSway * sin(uTime * 1.1 + wp.z * .7) * .03 * max(p.y, 0.);
+  vec4 wp = modelMatrix * im * vec4(position, 1.);
+  wp.x += uSway * sin(uTime * 1.1 + wp.z * .7 + wp.x * .3) * .025 * max(position.y - .5, 0.);
   vWorld = wp.xyz;
+  vLocalY = position.y;
   vN = normalize(mat3(modelMatrix) * mat3(im) * normal);
   vUv = uv;
   vTint = vec3(1.);
@@ -67,35 +94,62 @@ const solidFragment = /* glsl */ `
 ${NOISE}
 ${TIME}
 ${LIGHT}
+${SHADOW}
 uniform vec3 uColor;
 uniform vec3 uSand;
 uniform float uStripes;
 uniform float uGlass;
 uniform float uLeafy;
+uniform float uComb;
+uniform float uTiles;
+uniform vec3 uReveal;
 varying vec3 vWorld;
 varying vec3 vN;
 varying vec2 vUv;
 varying vec3 vTint;
+varying float vLocalY;
 void main() {
+  if (uReveal.z < 900. && length(vWorld.xz - uReveal.xy) > uReveal.z) discard;
+  // hojas de palma: foliolos recortados a lo largo del nervio
+  if (uComb > 0.) {
+    float u = vUv.x;
+    float v = abs(vUv.y - .5) * 2.;
+    float width = (1. - u * .8) * smoothstep(0., .1, u);
+    if (v > width) discard;
+    float leaf = fract(u * 38. + v * 2.4);
+    if (v > .1 && leaf > .62) discard;
+  }
   vec3 N = normalize(vN);
   if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(cameraPosition - vWorld);
   vec3 base = uColor * vTint;
-  if (uStripes > 0.) base *= .86 + .14 * step(.45, fract(vUv.x * uStripes));
-  if (uLeafy > 0.) base *= .78 + .38 * vnoise(vWorld.xz * 4.3 + vWorld.y * 3.1);
+  if (uStripes > 0.) base *= .84 + .16 * step(.45, fract(vUv.x * uStripes));
+  if (uTiles > 0.) {
+    vec2 g = abs(fract(vWorld.xz * uTiles) - .5);
+    base *= 1. - smoothstep(.465, .5, max(g.x, g.y)) * .1;
+    base *= .95 + .08 * vnoise(vWorld.xz * 3.1);
+  }
+  if (uLeafy > 0.) {
+    float n = vnoise(vWorld.xz * 5.2 + vWorld.y * 3.7) * .6 + vnoise(vWorld.xz * 14. - vWorld.y * 9.) * .4;
+    base *= .62 + .62 * n;
+  }
+  float sh = sunShadow(vWorld, N);
   float ndl = dot(N, uSunDir);
-  float diff = clamp((ndl + .45) / 1.45, 0., 1.);
+  float diff = clamp((ndl + .35) / 1.35, 0., 1.) * mix(.3, 1., sh);
   float hemi = N.y * .5 + .5;
-  vec3 amb = mix(uSand * .75, uSkyZenith * .5 + uSkyHorizon * .5, hemi);
-  vec3 col = base * (uSunColor * diff * .78 + amb * .5);
-  col *= mix(.72, 1., smoothstep(0., .3, vWorld.y));
+  vec3 amb = mix(uSand * .7, uSkyZenith * .5 + uSkyHorizon * .5, hemi);
+  vec3 col = base * (uSunColor * diff * .8 + amb * .48);
+  if (uLeafy > 0.) {
+    col *= mix(.55, 1., smoothstep(-.4, .9, N.y)); // copa más oscura por dentro y abajo
+    col += base * uSunColor * pow(max(dot(-V, uSunDir), 0.), 4.) * .25 * sh; // luz a través de las hojas
+  }
+  col *= mix(.7, 1., smoothstep(0., .3, vWorld.y));
   if (uGlass > 0.) {
-    // vidrio oscuro con el cielo reflejado y un brillo diagonal
     vec3 R = reflect(-V, N);
     float f = pow(1. - max(dot(N, V), 0.), 2.5);
     vec3 sky = mix(uSkyHorizon, uSkyZenith, clamp(R.y * 1.5, 0., 1.));
-    col = mix(vec3(.13, .18, .21), sky, .22 + .55 * f);
-    col += .07 * smoothstep(.06, 0., abs(vUv.x - vUv.y * .7 - .25));
+    col = mix(vec3(.1, .14, .17), sky, .2 + .55 * f);
+    col += .06 * smoothstep(.06, 0., abs(vUv.x - vUv.y * .7 - .25));
   }
   vec3 flatCol = mix(base, vec3(.25, .3, .33), uGlass) * mix(.82, 1., step(.4, diff));
   col = mix(col, flatCol, uFlat);
@@ -104,30 +158,36 @@ void main() {
 }
 `;
 
-const solidMaterial = (color, { stripes = 0, glass = 0, leafy = 0, sway = 0, side = THREE.FrontSide, vertexColors = false } = {}) =>
+const NO_REVEAL = () => new THREE.Vector3(0, 0, 1000);
+
+const solidMaterial = (color, o = {}) =>
   new THREE.ShaderMaterial({
     uniforms: {
       ...U,
       uColor: { value: new THREE.Color(color) },
-      uStripes: { value: stripes },
-      uGlass: { value: glass },
-      uLeafy: { value: leafy },
-      uSway: { value: sway },
+      uStripes: { value: o.stripes || 0 },
+      uGlass: { value: o.glass || 0 },
+      uLeafy: { value: o.leafy || 0 },
+      uComb: { value: o.comb || 0 },
+      uTiles: { value: o.tiles || 0 },
+      uSway: { value: o.sway || 0 },
+      uReveal: { value: o.reveal || NO_REVEAL() },
     },
     vertexShader: solidVertex,
     fragmentShader: solidFragment,
-    side,
-    vertexColors,
+    side: o.side ?? THREE.FrontSide,
+    vertexColors: Boolean(o.vertexColors),
   });
 
-// ── Agua de la piscina / jacuzzi: forma de riñón por SDF, cáusticas y borde de piedra ──
+// ── Agua: piscina (riñón medido en la foto) y jacuzzi ──
 const poolFragment = /* glsl */ `
 ${NOISE}
 ${TIME}
 ${LIGHT}
 ${CAUSTICS}
+${SHADOW}
 uniform float uGrow;
-uniform float uKind; // 0 = riñón, 1 = círculo
+uniform float uKind; // 0 = piscina, 1 = jacuzzi
 uniform vec3 uCalce;
 varying vec3 vWorld;
 varying vec2 vP;
@@ -143,30 +203,37 @@ void main() {
   float d;
   float shallow = 0.;
   if (uKind < .5) {
-    d = smin(sdC(p, vec2(-.9, -.1), 1.2), sdC(p, vec2(.75, .12), 1.05), .8);
-    d = smin(d, sdC(p, vec2(1.55, -.45), .72), .6);
-    float entry = sdC(p, vec2(-1.85, 1.3), .78);
-    shallow = 1. - smoothstep(-.3, .25, entry - d);
-    d = smin(d, entry, .55);
+    d = smin(sdC(p, vec2(-1.1, 0.), 1.07), sdC(p, vec2(1.05, -.35), .95), 1.1);
+    d = smin(d, sdC(p, vec2(0., -.12), .98), .7);
+    float entry = sdC(p, vec2(-1.5, 1.38), .58);
+    shallow = 1. - smoothstep(-.25, .2, entry - d + .15);
+    d = smin(d, entry, .5);
   } else {
-    d = length(p) - .55;
+    d = length(p) - .5;
   }
-  d += (1. - uGrow) * 2.6; // se llena desde el centro
+  d += (1. - uGrow) * 2.8; // se llena desde el centro
   float aa = fwidth(d) + .004;
   float water = 1. - smoothstep(-aa, aa, d);
-  float rim = (1. - smoothstep(-aa, aa, d - .2)) * (1. - water); // borde de piedra
+  float rim = (1. - smoothstep(-aa, aa, d - .17)) * (1. - water); // borde de piedra
   if (water + rim < .002) discard;
 
   vec3 V = normalize(cameraPosition - vWorld);
   vec3 rp = rippleField(vWorld.xz);
-  vec3 cs = causticSample(vWorld.xz * 1.35, rp.xy + .03 * vec2(sin(vWorld.z * 3. + uTime), cos(vWorld.x * 3. - uTime)));
-  float depth = smoothstep(0., -.9, d) * (1. - shallow * .7);
-  vec3 turq = mix(vec3(.55, .87, .83), vec3(.2, .66, .66), depth);
-  vec3 col = turq + cs * (.55 - depth * .2) * (1. - uFlat);
-  float f = pow(1. - max(V.y, 0.), 3.);
-  col = mix(col, skyColor(reflect(-V, vec3(0., 1., 0.))), f * .35);
-  col = mix(col, vec3(1.), smoothstep(-.06, 0., d) * water * .5); // línea clara junto al borde
-  col = mix(col, uCalce * .96, rim);
+  vec2 wob = .04 * vec2(sin(vWorld.z * 3. + uTime * 1.1), cos(vWorld.x * 3. - uTime));
+  vec3 cs = causticSample(vWorld.xz * 1.5, rp.xy + wob);
+  float depth = smoothstep(0., -.85, d) * (1. - shallow * .75);
+  vec3 turq = mix(vec3(.42, .83, .79), vec3(.06, .5, .54), depth);
+  float sh = sunShadow(vWorld, vec3(0., 1., 0.));
+  vec3 col = turq * mix(.75, 1., sh) + cs * (.5 - depth * .15) * sh * (1. - uFlat);
+  // ondas finas: brillos del sol y reflejo del cielo
+  vec2 q = vWorld.xz * 6. + vec2(uTime * .4, uTime * .55);
+  vec3 N = normalize(vec3((vnoise(q) - vnoise(q + .1)) * .6, 1., (vnoise(q + 3.) - vnoise(q + 3.1)) * .6));
+  vec3 R = reflect(-V, N);
+  float f = pow(1. - max(dot(N, V), 0.), 3.);
+  col = mix(col, skyColor(R), f * .35);
+  col += uSunColor * pow(max(dot(R, uSunDir), 0.), 260.) * 1.6 * sh;
+  col = mix(col, vec3(1.), smoothstep(-.05, 0., d) * water * .45); // línea clara junto al borde
+  col = mix(col, uCalce * .97 * mix(.6, 1., sh), rim);
   col = mix(col, mix(vec3(.45, .8, .78), uCalce * .96, rim), uFlat);
   gl_FragColor = vec4(col, max(water, rim));
   #include <colorspace_fragment>
@@ -198,53 +265,106 @@ const prepare = (geo) => {
   return geo;
 };
 
-// Cuerpo de la casa principal: dos plantas de muros curvos que suben hasta el hombro
-// de la concha (las puntas de la concha sobresalen como cuernos, como en la casa real).
-const bodyGeometry = () => {
-  const prof = [
-    [0.0, -0.2], [1.42, -0.2], [1.46, 0.05], [1.42, 0.7], [1.34, 1.35], [1.3, 1.95],
-    [1.32, 2.45], [1.38, 2.8], [1.24, 3.02], [0.75, 3.16], [0.0, 3.2],
-  ].map(([r, y]) => new THREE.Vector2(r, y));
+const flatShape = (pts, y, depth = 0.05) => {
+  const shape = new THREE.Shape(v2(pts.map(([x, z]) => [x, -z])));
+  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.06, bevelSegments: 2, curveSegments: 2 });
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(0, y - 0.02, 0);
+  return geo;
+};
+
+// Muros de la casa principal: planta orgánica (x −2.3…2.1, z −1.25…2.15), dos plantas,
+// algo más estrechos arriba, como los muros encalados de la foto.
+const mainBodyGeometry = () => {
+  const pts = [];
+  const N = 120;
+  const cx = -0.1;
+  const cz = 0.45;
+  const w = 4.4;
+  const d = 3.4;
+  for (let i = 0; i < N; i += 1) {
+    const t = (i / N) * Math.PI * 2;
+    const c = Math.cos(t);
+    const s = Math.sin(t);
+    const n = 3.2;
+    const k = 1 + 0.03 * Math.sin(3 * t + 1.1) + 0.02 * Math.sin(5 * t + 0.4);
+    pts.push(new THREE.Vector2(cx + (w / 2) * Math.sign(c) * Math.abs(c) ** (2 / n) * k, -(cz + (d / 2) * Math.sign(s) * Math.abs(s) ** (2 / n) * k)));
+  }
+  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), {
+    depth: 2.75,
+    bevelEnabled: true,
+    bevelThickness: 0.28,
+    bevelSize: 0.28,
+    bevelSegments: 6,
+    curveSegments: 4,
+  });
+  geo.rotateX(-Math.PI / 2);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i += 1) {
+    const y = p.getY(i);
+    const k = 1 - 0.05 * clamp01(y / 3);
+    p.setX(i, cx + (p.getX(i) - cx) * k);
+    p.setZ(i, cz + (p.getZ(i) - cz) * k);
+  }
+  geo.computeVertexNormals();
+  return { geo: prepare(geo), outline: pts.map((q) => [q.x, -q.y]) };
+};
+
+// pretil de la azotea (anillo sobre la cubierta plana de atrás)
+const parapetGeometry = (outline) => {
+  const cx = -0.1;
+  const cz = 0.45;
+  const ring = (k) => outline.map(([x, z]) => new THREE.Vector2(cx + (x - cx) * k, -(cz + (z - cz) * k)));
+  const shape = new THREE.Shape(ring(0.93));
+  shape.holes.push(new THREE.Path(ring(0.88).reverse()));
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.38, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 2 });
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(0, 2.95, 0);
+  return prepare(geo);
+};
+
+// falda del tejado: superficie de concha que sube desde el borde del tejado hasta la
+// espira, con el borde ondulado sobre los ojos de buey (la gran masa blanca de la foto)
+const roofSkirtGeometry = () => {
+  const prof = v2([[2.15, 2.78], [2.05, 2.96], [1.75, 3.14], [1.3, 3.3], [0.8, 3.42], [0.35, 3.48], [0.0, 3.5]]);
   const geo = new THREE.LatheGeometry(prof, 96);
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i += 1) {
     const x = p.getX(i);
     const z = p.getZ(i);
     const y = p.getY(i);
-    // planta algo ovalada y orgánica
-    const wob = 1 + 0.035 * Math.sin(Math.atan2(z, x) * 3 + y * 0.9);
-    p.setXYZ(i, x * 1.08 * wob, y, z * 0.94 * wob);
+    const a = Math.atan2(z, x);
+    const r = Math.hypot(x, z);
+    // borde festoneado y lóbulos (más largo hacia la fachada)
+    const lobe = 1 + 0.08 * Math.sin(a * 5 + 0.7) + 0.1 * Math.max(Math.sin(a), 0);
+    const k = r > 1.6 ? lobe : 1 + (lobe - 1) * (r / 1.6);
+    p.setXYZ(i, x * k, y - (r > 1.9 ? 0.12 * Math.max(Math.sin(a * 5 + 0.7), 0) : 0), z * k * 0.9);
   }
   geo.computeVertexNormals();
   return prepare(geo);
 };
 
-// El gran arco de la derecha: una "capucha" de concha (cuarto de cúpula) abierta hacia
-// la fachada; debajo quedan el balcón de madera y las vidrieras.
+// gran arco de la derecha: capucha de concha abierta hacia la fachada
 const hoodGeometry = () => {
-  const prof = [
-    [1.12, -0.1], [1.18, 0.9], [1.2, 1.9], [1.1, 2.65], [0.82, 3.2], [0.42, 3.52], [0.0, 3.62],
-  ].map(([r, y]) => new THREE.Vector2(r, y));
+  const prof = v2([[1.15, -0.1], [1.2, 0.9], [1.22, 1.9], [1.12, 2.7], [0.85, 3.25], [0.45, 3.55], [0.0, 3.65]]);
   const geo = new THREE.LatheGeometry(prof, 64, Math.PI / 2, Math.PI);
-  geo.scale(1, 1, 0.85);
+  geo.scale(1, 1, 0.75);
   geo.computeVertexNormals();
   return prepare(geo);
 };
 
-// Cúpula del Caracolito con la espiral en relieve en la cara delantera.
+// Caracolito: cúpula con la espiral en relieve en la cara delantera (centro en 0,0)
 const caracolitoGeometry = () => {
-  const rx = 1.75;
-  const ry = 2.2;
-  const rz = 1.45;
-  const geo = new THREE.SphereGeometry(1, 220, 110, 0, Math.PI * 2, 0, Math.PI * 0.56);
+  const rx = 1.62;
+  const ry = 2.05;
+  const rz = 1.42;
+  const geo = new THREE.SphereGeometry(1, 240, 120, 0, Math.PI * 2, 0, Math.PI * 0.56);
   const pos = geo.attributes.position;
   const v = new THREE.Vector3();
-  const n = new THREE.Vector3();
-  const spiral = { x: 0.45, y: 1.18, R: 0.82, turns: 3.3 };
+  const spiral = { x: -0.12, y: 1.32, R: 0.78, turns: 3.4 };
   const b = spiral.R / (Math.PI * 2 * spiral.turns);
   for (let i = 0; i < pos.count; i += 1) {
     v.fromBufferAttribute(pos, i);
-    n.copy(v).normalize();
     v.set(v.x * rx, v.y * ry, v.z * rz);
     if (v.z > 0.2) {
       const dx = v.x - spiral.x;
@@ -254,10 +374,11 @@ const caracolitoGeometry = () => {
         const phi = Math.atan2(dy, dx) + Math.PI;
         const k = Math.round((r - b * phi) / (2 * Math.PI * b));
         const dist = Math.abs(r - b * (phi + 2 * Math.PI * k));
-        const ridge = Math.exp(-((dist / 0.045) ** 2)) * (1 - smooth(spiral.R * 0.85, spiral.R * 1.05, r));
-        const center = Math.exp(-((r / 0.09) ** 2));
+        // relieve en "escalón" redondeado, como el yeso modelado de la foto
+        const ridge = Math.exp(-((dist / 0.05) ** 2)) * (1 - smooth(spiral.R * 0.82, spiral.R * 1.05, r));
+        const center = Math.exp(-((r / 0.1) ** 2));
         const nn = new THREE.Vector3(v.x / (rx * rx), v.y / (ry * ry), v.z / (rz * rz)).normalize();
-        v.addScaledVector(nn, 0.075 * Math.max(ridge, center));
+        v.addScaledVector(nn, 0.085 * Math.max(ridge, center));
       }
     }
     pos.setXYZ(i, v.x, v.y, v.z);
@@ -278,10 +399,10 @@ const archShape = (w, h) => {
 };
 
 const porchGeometry = () => {
-  const outer = archShape(1.35, 1.5);
-  outer.holes.push(archShape(0.82, 1.08));
-  const geo = new THREE.ExtrudeGeometry(outer, { depth: 1.3, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 3, curveSegments: 24 });
-  geo.translate(0, 0, -0.65);
+  const outer = archShape(1.3, 1.75);
+  outer.holes.push(archShape(0.8, 1.22));
+  const geo = new THREE.ExtrudeGeometry(outer, { depth: 1.4, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 3, curveSegments: 24 });
+  geo.translate(0, 0, -0.7);
   return prepare(geo);
 };
 
@@ -292,65 +413,149 @@ const windowShape = (kind, w, h) => {
   return s;
 };
 
+const paint = (geo, hex) => {
+  const c = new THREE.Color(hex);
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  const arr = new Float32Array(g.attributes.position.count * 3);
+  for (let i = 0; i < arr.length; i += 3) arr.set([c.r, c.g, c.b], i);
+  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  return g;
+};
+
+// palmera de coco: tronco curvo con anillos + corona de hojas plumosas
 const palmGeometry = () => {
   const parts = [];
-  const trunk = new THREE.CylinderGeometry(0.06, 0.1, 2.5, 7, 6);
-  trunk.translate(0, 1.25, 0);
+  const H = 3.7;
+  const trunk = new THREE.CylinderGeometry(0.09, 0.14, H, 8, 14);
+  trunk.translate(0, H / 2, 0);
   const tp = trunk.attributes.position;
-  for (let i = 0; i < tp.count; i += 1) tp.setX(i, tp.getX(i) + 0.18 * (tp.getY(i) / 2.5) ** 2);
-  const paint = (geo, hex) => {
-    const c = new THREE.Color(hex);
-    const arr = new Float32Array(geo.attributes.position.count * 3);
-    for (let i = 0; i < arr.length; i += 3) arr.set([c.r, c.g, c.b], i);
-    geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-    return geo;
-  };
-  parts.push(paint(trunk.toNonIndexed(), '#9C8E78'));
-  for (let i = 0; i < 9; i += 1) {
-    const f = new THREE.PlaneGeometry(1.55, 0.34, 10, 1);
+  for (let i = 0; i < tp.count; i += 1) {
+    const y = tp.getY(i);
+    const ring = 1 + 0.06 * Math.sin(y * 18);
+    tp.setX(i, tp.getX(i) * ring + 0.45 * (y / H) ** 2);
+    tp.setZ(i, tp.getZ(i) * ring);
+  }
+  trunk.computeVertexNormals();
+  parts.push(paint(trunk, '#8E8170'));
+  const top = new THREE.Vector3(0.45, H, 0);
+  for (let i = 0; i < 14; i += 1) {
+    const len = 1.3 + (i % 3) * 0.18;
+    const f = new THREE.PlaneGeometry(len, 0.5, 14, 1);
     const fp = f.attributes.position;
     for (let j = 0; j < fp.count; j += 1) {
-      const x = fp.getX(j) + 0.775;
-      const taper = 1 - (x / 1.55) * 0.85;
-      fp.setXYZ(j, x, -0.55 * (x / 1.55) ** 2 + 0.12 * (x / 1.55), fp.getY(j) * taper);
+      const x = fp.getX(j) + len / 2;
+      const t = x / len;
+      fp.setXYZ(j, x, 0.25 * t - 0.95 * t * t, fp.getY(j));
     }
-    f.rotateY((i / 9) * Math.PI * 2 + (i % 2) * 0.2);
-    f.translate(0.18, 2.5, 0);
-    parts.push(paint(f.toNonIndexed(), i % 2 ? '#4F8A4C' : '#5E9A55'));
+    f.rotateX((i % 2 ? 1 : -1) * 0.25);
+    f.rotateZ(0.15 + (i % 4) * 0.08);
+    f.rotateY((i / 14) * Math.PI * 2 + (i % 3) * 0.2);
+    f.translate(top.x, top.y, top.z);
+    parts.push(paint(f, i % 3 === 0 ? '#4C7A33' : i % 3 === 1 ? '#5A8A3C' : '#41692C'));
   }
-  const geo = mergeGeometries(parts);
+  // cocos
+  const nut = new THREE.IcosahedronGeometry(0.1, 0);
+  [[0.1, 0], [-0.08, 0.08], [0, -0.1]].forEach(([dx, dz]) => {
+    const g = nut.clone();
+    g.translate(top.x + dx, top.y - 0.12, top.z + dz);
+    parts.push(paint(g, '#7E8A3C'));
+  });
+  const geo = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
   geo.computeVertexNormals();
   return geo;
 };
 
-const bushGeometry = () => {
-  const geo = new THREE.IcosahedronGeometry(1, 2);
+// copa de árbol tropical: grupo de bultos
+const treeGeometry = () => {
+  const parts = [];
+  const rnd = seeded(11);
+  for (let i = 0; i < 11; i += 1) {
+    const g = new THREE.IcosahedronGeometry(0.32 + rnd() * 0.26, 2);
+    const a = rnd() * Math.PI * 2;
+    const r = i === 0 ? 0 : 0.28 + rnd() * 0.5;
+    sphereNormals(g);
+    g.translate(Math.cos(a) * r, i === 0 ? 0.32 : 0.05 + rnd() * 0.4, Math.sin(a) * r);
+    parts.push(g);
+  }
+  const geo = mergeGeometries(parts);
   const p = geo.attributes.position;
   const v = new THREE.Vector3();
   for (let i = 0; i < p.count; i += 1) {
     v.fromBufferAttribute(p, i);
-    const k = 1 + 0.16 * Math.sin(v.x * 5.1 + v.y * 3.3) * Math.cos(v.z * 4.7 - v.y * 2.1);
+    const k = 1 + 0.12 * Math.sin(v.x * 7.1 + v.y * 5.3) * Math.cos(v.z * 6.7 - v.y * 3.1);
+    p.setXYZ(i, v.x * k, v.y * k * 0.85, v.z * k);
+  }
+  return geo;
+};
+
+// normales radiales: las esferas facetadas se ven suaves
+const sphereNormals = (g) => {
+  const p = g.attributes.position;
+  const n = g.attributes.normal;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i += 1) {
+    v.fromBufferAttribute(p, i).normalize();
+    n.setXYZ(i, v.x, v.y, v.z);
+  }
+  return g;
+};
+
+const bushGeometry = () => {
+  const geo = new THREE.IcosahedronGeometry(1, 2);
+  sphereNormals(geo);
+  const p = geo.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i += 1) {
+    v.fromBufferAttribute(p, i);
+    const k = 1 + 0.18 * Math.sin(v.x * 5.1 + v.y * 3.3) * Math.cos(v.z * 4.7 - v.y * 2.1);
     v.multiplyScalar(k);
-    p.setXYZ(i, v.x, Math.max(v.y, -0.2) * 0.8, v.z);
+    p.setXYZ(i, v.x, Math.max(v.y, -0.15) * 0.7, v.z);
+  }
+  return geo;
+};
+
+const rockGeometry = () => {
+  const geo = new THREE.IcosahedronGeometry(1, 1);
+  const p = geo.attributes.position;
+  const v = new THREE.Vector3();
+  const rnd = seeded(5);
+  for (let i = 0; i < p.count; i += 1) {
+    v.fromBufferAttribute(p, i).multiplyScalar(0.75 + rnd() * 0.5);
+    p.setXYZ(i, v.x, Math.max(v.y, -0.1) * 0.55, v.z);
   }
   geo.computeVertexNormals();
   return geo;
 };
 
-// ── Definición de las piezas (posiciones en coordenadas de la casa) ──
+const loungerGeometry = () => {
+  const base = new RoundedBoxGeometry(0.55, 0.1, 1.55, 2, 0.04);
+  base.translate(0, 0.28, 0);
+  const back = new RoundedBoxGeometry(0.55, 0.08, 0.6, 2, 0.03);
+  back.rotateX(-0.75);
+  back.translate(0, 0.48, -0.75);
+  const legs = new THREE.BoxGeometry(0.5, 0.25, 0.05);
+  legs.translate(0, 0.12, 0.65);
+  return mergeGeometries([base.toNonIndexed(), back.toNonIndexed(), legs.toNonIndexed()]);
+};
+
+// ── Ventanas (coordenadas de la casa; se proyectan sobre la superficie real) ──
 const WINDOWS = [
-  // casa principal (fachada)
-  { piece: 'main', x: -0.55, y: 1.85, kind: 'oval', w: 0.62, h: 0.66 },
-  { piece: 'main', x: 0.32, y: 1.9, kind: 'oval', w: 0.34, h: 0.56 },
-  { piece: 'main', x: -0.55, y: 0.3, kind: 'arch', w: 0.55, h: 0.8 },
-  { piece: 'main', x: 0.3, y: 0.42, kind: 'oval', w: 0.36, h: 0.6 },
-  { piece: 'main', x: -1.2, y: 1.15, kind: 'oval', w: 0.3, h: 0.5 },
+  // casa principal: ojos de buey a la izquierda del arco (medidos en la foto)
+  { piece: 'main', x: -1.72, y: 1.78, kind: 'oval', w: 0.62, h: 0.66, bars: true },
+  { piece: 'main', x: -0.5, y: 1.85, kind: 'oval', w: 0.42, h: 0.62 },
+  { piece: 'main', x: -1.66, y: 0.45, kind: 'oval', w: 0.6, h: 0.64, bars: true },
+  { piece: 'main', x: -0.72, y: 0.3, kind: 'oval', w: 0.46, h: 0.66 },
+  // bajo el arco: vidriera alta y puertas de cristal
+  { piece: 'main', x: 0.55, y: 1.55, kind: 'arch', w: 0.95, h: 1.05, bars: true },
+  { piece: 'main', x: 0.5, y: 0.02, kind: 'arch', w: 1.15, h: 1.15, bars: true },
+  { piece: 'main', x: 1.55, y: 0.6, kind: 'oval', w: 0.32, h: 0.55 },
   // Caracolito
-  { piece: 'caracolito', x: -0.85, y: 0.62, kind: 'oval', w: 0.8, h: 0.62 },
-  { piece: 'caracolito', x: 1.05, y: 0.62, kind: 'oval', w: 0.3, h: 0.55 },
+  { piece: 'caracolito', x: -5.2, y: 0.5, kind: 'oval', w: 0.72, h: 0.55, bars: true },
+  { piece: 'caracolito', x: -3.9, y: 0.5, kind: 'oval', w: 0.34, h: 0.52 },
   // cúpula de atrás
-  { piece: 'turban', x: 0.4, y: 0.05, kind: 'arch', w: 0.5, h: 0.95, wood: true },
-  { piece: 'turban', x: -0.55, y: 0.72, kind: 'round', w: 0.36, h: 0.36 },
+  { piece: 'turban', x: -1.75, y: 0.02, kind: 'arch', w: 0.52, h: 0.98, wood: true },
+  { piece: 'turban', x: -1.05, y: 0.68, kind: 'round', w: 0.38, h: 0.38 },
+  { piece: 'turban', x: -2.85, y: 0.72, kind: 'round', w: 0.3, h: 0.3 },
 ];
 
 export const createHouse = ({ shell }) => {
@@ -359,10 +564,21 @@ export const createHouse = ({ shell }) => {
   const H = MATCH_CUT.house;
 
   const wall = () => createShellMaterial(false, THREE.FrontSide);
-  const wood = solidMaterial('#A9835D', { stripes: 9 });
-  const woodDoor = solidMaterial('#8C6A4A', { stripes: 6 });
+  const wood = solidMaterial('#A57E57', { stripes: 9 });
+  const darkWood = solidMaterial('#7A5A3E', { stripes: 6 });
+  const thatch = solidMaterial('#B89462', { stripes: 46 });
   const glass = solidMaterial('#20292E', { glass: 1 });
-  const blue = solidMaterial('#2E62B8', { side: THREE.DoubleSide });
+  const blue = solidMaterial('#1F5FC4', { side: THREE.DoubleSide });
+  const white = solidMaterial('#F2EFE8');
+  const charcoal = solidMaterial('#34383A');
+  const tankBlue = solidMaterial('#2B6AA8');
+  const rockMat = solidMaterial('#A59E8E', { leafy: 0.4 });
+  const cushion = solidMaterial('#D9CCB6');
+
+  const revealVec = new THREE.Vector3(0, 0, 0);
+  const stone = solidMaterial('#EBDFCB', { reveal: revealVec, tiles: 0 });
+  const pathStone = solidMaterial('#DCCFB9', { reveal: revealVec, tiles: 1.6 });
+  const yardStone = solidMaterial('#E4E1DA', { reveal: revealVec, tiles: 1.2 });
 
   const pieces = {};
   const growers = []; // piezas que crecen con la línea de luz
@@ -376,130 +592,382 @@ export const createHouse = ({ shell }) => {
     return g;
   };
 
-  // casa principal: muros curvos bajo la concha (la concha de la playa es su tejado)
+  // ── suelo: terraza crema, camino lateral, patio de atrás ──
+  const ground = addPiece('terrace');
+  const terraceOutline = smoothOutline(PLAN.terrace, 120);
+  ground.add(new THREE.Mesh(prepare(flatShape(terraceOutline, 0.04)), stone));
+  ground.add(new THREE.Mesh(prepare(flatShape(smoothOutline(PLAN.path, 60), 0.025)), pathStone));
+  ground.add(new THREE.Mesh(prepare(flatShape(smoothOutline(PLAN.yard, 60), 0.03)), yardStone));
+
+  // ── casa principal ──
   const main = addPiece('main');
   const mainMat = wall();
-  const mainMesh = new THREE.Mesh(bodyGeometry(), mainMat);
+  const body = mainBodyGeometry();
+  const mainMesh = new THREE.Mesh(body.geo, mainMat);
   main.add(mainMesh);
-  growers.push({ mat: mainMat, piece: main, top: 3.25, start: 0.2, end: 0.5 });
+  growers.push({ mat: mainMat, top: 3.1, start: 0.3, end: 0.52 });
 
-  // gran arco (capucha) a la derecha de la fachada
+  const parapetMat = wall();
+  const parapet = new THREE.Mesh(parapetGeometry(body.outline), parapetMat);
+  main.add(parapet);
+  growers.push({ mat: parapetMat, top: 3.45, start: 0.52, end: 0.6 });
+
+  const skirtMat = wall();
+  const skirt = new THREE.Mesh(roofSkirtGeometry(), skirtMat);
+  skirt.position.set(-1.25, 0, 0.75);
+  main.add(skirt);
+  growers.push({ mat: skirtMat, top: 3.6, start: 0.44, end: 0.57 });
+
   const hoodMat = createShellMaterial(false, THREE.DoubleSide);
   const hood = new THREE.Mesh(hoodGeometry(), hoodMat);
-  hood.position.set(2.05, 0, 0.95);
+  hood.position.set(0.75, 0, 2.3);
   main.add(hood);
-  growers.push({ mat: hoodMat, piece: main, top: 3.7, start: 0.34, end: 0.58 });
+  growers.push({ mat: hoodMat, top: 3.7, start: 0.4, end: 0.6 });
 
-  // Caracolito
+  // depósito de agua azul y caseta en la azotea
+  const tank = new THREE.Group();
+  const tankBody = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.6, 24), tankBlue);
+  tankBody.position.y = 0.42;
+  const tankBase = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.38, 0.12, 24), white);
+  tankBase.position.y = 0.06;
+  tank.add(tankBody, tankBase);
+  tank.position.set(0.0, 3.0, -0.4);
+  main.add(tank);
+  poppers.push({ obj: tank, start: 0.6, end: 0.72, fromY: true });
+
+  // ── Caracolito ──
   const car = addPiece('caracolito');
   const carMat = wall();
-  car.add(new THREE.Mesh(caracolitoGeometry(), carMat));
-  growers.push({ mat: carMat, piece: car, top: 2.3, start: 0.3, end: 0.56 });
+  const carMesh = new THREE.Mesh(caracolitoGeometry(), carMat);
+  carMesh.position.set(-4.3, 0, 0.8);
+  car.add(carMesh);
+  growers.push({ mat: carMat, top: 2.2, start: 0.28, end: 0.55 });
 
-  // pórtico entre Caracolito y casa
+  // ── pórtico entre Caracolito y casa ──
   const porch = addPiece('porch');
   const porchMat = wall();
-  porch.add(new THREE.Mesh(porchGeometry(), porchMat));
-  growers.push({ mat: porchMat, piece: porch, top: 1.6, start: 0.42, end: 0.58 });
+  const porchMesh = new THREE.Mesh(porchGeometry(), porchMat);
+  porchMesh.position.set(-2.62, 0, 1.0);
+  porch.add(porchMesh);
+  growers.push({ mat: porchMat, top: 1.9, start: 0.4, end: 0.58 });
 
-  // cúpula "turbante" detrás: muro cilíndrico + concha lisa como tejado
+  // ── cúpula "turbante" detrás ──
   const turban = addPiece('turban');
   const turbanMat = wall();
-  const drum = new THREE.Mesh(prepare(new THREE.CylinderGeometry(1.22, 1.3, 1.4, 72, 1)), turbanMat);
-  drum.position.y = 0.7;
-  const roofGeo = buildConchGeometry({ ...CONCH, spikeLen: 0, mouth: 0, drop: 0.62, bUp: 0.24 });
+  const drum = new THREE.Mesh(prepare(new THREE.CylinderGeometry(1.25, 1.3, 1.45, 72, 1)), turbanMat);
+  drum.position.set(-2.0, 0.72, -4.05);
   const turbanRoofMat = createShellMaterial(true, THREE.FrontSide);
   turbanRoofMat.uniforms.uBackPink.value = 0;
-  const turbanRoof = new THREE.Mesh(roofGeo, turbanRoofMat);
-  turbanRoof.scale.setScalar(2.1);
-  turbanRoof.position.y = 0.62;
+  const turbanRoof = new THREE.Mesh(buildConchGeometry({ ...CONCH, spikeLen: 0, mouth: 0, drop: 0.62, bUp: 0.24 }), turbanRoofMat);
+  turbanRoof.scale.setScalar(2.6);
+  turbanRoof.position.set(-2.0, 1.0, -4.05);
   turbanRoof.rotation.y = 1.2;
   turban.add(drum, turbanRoof);
-  growers.push({ mat: turbanMat, piece: turban, top: 1.6, start: 0.36, end: 0.56 });
-  growers.push({ mat: turbanRoofMat, piece: turban, top: 2.7, start: 0.46, end: 0.64 });
+  growers.push({ mat: turbanMat, top: 1.6, start: 0.34, end: 0.56 });
+  growers.push({ mat: turbanRoofMat, top: 3.4, start: 0.44, end: 0.64 });
+  growers.forEach((g) => {
+    if (g.mat === turbanRoofMat) g.top = 3.4;
+  });
 
-  // muros del jardín
+  // ── muros del patio ──
   const walls = addPiece('walls');
   const wallsMat = wall();
-  const wallA = new THREE.Mesh(prepare(new RoundedBoxGeometry(2.8, 1.0, 0.26, 3, 0.1)), wallsMat);
-  wallA.position.set(-3.85, 0.5, -3.3);
-  const wallB = new THREE.Mesh(prepare(new RoundedBoxGeometry(0.26, 1.15, 2.6, 3, 0.1)), wallsMat);
-  wallB.position.set(1.4, 0.57, -2.75);
-  walls.add(wallA, wallB);
-  growers.push({ mat: wallsMat, piece: walls, top: 1.2, start: 0.45, end: 0.6 });
+  [
+    [-4.3, 0.45, -4.6, 2.4, 0.9, 0.26, 0.05],
+    [-0.45, 0.5, -3.4, 0.26, 1.0, 2.0, 0],
+    [-5.55, 0.45, -3.5, 0.26, 0.9, 2.3, 0],
+    [1.55, 0.5, -2.2, 0.26, 1.0, 1.6, 0.3],
+  ].forEach(([x, y, z, w, h, d, ry]) => {
+    const m = new THREE.Mesh(prepare(new RoundedBoxGeometry(w, h, d, 3, 0.1)), wallsMat);
+    m.position.set(x, y, z);
+    m.rotation.y = ry;
+    walls.add(m);
+  });
+  growers.push({ mat: wallsMat, top: 1.1, start: 0.45, end: 0.6 });
 
-  // balcón con barandilla de madera (en la fachada de la casa principal)
+  // ── balcón de madera bajo el arco ──
   const balcony = new THREE.Group();
   const slabMat = wall();
-  const slab = new THREE.Mesh(prepare(new RoundedBoxGeometry(2.0, 0.14, 0.9, 3, 0.06)), slabMat);
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.36, 0.05), wood);
-  rail.position.set(0, 0.25, 0.43);
+  const slab = new THREE.Mesh(prepare(new RoundedBoxGeometry(1.7, 0.14, 0.8, 3, 0.06)), slabMat);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.36, 0.05), wood);
+  rail.position.set(0, 0.25, 0.38);
   balcony.add(slab, rail);
-  growers.push({ mat: slabMat, piece: main, top: 1.7, start: 0.55, end: 0.65 });
+  growers.push({ mat: slabMat, top: 1.7, start: 0.55, end: 0.65 });
   poppers.push({ obj: rail, start: 0.6, end: 0.72 });
 
-  // piscina, jacuzzi
+  // ── piscina y jacuzzi ──
   const pool = addPiece('pool');
   const poolMat = poolMaterial(0);
-  const poolMesh = new THREE.Mesh(new THREE.PlaneGeometry(7, 5).rotateX(-Math.PI / 2), poolMat);
-  poolMesh.position.y = 0.012;
+  const poolMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 4.4).rotateX(-Math.PI / 2), poolMat);
+  poolMesh.position.set(-3.8, 0.115, 4.9);
   poolMesh.renderOrder = 3;
   pool.add(poolMesh);
 
   const jac = addPiece('jacuzzi');
-  const jacMat = wall();
-  const tub = new THREE.Mesh(prepare(new THREE.CylinderGeometry(0.72, 0.78, 0.42, 48)), jacMat);
-  tub.position.y = 0.21;
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(PLAN.deck.r, PLAN.deck.r, 0.1, 8), darkWood);
+  deck.position.set(PLAN.deck.x, 0.05, PLAN.deck.z);
+  const tub = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.5, 40, 1, true), darkWood);
+  tub.position.set(PLAN.deck.x, 0.35, PLAN.deck.z);
+  const tubRim = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.06, 8, 40).rotateX(Math.PI / 2), white);
+  tubRim.position.set(PLAN.deck.x, 0.6, PLAN.deck.z);
   const jacWaterMat = poolMaterial(1);
-  const jacWater = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6).rotateX(-Math.PI / 2), jacWaterMat);
-  jacWater.position.y = 0.43;
+  const jacWater = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3).rotateX(-Math.PI / 2), jacWaterMat);
+  jacWater.position.set(PLAN.deck.x, 0.52, PLAN.deck.z);
   jacWater.renderOrder = 3;
-  jac.add(tub, jacWater);
-  growers.push({ mat: jacMat, piece: jac, top: 0.5, start: 0.6, end: 0.7 });
+  jac.add(deck, tub, tubRim, jacWater);
+  poppers.push({ obj: deck, start: 0.58, end: 0.7, fromY: true }, { obj: tub, start: 0.6, end: 0.72, fromY: true }, { obj: tubRim, start: 0.64, end: 0.74 });
 
-  // pérgola de madera
+  // ── pérgola de troncos con techo de carrizo, sofá debajo ──
   const perg = addPiece('pergola');
-  const pg = [];
+  const pg = new THREE.Group();
+  pg.position.set(0.22, 0, 5.05);
+  pg.rotation.y = -8 * DEG;
   [-1, 1].forEach((sx) =>
     [-1, 1].forEach((sz) => {
-      const post = new THREE.BoxGeometry(0.12, 1.75, 0.12);
-      post.translate(sx * 1.05, 0.875, sz * 0.95);
-      pg.push(post);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.9, 8), darkWood);
+      post.position.set(sx * 0.9, 0.95, sz * 0.7);
+      pg.add(post);
     }),
   );
-  [-1, 1].forEach((sz) => {
-    const beam = new THREE.BoxGeometry(2.35, 0.1, 0.13);
-    beam.translate(0, 1.75, sz * 0.95);
-    pg.push(beam);
-  });
-  for (let i = 0; i < 12; i += 1) {
-    const slat = new THREE.BoxGeometry(0.1, 0.05, 2.2);
-    slat.translate(-1.1 + (i / 11) * 2.2, 1.83, 0);
-    pg.push(slat);
-  }
-  const pergMesh = new THREE.Mesh(mergeGeometries(pg), wood);
-  perg.add(pergMesh);
-  poppers.push({ obj: pergMesh, start: 0.6, end: 0.75, fromY: true });
+  const roofT = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.1, 1.75), thatch);
+  roofT.position.y = 1.95;
+  const sofa = new THREE.Mesh(new RoundedBoxGeometry(1.6, 0.42, 0.75, 2, 0.08), white);
+  sofa.position.set(0, 0.21, 0.25);
+  const cushions = new THREE.Mesh(new RoundedBoxGeometry(1.5, 0.14, 0.62, 2, 0.06), cushion);
+  cushions.position.set(0, 0.48, 0.25);
+  pg.add(roofT, sofa, cushions);
+  perg.add(pg);
+  poppers.push({ obj: pg, start: 0.6, end: 0.76, fromY: true });
 
-  // sombrillas azules
+  // ── sombrillas azules y tumbonas ──
   const umb = addPiece('umbrellas');
-  const umbGeo = mergeGeometries([
-    new THREE.ConeGeometry(1.0, 0.34, 4, 1, true).rotateY(Math.PI / 4).translate(0, 1.62, 0),
-  ]);
-  const poleGeo = new THREE.CylinderGeometry(0.03, 0.03, 1.6, 6).translate(0, 0.8, 0);
+  const canopyGeo = new THREE.ConeGeometry(0.78, 0.26, 4, 1, true).rotateY(Math.PI / 4).translate(0, 1.72, 0);
+  const poleGeo = new THREE.CylinderGeometry(0.025, 0.025, 1.75, 6).translate(0, 0.87, 0);
   [
-    [-1.15, 0.2, 0.2],
-    [1.15, -0.2, -0.15],
+    [-4.2, 7.25, 5],
+    [-2.67, 6.9, -30],
   ].forEach(([x, z, ry]) => {
     const u = new THREE.Group();
-    u.add(new THREE.Mesh(umbGeo, blue), new THREE.Mesh(poleGeo, wood));
+    u.add(new THREE.Mesh(canopyGeo, blue), new THREE.Mesh(poleGeo, white));
     u.position.set(x, 0, z);
-    u.rotation.y = ry;
+    u.rotation.y = ry * DEG;
     umb.add(u);
     poppers.push({ obj: u, start: 0.66, end: 0.8, fromY: true });
   });
+  const lounger = loungerGeometry();
+  [
+    [-4.55, 7.2, 8],
+    [-3.95, 7.3, 4],
+    [-3.0, 6.95, -10],
+    [-2.4, 6.8, -14],
+  ].forEach(([x, z, ry], i) => {
+    const l = new THREE.Mesh(lounger, white);
+    l.position.set(x, 0.04, z);
+    l.rotation.y = (180 + ry) * DEG;
+    umb.add(l);
+    poppers.push({ obj: l, start: 0.68 + i * 0.01, end: 0.8 + i * 0.01 });
+  });
 
-  // ── colocar piezas en su posición por defecto para situar ventanas y balcón ──
+  // ── comedor exterior, tumbona negra y macetas ──
+  const terraceFurn = addPiece('furniture');
+  const table = new THREE.Group();
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.05, 0.7), charcoal);
+  top.position.y = 0.72;
+  table.add(top);
+  [-0.55, -0.18, 0.18, 0.55].forEach((dx) =>
+    [-1, 1].forEach((sz) => {
+      if (Math.abs(dx) > 0.5 && sz > 0) return;
+      const chair = new THREE.Mesh(new RoundedBoxGeometry(0.4, 0.75, 0.42, 2, 0.05), white);
+      chair.position.set(dx, 0.37, sz * 0.62);
+      table.add(chair);
+    }),
+  );
+  table.position.set(0.21, 0.05, 2.75);
+  const blackLounger = new THREE.Mesh(lounger, charcoal);
+  blackLounger.position.set(0.6, 0.05, 3.6);
+  blackLounger.rotation.y = 70 * DEG;
+  terraceFurn.add(table, blackLounger);
+  poppers.push({ obj: table, start: 0.66, end: 0.8 }, { obj: blackLounger, start: 0.68, end: 0.82 });
+  [
+    [-2.4, 1.85],
+    [-1.71, 3.0],
+  ].forEach(([x, z]) => {
+    const pot = new THREE.Group();
+    const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.4, 20), white);
+    vase.position.y = 0.24;
+    const plant = new THREE.Mesh(bushGeometry(), solidMaterial('#2E4A33', { leafy: 1 }));
+    plant.scale.setScalar(0.42);
+    plant.position.y = 0.52;
+    pot.add(vase, plant);
+    pot.position.set(x, 0.04, z);
+    terraceFurn.add(pot);
+    poppers.push({ obj: pot, start: 0.62, end: 0.76 });
+  });
+
+  // ── rocas de coral junto a la piscina y en la orilla ──
+  const rockSpots = [
+    [-4.85, 3.6, 0.22], [-4.4, 3.58, 0.16], [-3.35, 3.55, 0.2], [-5.95, 5.2, 0.25], [-4.7, 6.15, 0.22],
+    [-3.1, 5.68, 0.24], [-1.85, 4.05, 0.18], [-2.2, 3.0, 0.3], [-6.2, 6.2, 0.2],
+  ];
+  const rnd = seeded(23);
+  for (let i = 0; i < 16; i += 1) rockSpots.push([-6.5 + rnd() * 8, 8.7 + rnd() * 1.2, 0.14 + rnd() * 0.2]);
+  const rockList = rockSpots.map(([x, z, s], i) => ({ x, z, s, r: i * 2.3 }));
+  const rocks = new THREE.InstancedMesh(rockGeometry(), rockMat, rockList.length);
+  rocks.frustumCulled = false;
+  root.add(rocks);
+
+  // ── ventanas: proyectadas sobre la superficie real de cada pieza ──
+  const ray = new THREE.Raycaster();
+  const hitFront = (mesh, x, y) => {
+    mesh.updateMatrixWorld(true);
+    ray.set(new THREE.Vector3(x, y, 30), new THREE.Vector3(0, 0, -1));
+    const hit = ray.intersectObject(mesh, false)[0];
+    if (!hit) return null;
+    const n = hit.face.normal.clone().transformDirection(mesh.matrixWorld);
+    return { point: hit.point, normal: n };
+  };
+  // las piezas se miden en coordenadas de la casa (antes de aplicar ningún ajuste)
+  const probes = { main: mainMesh, caracolito: carMesh, turban: drum };
+  WINDOWS.forEach((w, i) => {
+    const probe = probes[w.piece];
+    const saved = probe.parent;
+    const tmp = new THREE.Group();
+    tmp.add(probe);
+    const hit = hitFront(probe, w.x, w.y + w.h / 2);
+    saved.add(probe);
+    if (!hit) return;
+    const g = new THREE.Group();
+    const frameGeo = new THREE.ShapeGeometry(windowShape(w.kind, w.w + 0.14, w.h + 0.14), 24);
+    ensureAttributes(frameGeo);
+    const frame = new THREE.Mesh(frameGeo, mainMat);
+    frame.position.y = -0.07;
+    const pane = new THREE.Mesh(new THREE.ShapeGeometry(windowShape(w.kind, w.w, w.h), 24), w.wood ? darkWood : glass);
+    pane.position.z = 0.012;
+    g.add(frame, pane);
+    if (w.bars) {
+      // carpintería blanca de la ventana (como en las fotos)
+      const v = new THREE.Mesh(new THREE.BoxGeometry(0.035, w.h * 0.92, 0.02), white);
+      v.position.set(0, w.h / 2, 0.025);
+      const hBar = new THREE.Mesh(new THREE.BoxGeometry(w.w * 0.9, 0.035, 0.02), white);
+      hBar.position.set(0, w.h * 0.45, 0.025);
+      g.add(v, hBar);
+    }
+    g.position.copy(hit.point).addScaledVector(hit.normal, 0.02);
+    g.position.y -= w.h / 2;
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), hit.normal.clone().setY(0).normalize());
+    pieces[w.piece].add(g);
+    poppers.push({ obj: g, start: 0.56 + (i % 6) * 0.03, end: 0.68 + (i % 6) * 0.03 });
+  });
+
+  // balcón delante de la vidriera alta
+  {
+    const hit = hitFront(mainMesh, 0.55, 1.45);
+    balcony.position.set(0.55, 1.45, (hit ? hit.point.z : 2.0) + 0.32);
+    main.add(balcony);
+  }
+
+  // ── vegetación: selva alrededor, palmeras de coco, arriates morados ──
+  const terracePoly = terraceOutline;
+  const yardPoly = smoothOutline(PLAN.yard, 40);
+  const pathPoly = smoothOutline(PLAN.path, 40);
+  const nearBuildings = (x, z) =>
+    (x > -2.5 && x < 2.3 && z > -1.5 && z < 2.4) || // casa
+    Math.hypot((x + 4.3) / 1.9, (z - 0.8) / 1.7) < 1 || // Caracolito
+    Math.hypot(x + 2.0, z + 4.05) < 1.75 || // cúpula
+    (x > -3.2 && x < -2.1 && z > 0.2 && z < 1.8) || // pórtico
+    Math.hypot(x - PLAN.deck.x, z - PLAN.deck.z) < 1.5; // jacuzzi
+  const free = (x, z, m = 0) =>
+    !pointInPoly(x, z, terracePoly) && !pointInPoly(x, z, yardPoly) && !pointInPoly(x, z, pathPoly) && !nearBuildings(x, z) && m >= 0;
+
+  const rv = seeded(7);
+  const trees = [];
+  let guard = 0;
+  while (trees.length < 190 && guard < 20000) {
+    guard += 1;
+    const x = -14 + rv() * 22;
+    const z = -11 + rv() * 22;
+    if (!free(x, z)) continue;
+    // margen respecto a la terraza para que las copas no la invadan
+    const m = [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]].some(([dx, dz]) => pointInPoly(x + dx, z + dz, terracePoly));
+    if (m || z > 10.6) continue;
+    // delante (orilla, abajo en la foto) solo matorral bajo; detrás, selva alta
+    const front = z > 7.4;
+    trees.push({ x, z, s: front ? 0.55 + rv() * 0.35 : 0.85 + rv() * 0.7, h: front ? 0.05 + rv() * 0.25 : 0.8 + rv() * 2.2, c: rv(), r: rv() * 6.28 });
+  }
+  const treeMat = solidMaterial('#ffffff', { leafy: 1, sway: 0.25 });
+  const treeMesh = new THREE.InstancedMesh(treeGeometry(), treeMat, trees.length);
+  const greens = ['#284A26', '#31592C', '#3B6631', '#47733A', '#557F40', '#243F22', '#62894A', '#3E5F2C'].map((h) => new THREE.Color(h));
+  trees.forEach((t, i) => treeMesh.setColorAt(i, greens[Math.floor(t.c * greens.length)]));
+  treeMesh.instanceColor.needsUpdate = true;
+  treeMesh.frustumCulled = false;
+  root.add(treeMesh);
+
+  // arbustos bajos en los bordes de la terraza y arriate morado bajo el Caracolito
+  const shrubs = [];
+  for (let i = 0; i < 46; i += 1) {
+    const t = i / 46;
+    const p = terracePoly[Math.floor(t * terracePoly.length)];
+    const [x, z] = p;
+    const out = [x - -2.3, z - 4.5];
+    const len = Math.hypot(out[0], out[1]) || 1;
+    const sx = x + (out[0] / len) * (0.35 + rv() * 0.3);
+    const sz = z + (out[1] / len) * (0.35 + rv() * 0.3);
+    if (nearBuildings(sx, sz) || sz < 1.5) continue;
+    shrubs.push({ x: sx, z: sz, s: 0.35 + rv() * 0.3, c: '#3E6B3A', r: rv() * 6.28 });
+  }
+  for (let i = 0; i < 34; i += 1) {
+    const a = Math.PI * (0.08 + (i / 33) * 0.84);
+    const rr = 1.78 + rv() * 0.22;
+    shrubs.push({ x: -4.3 + Math.cos(a) * rr * 1.03, z: 0.8 + Math.sin(a) * rr * 0.9, s: 0.17 + rv() * 0.08, c: ['#5B3A52', '#6B4260', '#4E3247', '#7A5068'][i % 4], r: rv() * 6.28 });
+  }
+  const shrubMesh = new THREE.InstancedMesh(bushGeometry(), solidMaterial('#ffffff', { leafy: 1, sway: 0.2 }), shrubs.length);
+  shrubs.forEach((b, i) => shrubMesh.setColorAt(i, new THREE.Color(b.c)));
+  shrubMesh.instanceColor.needsUpdate = true;
+  shrubMesh.frustumCulled = false;
+  root.add(shrubMesh);
+
+  const palmSpots = [
+    [-7.77, 3.38, 1.0], [-7.81, 5.38, 1.05], [-6.9, 7.3, 0.8], [1.9, 2.5, 1.1], [2.8, 1.0, 1.0],
+    [-4.9, -0.6, 1.0], [-6.6, -3.1, 1.05], [-8.0, -1.1, 0.95], [2.9, 4.6, 0.85], [-5.8, 8.7, 0.6],
+    [1.4, 8.5, 0.6], [-3.2, -7.0, 1.0], [0.8, -6.4, 1.05], [3.6, -3.0, 1.0], [-8.6, -4.6, 1.1], [-1.4, -1.9, 0.9],
+  ];
+  const palms = palmSpots.map(([x, z, s], i) => ({ x, z, s, r: i * 1.9 + 0.4 }));
+  const palmMat = solidMaterial('#ffffff', { sway: 1, vertexColors: true, side: THREE.DoubleSide, comb: 1 });
+  const palmMesh = new THREE.InstancedMesh(palmGeometry(), palmMat, palms.length);
+  palmMesh.frustumCulled = false;
+  root.add(palmMesh);
+
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const sc = new THREE.Vector3();
+  const pv = new THREE.Vector3();
+  const yAxis = new THREE.Vector3(0, 1, 0);
+  const cx = -2.3;
+  const cz = 3.0;
+  const placeInstances = (mesh, list, p, t0, span, yOf, scaleOf) => {
+    list.forEach((it, i) => {
+      const d = Math.min(Math.hypot(it.x - cx, it.z - cz) / 14, 1);
+      const k = easeOutBack(clamp01((p - (t0 + span * d)) / 0.18));
+      q.setFromAxisAngle(yAxis, it.r || 0);
+      const s = scaleOf(it) * k;
+      m4.compose(pv.set(it.x, yOf(it) * k, it.z), q, sc.set(s, s, s));
+      mesh.setMatrixAt(i, m4);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  const updateVegetation = (p) => {
+    placeInstances(treeMesh, trees, p, 0.5, 0.3, (t) => t.h, (t) => t.s * 1.25);
+    placeInstances(shrubMesh, shrubs, p, 0.58, 0.2, () => 0.05, (b) => b.s);
+    placeInstances(palmMesh, palms, p, 0.55, 0.28, () => 0, (pl) => pl.s);
+    placeInstances(rocks, rockList, p, 0.58, 0.15, () => 0.03, (r) => r.s);
+  };
+
+  // ── transformación concha (playa) → tejado de la casa principal ──
+  const beach = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1 };
+  const roof = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1 };
+  const eul = new THREE.Euler();
+  const roofObj = new THREE.Object3D();
+  root.add(roofObj);
   const applyLayout = () => {
     root.position.fromArray(H.position);
     root.rotation.set(0, H.rotationY * DEG, 0);
@@ -513,133 +981,6 @@ export const createHouse = ({ shell }) => {
     });
     root.updateMatrixWorld(true);
   };
-
-  // Ventanas: se proyectan sobre la superficie real de cada pieza (rayo desde delante).
-  const ray = new THREE.Raycaster();
-  const placeOnSurface = (mesh, x, y) => {
-    ray.set(new THREE.Vector3(x, y, 30), new THREE.Vector3(0, 0, -1));
-    const hit = ray.intersectObject(mesh, false)[0];
-    if (!hit) return null;
-    const n = hit.face.normal.clone().transformDirection(mesh.matrixWorld);
-    return { point: hit.point, normal: n };
-  };
-  // las piezas se miden en su propio espacio (sin transformar)
-  const measure = (pieceName) => {
-    const g = pieces[pieceName];
-    const meshes = g.children.filter((o) => o.isMesh);
-    const clone = new THREE.Group();
-    meshes.forEach((m) => {
-      const c = new THREE.Mesh(m.geometry);
-      c.position.copy(m.position);
-      c.rotation.copy(m.rotation);
-      c.scale.copy(m.scale);
-      clone.add(c);
-    });
-    clone.updateMatrixWorld(true);
-    return clone;
-  };
-
-  const windowsByPiece = {};
-  WINDOWS.forEach((wspec, i) => {
-    const probe = measure(wspec.piece);
-    let hit = null;
-    for (const m of probe.children.slice(0, 1)) {
-      hit = placeOnSurface(m, wspec.x, wspec.y + wspec.h / 2);
-      if (hit) break;
-    }
-    if (!hit) return;
-    const g = new THREE.Group();
-    const frame = new THREE.Mesh(new THREE.ShapeGeometry(windowShape(wspec.kind, wspec.w + 0.14, wspec.h + 0.14), 24), mainMat);
-    frame.position.set(0, -0.07, 0);
-    ensureAttributes(frame.geometry);
-    const pane = new THREE.Mesh(new THREE.ShapeGeometry(windowShape(wspec.kind, wspec.w, wspec.h), 24), wspec.wood ? woodDoor : glass);
-    pane.position.z = 0.012;
-    g.add(frame, pane);
-    g.position.copy(hit.point).addScaledVector(hit.normal, 0.02);
-    g.position.y -= wspec.h / 2;
-    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), hit.normal.clone().setY(0).normalize());
-    pieces[wspec.piece].add(g);
-    poppers.push({ obj: g, start: 0.56 + (i % 6) * 0.03, end: 0.68 + (i % 6) * 0.03 });
-    (windowsByPiece[wspec.piece] ||= []).push(g);
-  });
-
-  // bajo el arco: vidriera alta, balcón de madera y puertas de cristal
-  {
-    balcony.position.set(2.05, 1.5, 1.25);
-    main.add(balcony);
-    const upper = new THREE.Mesh(new THREE.ShapeGeometry(archShape(1.5, 1.25), 24), glass);
-    upper.position.set(2.05, 1.6, 0.12);
-    const lower = new THREE.Mesh(new THREE.ShapeGeometry(archShape(1.7, 1.3), 24), glass);
-    lower.position.set(2.05, 0.02, 0.2);
-    main.add(upper, lower);
-    poppers.push({ obj: upper, start: 0.56, end: 0.68 }, { obj: lower, start: 0.58, end: 0.7 });
-  }
-
-  // ── vegetación: arbustos y palmeras alrededor (no sobre la terraza ni las casas) ──
-  const rnd = seeded(7);
-  const inside = (x, z, x0, x1, z0, z1) => x > x0 && x < x1 && z > z0 && z < z1;
-  const clear = (x, z) =>
-    inside(x, z, -8.3, 3.1, -0.4, 9.6) || // terraza y piscina
-    inside(x, z, -8.2, 3.0, -2.8, 2.9) || // casas
-    inside(x, z, -5.2, 2.6, -5.4, -0.4) || // patio de atrás y cúpula
-    Math.hypot(x - 1.5, z - 7.4) < 1.3;
-  const bushes = [];
-  let guard = 0;
-  while (bushes.length < 170 && guard < 8000) {
-    guard += 1;
-    const x = -13.5 + rnd() * 22;
-    const z = -12.5 + rnd() * 23.5;
-    if (clear(x, z)) continue;
-    bushes.push({ x, z, s: 0.55 + rnd() * 0.9, c: rnd() });
-  }
-  const bushMat = solidMaterial('#ffffff', { leafy: 1, sway: 0.4 });
-  const bushMesh = new THREE.InstancedMesh(bushGeometry(), bushMat, bushes.length);
-  const greens = ['#355E43', '#3E6B47', '#4C7A4E', '#5C8A57', '#2F5640'].map((h) => new THREE.Color(h));
-  bushes.forEach((b, i) => bushMesh.setColorAt(i, greens[Math.floor(b.c * greens.length)]));
-  bushMesh.instanceColor.needsUpdate = true;
-  bushMesh.frustumCulled = false;
-  root.add(bushMesh);
-
-  const palmSpots = [
-    [-7.6, 2.6], [-8.2, 6.6], [-9.5, -1.5], [3.6, 4.0], [3.4, 8.0], [4.4, 1.0], [-7.2, 9.6],
-    [-4.6, -5.8], [-0.8, -6.6], [2.8, -4.8], [-8.4, -5.0], [-3.2, -8.8], [1.6, -9.4], [-6.8, -8.2],
-  ];
-  const palms = palmSpots.map(([x, z], i) => ({ x, z, s: (0.95 + ((i * 37) % 10) / 22) * (z > 9 ? 0.75 : 1), r: i * 1.7 }));
-  const palmMat = solidMaterial('#ffffff', { sway: 1, vertexColors: true, side: THREE.DoubleSide });
-  const palmMesh = new THREE.InstancedMesh(palmGeometry(), palmMat, palms.length);
-  palmMesh.frustumCulled = false;
-  root.add(palmMesh);
-
-  const m4 = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const sc = new THREE.Vector3();
-  const pv = new THREE.Vector3();
-  const maxD = 13;
-  const updateVegetation = (p) => {
-    bushes.forEach((b, i) => {
-      const t0 = 0.52 + 0.28 * Math.min(Math.hypot(b.x + 1.5, b.z - 1) / maxD, 1);
-      const k = easeOutBack(clamp01((p - t0) / 0.2)) * b.s;
-      q.setFromAxisAngle(pv.set(0, 1, 0), b.c * 6.28);
-      m4.compose(pv.set(b.x, 0.15 * k, b.z), q, sc.set(k, k, k));
-      bushMesh.setMatrixAt(i, m4);
-    });
-    bushMesh.instanceMatrix.needsUpdate = true;
-    palms.forEach((pl, i) => {
-      const t0 = 0.55 + 0.25 * Math.min(Math.hypot(pl.x + 1.5, pl.z - 1) / maxD, 1);
-      const k = easeOutBack(clamp01((p - t0) / 0.22)) * pl.s;
-      q.setFromAxisAngle(pv.set(0, 1, 0), pl.r);
-      m4.compose(pv.set(pl.x, 0, pl.z), q, sc.set(k, k, k));
-      palmMesh.setMatrixAt(i, m4);
-    });
-    palmMesh.instanceMatrix.needsUpdate = true;
-  };
-
-  // ── transformación concha (playa) → tejado ──
-  const beach = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1 };
-  const roof = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1 };
-  const eul = new THREE.Euler();
-  const roofObj = new THREE.Object3D();
-  root.add(roofObj);
   const updateTransforms = () => {
     applyLayout();
     const s = MATCH_CUT.shell;
@@ -658,23 +999,30 @@ export const createHouse = ({ shell }) => {
   let last = -1;
   const blobs = U.uBlobs.value;
   const wp = new THREE.Vector3();
-  const setBlob = (i, obj, r, h, k) => {
-    obj.getWorldPosition(wp);
+  const revealCenter = new THREE.Vector3(-2.4, 0, 3.6);
+  const setBlob = (i, x, z, r, h, k) => {
+    wp.set(x, 0, z);
+    root.localToWorld(wp);
     blobs[i].set(wp.x, wp.z, r * k * H.scale, h * k * H.scale);
   };
 
   // p = progreso del ensamblaje (0 = concha en la playa, 1 = casa completa)
   const update = (p, force = false) => {
-    if (!force && Math.abs(p - last) < 1e-4) return;
+    if (!force && Math.abs(p - last) < 1e-4) return false;
     last = p;
     root.visible = p > 0.001;
 
     // la concha se hincha y sube hasta ser el tejado mientras la casa crece debajo
-    const k = smooth(0.04, 0.5, p);
+    const k = smooth(0.1, 0.52, p);
     shell.position.lerpVectors(beach.p, roof.p, k);
     shell.quaternion.slerpQuaternions(beach.q, roof.q, k);
     shell.scale.setScalar(THREE.MathUtils.lerp(beach.s, roof.s, k));
     shell.updateMatrixWorld(true);
+
+    // el suelo de la casa se revela en círculo desde la piscina
+    wp.copy(revealCenter);
+    root.localToWorld(wp);
+    revealVec.set(wp.x, wp.z, THREE.MathUtils.lerp(0, 16, smooth(0.14, 0.6, p)) * H.scale);
 
     growers.forEach((g) => {
       const t = clamp01((p - g.start) / (g.end - g.start));
@@ -687,18 +1035,19 @@ export const createHouse = ({ shell }) => {
       else o.obj.scale.setScalar(Math.max(t, 1e-4));
       o.obj.visible = t > 0.001;
     });
-    poolMat.uniforms.uGrow.value = smooth(0.48, 0.74, p);
+    poolMat.uniforms.uGrow.value = smooth(0.45, 0.72, p);
     jacWaterMat.uniforms.uGrow.value = smooth(0.66, 0.78, p);
     updateVegetation(p);
 
-    // sombras de contacto: la concha en la playa → las piezas de la casa
+    // sombras de contacto mientras crece (luego manda la sombra del sol)
     const beachK = 1 - k;
     blobs[0].set(shell.position.x, shell.position.z, 0.4 * beach.s * beachK, 1.06 * beach.s * beachK);
-    setBlob(1, main, 1.9, 3.6, smooth(0.2, 0.5, p));
-    setBlob(2, car, 1.8, 2.2, smooth(0.3, 0.56, p));
-    setBlob(3, turban, 1.35, 2.6, smooth(0.36, 0.64, p));
-    setBlob(4, perg, 1.2, 1.4, smooth(0.6, 0.75, p));
-    setBlob(5, porch, 0.7, 1.4, smooth(0.42, 0.58, p));
+    setBlob(1, -0.1, 0.45, 2.3, 3.4, smooth(0.3, 0.52, p));
+    setBlob(2, -4.3, 0.8, 1.7, 2.1, smooth(0.28, 0.55, p));
+    setBlob(3, -2.0, -4.05, 1.35, 3.0, smooth(0.34, 0.64, p));
+    setBlob(4, 0.22, 5.05, 1.2, 1.6, smooth(0.6, 0.76, p));
+    setBlob(5, -2.62, 1.0, 0.7, 1.6, smooth(0.4, 0.58, p));
+    return true;
   };
 
   updateTransforms();
@@ -708,6 +1057,11 @@ export const createHouse = ({ shell }) => {
     root,
     pieces,
     update,
+    shadowHidden: [poolMesh, jacWater],
+    shadowCenter: () => {
+      wp.set(-2.0, 0, 2.0);
+      return root.localToWorld(wp).clone();
+    },
     relayout: () => {
       updateTransforms();
       update(last < 0 ? 0 : last, true);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { NOISE, TIME, WAVE, CAUSTICS, LIGHT } from './chunks.js';
+import { NOISE, TIME, WAVE, CAUSTICS, LIGHT, SHADOW } from './chunks.js';
 import { U } from './uniforms.js';
 import { CONFIG } from '../config.js';
 
@@ -288,6 +288,7 @@ ${TIME}
 ${LIGHT}
 ${WAVE}
 ${CAUSTICS}
+${SHADOW}
 uniform vec3 uCalce;
 uniform vec3 uSand;
 uniform vec3 uPink;
@@ -339,7 +340,9 @@ void main() {
   // rebote de la arena (casi blanca y al sol) por debajo, cielo por arriba
   vec3 amb = mix(mix(uCalce, uSand, .35) * 1.05, uSkyZenith * .5 + uSkyHorizon * .5, hemi);
   vec3 sss = vec3(1., .82, .72);
-  vec3 light = uSunColor * diff * .7 + amb * .56 + sss * (1. - diff) * .12;
+  float shadow = sunShadow(vWorld, N);
+  diff *= mix(.25, 1., shadow);
+  vec3 light = uSunColor * diff * .74 + amb * .52 + sss * (1. - diff) * .12;
 
   float ao = vAO * mix(.62, 1., smoothstep(0., .2, vWorld.y));
   vec3 col = albedo * light * mix(1., ao, .85);
