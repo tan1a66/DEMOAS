@@ -147,7 +147,7 @@ export function meshHand(skeleton, cell = 0.016, field = createField(skeleton)) 
     bones[n * 2 + 1] = sk[1];
     weight[n] = sk[2];
     ao[n] = Math.min(1, Math.max(0, 1 - occ * 9));
-    fade[n] = wristFade(p[0]);
+    fade[n] = wristFade(p[0], skeleton.child);
   }
 
   return {

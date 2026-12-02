@@ -26,7 +26,21 @@ Tra un capitolo e l'altro: inchiostro nell'acqua (shader). Ovunque: grana animat
 ("Inizia" sugli elementi cliccabili), bottoni magnetici, parole chiave con distorsione liquida, suono facoltativo
 (spento di default, sintetizzato con Web Audio: nessun file audio).
 
+## La mano grande: modello 3D reale
+La mano bianca è la scansione **"Female hand" di deep3dstudio** (Sketchfab), resa in gesso bianco e nero.
+Il file originale (14 MB) è ridotto a ~0,5 MB da `scripts/process-hand.py` (geometria già specchiata e posizionata,
+pelle in bianco e nero con occlusione, mappa del rilievo):
+
+```bash
+python3 scripts/process-hand.py percorso/female_hand.glb   # richiede numpy e Pillow
+```
+
+**Licenza CC BY-NC 4.0: solo uso non commerciale, con attribuzione** (il credito è nel footer).
+Per pubblicare il sito di GOD5 serve il permesso dell'autore o una licenza commerciale; in alternativa
+`realHand: false` in `src/config.js` torna alla mano scolpita procedurale (senza vincoli). Prova: `?procedural`.
+
 ## Da completare prima della pubblicazione
+- **Licenza del modello della mano** (vedi sopra).
 - `src/config.js`: **email reale** (ora `ciao@god5.example`), link social, eventuale `formEndpoint`
   (senza endpoint il modulo apre la posta del visitatore con il messaggio pronto).
 - Logo: `public/logo.svg` e il simbolo `#mark-hands` in `index.html` sono ridisegnati a mano dall'immagine ricevuta:

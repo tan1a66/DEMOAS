@@ -19,6 +19,11 @@ import HandWorker from './gl/hands/handWorker.js?worker&inline';
 import stillApart from './assets/fallback/hands-apart.jpg';
 import stillJoined from './assets/fallback/hands-joined.jpg';
 import stillLight from './assets/fallback/hands-light.jpg';
+import handBinUrl from './assets/hand/hand.bin?url';
+import handAlbedoUrl from './assets/hand/hand-albedo.jpg';
+import handNormalUrl from './assets/hand/hand-normal.jpg';
+import handMeta from './assets/hand/hand.json';
+import { CONFIG } from './config.js';
 
 gsap.registerPlugin(ScrollTrigger);
 const html = document.documentElement;
@@ -31,13 +36,24 @@ window.scrollTo(0, 0);
 
 /** Sculture delle mani, costruite nel worker (o qui, se i worker non sono disponibili).
  *  Piano B a cascata: scultura -> polvere (se lo shader non va) -> immagini statiche (se la costruzione fallisce). */
-function loadHands(stage) {
+async function loadHands(stage) {
   const q = env.quality;
+  const t0 = performance.now();
+  // mano grande: il modello reale (se attivo e caricabile), altrimenti quella procedurale
+  let real = null;
+  if (CONFIG.realHand && !TEST.has('procedural')) {
+    try {
+      const { loadRealHand } = await import('./gl/hands/HandReal.js');
+      real = await loadRealHand({ binUrl: handBinUrl, albedoUrl: handAlbedoUrl, normalUrl: handNormalUrl, meta: handMeta });
+      document.getElementById('hand-credit')?.removeAttribute('hidden');
+    } catch (err) {
+      console.warn('[GOD5] modello della mano non disponibile, uso la mano procedurale:', err);
+    }
+  }
   const jobs = [
-    { id: 'big', side: 1, cell: q.cell, dust: q.dust, seed: 3 },
+    ...(real ? [] : [{ id: 'big', side: 1, cell: q.cell, dust: q.dust, seed: 3 }]),
     { id: 'small', side: -1, child: true, cell: q.cell * 1.35, dust: Math.round(q.dust * 0.6), seed: 5 },
   ];
-  const t0 = performance.now();
   return new Promise((resolve) => {
     let settled = false;
     let worker = null;
@@ -59,7 +75,7 @@ function loadHands(stage) {
       if (settled) return;
       try {
         const t1 = performance.now();
-        stage.setHands(result);
+        stage.setHands(result, real);
         const ok = stage.checkHands() && !TEST.has('dust');
         if (!ok) {
           console.warn('[GOD5] scultura non disegnabile su questo dispositivo: mani di polvere.');

@@ -8,6 +8,11 @@
 import * as THREE from 'three';
 import { Hands } from '../src/gl/hands/Hands.js';
 import HandWorker from '../src/gl/hands/handWorker.js?worker&inline';
+import { loadRealHand } from '../src/gl/hands/HandReal.js';
+import binUrl from '../src/assets/hand/hand.bin?url';
+import albedoUrl from '../src/assets/hand/hand-albedo.jpg';
+import normalUrl from '../src/assets/hand/hand-normal.jpg';
+import meta from '../src/assets/hand/hand.json';
 const q = new URLSearchParams(location.search);
 const W = innerWidth, H = innerHeight;
 const dpr = +(q.get('dpr') || 1);
@@ -32,16 +37,17 @@ const shared = {
   uTorch: { value: new THREE.Vector3(W / 2, H / 2, 300) }, uTorchMix: { value: 0 },
   uLightDir: { value: new THREE.Vector3(-0.4, 0.6, 0.7).normalize() }, uInvert: { value: light ? 1 : 0 }, uGain: { value: 1.6 },
   uKeyDir: { value: new THREE.Vector3(-0.5, 0.62, 0.78).normalize() }, uKeyAmt: { value: torch ? 0.06 : 1 },
-  uTorchPos: { value: tp }, uTorchAmt: { value: torch ? 1 : 0 }, uBg: { value: bg },
+  uTorchPos: { value: tp }, uTorchAmt: { value: torch ? 1 : 0 }, uBg: { value: bg.clone().convertLinearToSRGB() },
 };
 const w = new HandWorker();
 w.postMessage({ jobs: [
   { id: 'big', side: 1, cell: +(q.get('cell') || 0.016), dust: 9000, seed: 3 },
   { id: 'small', side: -1, child: true, cell: +(q.get('cell') || 0.016) * 1.35, dust: 5400, seed: 5 },
 ] });
+const real = q.get('real') === '0' ? null : await loadRealHand({ binUrl, albedoUrl, normalUrl, meta });
 w.onmessage = (e) => {
-  const hands = new Hands(e.data.result, shared);
-  scene.add(hands.group);
+  const hands = new Hands(e.data.result, shared, real);
+  scene.add(hands.group, hands.mist.group);
   const st = { approach: +(q.get('a') ?? 1), close: +(q.get('close') || 0), scatterBig: +(q.get('sc') || 0), scatterSmall: +(q.get('sc') || 0),
     alphaBig: 1, alphaSmall: q.get('small') === '0' ? 0 : 1, x: +(q.get('x') || 0), y: +(q.get('y') || 0), z: 0, yaw: +(q.get('yaw') || 0), pitch: +(q.get('pitch') || 0),
     roll: 0, scale: 1, spread: 1, invert: light ? 1 : 0 };

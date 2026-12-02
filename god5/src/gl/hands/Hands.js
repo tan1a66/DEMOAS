@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { HandRig } from './rig.js';
 import { HandMesh } from './HandMesh.js';
 import { HandPoints } from './HandPoints.js';
+import { Mist } from './Mist.js';
+import { HandReal } from './HandReal.js';
 
 // Coppia di mani, come nel logo: la grande in gesso bianco (aperta, palmo verso di noi,
 // dita in alto) e la piccola in marmo nero, che arriva da lontano e si posa sul palmo.
@@ -38,16 +40,28 @@ const smooth = (a, b, x) => {
 };
 
 export class Hands {
-  /** data: { big: {mesh, dust}, small: {mesh, dust} } dal worker */
-  constructor(data, shared) {
+  /**
+   * data: { big?: {mesh, dust}, small: {mesh, dust} } dal worker
+   * real: mano grande da modello reale (facoltativa) — se c'è, sostituisce quella procedurale
+   */
+  constructor(data, shared, real = null) {
     this.bigRig = new HandRig({ side: 1 });
     this.smallRig = new HandRig({ side: -1, child: true });
-    this.big = new HandMesh(data.big.mesh, this.bigRig, shared, { material: 0 });
+    this.real = real ? new HandReal(real, shared) : null;
+    if (this.real) {
+      // la polvere della mano vera usa un solo "osso": la posa della mesh nel gruppo
+      this.realRig = { boneMatrices: Array.from({ length: 16 }, () => new THREE.Matrix4()) };
+      this.big = this.real;
+      this.bigDust = new HandPoints(this.real.sampleDust(data.small.dust.count * 1.6 | 0), this.realRig, shared);
+    } else {
+      this.big = new HandMesh(data.big.mesh, this.bigRig, shared, { material: 0 });
+      this.bigDust = new HandPoints(data.big.dust, this.bigRig, shared);
+    }
     this.small = new HandMesh(data.small.mesh, this.smallRig, shared, { material: 1 });
-    this.bigDust = new HandPoints(data.big.dust, this.bigRig, shared);
     this.smallDust = new HandPoints(data.small.dust, this.smallRig, shared, { child: true, rim: 0.3 });
     this.group = new THREE.Group();
     this.group.add(this.big.mesh, this.small.mesh, this.bigDust.points, this.smallDust.points);
+    this.mist = new Mist(shared);
     this.bigPose = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), scale: 1, curl: 0, thumb: 0 };
     this.smallPose = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), scale: SMALL_SCALE, curl: 0, thumb: 0 };
     this.start = new THREE.Vector3();
@@ -76,9 +90,18 @@ export class Hands {
     bp.position.copy(BIG_POS);
     bp.position.y += Math.sin(time * 0.5) * 0.012;
     bp.quaternion.copy(BIG_Q);
-    bp.curl = 0.02 + s.close * 0.26 + Math.sin(time * 0.6) * 0.01;
-    bp.thumb = 0.05 + s.close * 0.45;
+    // aperta come nel logo: alla fine si chiude appena, per accogliere
+    bp.curl = this.real ? 0.02 : 0.02 + s.close * 0.12 + Math.sin(time * 0.6) * 0.01;
+    bp.thumb = this.real ? 0.05 : 0.05 + s.close * 0.3;
     this.bigRig.setPose(bp);
+    if (this.real) {
+      // la scansione è già nella posa del logo: va solo posata, con lo stesso respiro
+      const m = this.real.mesh;
+      m.position.copy(bp.position);
+      m.rotation.set(0, 0, -0.1);
+      m.updateMatrix();
+      this.realRig.boneMatrices[0].copy(m.matrix);
+    }
 
     // mano piccola: da lontano verso il palmo, lungo una curva
     const a = ease(Math.min(Math.max(s.approach, 0), 1));
@@ -97,6 +120,14 @@ export class Hands {
     // ombra di contatto: ciascuna mano riceve l'ombra dell'altra
     this.smallRig.writeContact(g.matrixWorld, s.scale, this.big.occA, this.big.occB);
     this.bigRig.writeContact(g.matrixWorld, s.scale, this.small.occA, this.small.occB);
+
+    // nebbia ai polsi: segue le mani, sparisce quando si dissolvono
+    this.mist.update(
+      { big: this.bigRig, small: this.smallRig },
+      g.matrixWorld,
+      { big: s.alphaBig * (1 - smooth(0.03, 0.3, s.scatterBig)), small: s.alphaSmall * (1 - smooth(0.03, 0.3, s.scatterSmall)) * s.approach },
+      s.invert,
+    );
 
     // scultura <-> polvere
     const pairs = [

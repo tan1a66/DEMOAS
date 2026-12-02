@@ -90,6 +90,7 @@ export default {
     errorSend: 'Algo no ha ido bien. Inténtalo de nuevo o escríbenos directamente.',
   },
   footer: {
+    credit: 'Mano 3D: «Female hand» de',
     write: 'Escríbenos',
     follow: 'Síguenos',
     lang: 'Idioma',

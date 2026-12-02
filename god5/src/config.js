@@ -14,6 +14,12 @@ export const CONFIG = {
     { label: 'LinkedIn', href: 'https://www.linkedin.com/' },
   ],
 
+  // Mano grande da modello 3D reale ("Female hand" di deep3dstudio, Sketchfab).
+  // ATTENZIONE: licenza CC BY-NC 4.0 = solo uso NON commerciale, con attribuzione.
+  // Per pubblicare il sito di GOD5 serve il permesso dell'autore (o una licenza commerciale).
+  // false = torna alla mano scolpita procedurale (nessun vincolo di licenza).
+  realHand: true,
+
   languages: ['it', 'en', 'es'],
   defaultLanguage: 'it',
 };

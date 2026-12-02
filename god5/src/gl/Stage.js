@@ -56,9 +56,9 @@ export class Stage {
     this.resize();
   }
 
-  setHands(data) {
-    this.hands = new Hands(data, this.shared);
-    this.scene.add(this.hands.group);
+  setHands(data, real = null) {
+    this.hands = new Hands(data, this.shared, real);
+    this.scene.add(this.hands.group, this.hands.mist.group);
   }
 
   /** Compila le sculture e verifica che il browser le sappia disegnare. */
@@ -104,7 +104,8 @@ export class Stage {
 
     this.clearColor.copy(this.dark).lerp(this.light, state.invert);
     this.renderer.setClearColor(this.clearColor, 1);
-    s.uBg.value.copy(this.clearColor);
+    // gli shader scrivono valori già "da schermo": il fondo va passato in sRGB, come lo vede l'occhio
+    s.uBg.value.copy(this.clearColor).convertLinearToSRGB();
 
     const cam = this.camera;
     const dist = this.fitDistance(state.camDist);

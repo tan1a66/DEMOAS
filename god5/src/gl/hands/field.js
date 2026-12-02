@@ -27,10 +27,11 @@ export function createField(skeleton) {
     BB[i] = BA[i * 3] ** 2 + BA[i * 3 + 1] ** 2 + BA[i * 3 + 2] ** 2;
     R0[i] = p.r0;
     DR[i] = p.r1 - p.r0;
-    // falangi: più piene al centro -> pieghe naturali alle articolazioni
-    BULGE[i] = 0;
-    // palmo appiattito (lo spessore delle capsule è eccessivo); il polso resta tondo
-    FLAT[i] = p.group === 'palm' && p.b[0] > -1 ? 1.22 : 1;
+    // polpastrelli: le falangi sono più piene sul lato del palmo, tra una piega e l'altra
+    BULGE[i] = p.group === 'palm' ? 0 : p.group === 'thumb' ? 0.08 : 0.1;
+    // sezioni ellittiche, come in una mano vera: palmo e polso piatti, dita più larghe che spesse
+    const forearm = p.b[0] < -1;
+    FLAT[i] = p.group === 'palm' ? (forearm ? 1.32 : 1.42) : p.group === 'thumb' ? 1.08 : 1.16;
   });
 
   const palmIdx = [];
@@ -53,8 +54,10 @@ export function createField(skeleton) {
     const dx = px - bx * h;
     const dy = py - by * h;
     const dz = pz - bz * h;
-    const r = (R0[i] + DR[i] * h) * (1 + BULGE[i] * Math.sin(Math.PI * h));
-    return (Math.sqrt(dx * dx + dy * dy + dz * dz) - r) / (FLAT[i] > 1 ? 1.1 : 1);
+    // il cuscinetto c'è solo dal lato del palmo (-Y): la sagoma laterale resta pulita
+    const palmSide = py < 0 ? Math.min(1, -py / (R0[i] * FLAT[i] * 0.8)) : 0;
+    const r = (R0[i] + DR[i] * h) * (1 + BULGE[i] * Math.sin(Math.PI * h) * palmSide);
+    return (Math.sqrt(dx * dx + dy * dy + dz * dz) - r) / (1 + (FLAT[i] - 1) * 0.5);
   };
 
   // "fuoco": in ogni zona contano solo le parti vicine (stesso risultato, molto meno calcolo)
@@ -79,15 +82,21 @@ export function createField(skeleton) {
     actChains = chainList;
   };
 
+  // incavo del palmo (solo nella mano adulta): una sfera sottratta dolcemente dal lato del palmo
+  const hollow = skeleton.child ? null : [0.0, -0.3, 0.0 * skeleton.side, 0.235];
   const sdf = (x, y, z) => {
     let palm = 1e9;
-    for (let n = 0; n < actPalm.length; n++) palm = smin(palm, capsule(actPalm[n], x, y, z), 0.1);
+    for (let n = 0; n < actPalm.length; n++) palm = smin(palm, capsule(actPalm[n], x, y, z), 0.09);
     let d = palm;
     for (let c = 0; c < actChains.length; c++) {
       const { idx, k } = actChains[c];
       let f = capsule(idx[0], x, y, z);
       for (let n = 1; n < idx.length; n++) f = smin(f, capsule(idx[n], x, y, z), 0.016);
       d = Math.min(d, smin(palm, f, k));
+    }
+    if (hollow) {
+      const hs = Math.hypot(x - hollow[0], y - hollow[1], z - hollow[2]) - hollow[3];
+      d = -smin(-d, hs, 0.1);
     }
     return d;
   };
@@ -159,12 +168,15 @@ export function createField(skeleton) {
         bounds.max[k] = Math.max(bounds.max[k], e[k] + r);
       }
   });
-  bounds.min[0] = Math.max(bounds.min[0], -1.12);
+  // il polso sfuma: la mano piccola ha un braccio più lungo, che esce tra pollice e indice come nel logo
+  bounds.min[0] = Math.max(bounds.min[0], skeleton.child ? -1.45 : -1.02);
 
   return { sdf, grad, project, skin, capsule, bounds, prims, nearest, focus, focusAll };
 }
 
-export const wristFade = (x) => {
-  const t = clamp01((x + 0.42) / (-0.95 + 0.42));
+export const wristFade = (x, child = false) => {
+  const a = child ? -0.7 : -0.38;
+  const b = child ? -1.4 : -0.98;
+  const t = clamp01((x - a) / (b - a));
   return 1 - t * t * (3 - 2 * t);
 };

@@ -90,6 +90,7 @@ export default {
     errorSend: 'Something went wrong. Try again, or write to us directly.',
   },
   footer: {
+    credit: '3D hand: “Female hand” by',
     write: 'Write to us',
     follow: 'Follow',
     lang: 'Language',

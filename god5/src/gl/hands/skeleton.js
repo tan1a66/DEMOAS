@@ -4,10 +4,10 @@
 
 const FINGERS = [
   // knuckle, wrist (base del metacarpo), lunghezze falangi, raggi (base -> punta), apertura
-  { knuckle: [0.4, 0.0, 0.29], wrist: [-0.42, 0.0, 0.12], lens: [0.4, 0.24, 0.19], r: [0.086, 0.078, 0.07, 0.06], spread: 0.07 },
-  { knuckle: [0.44, 0.0, 0.095], wrist: [-0.44, 0.0, 0.04], lens: [0.44, 0.27, 0.2], r: [0.09, 0.081, 0.072, 0.062], spread: 0.0 },
-  { knuckle: [0.4, 0.0, -0.1], wrist: [-0.43, 0.0, -0.05], lens: [0.41, 0.26, 0.19], r: [0.085, 0.077, 0.069, 0.059], spread: -0.08 },
-  { knuckle: [0.31, 0.0, -0.27], wrist: [-0.4, 0.0, -0.13], lens: [0.32, 0.19, 0.16], r: [0.074, 0.066, 0.059, 0.051], spread: -0.2 },
+  { knuckle: [0.4, 0.0, 0.29], wrist: [-0.42, 0.0, 0.12], lens: [0.4, 0.24, 0.19], r: [0.086, 0.077, 0.069, 0.064], spread: 0.07 },
+  { knuckle: [0.44, 0.0, 0.095], wrist: [-0.44, 0.0, 0.04], lens: [0.44, 0.27, 0.2], r: [0.09, 0.08, 0.071, 0.066], spread: 0.0 },
+  { knuckle: [0.4, 0.0, -0.1], wrist: [-0.43, 0.0, -0.05], lens: [0.41, 0.26, 0.19], r: [0.085, 0.076, 0.068, 0.063], spread: -0.08 },
+  { knuckle: [0.31, 0.0, -0.27], wrist: [-0.4, 0.0, -0.13], lens: [0.32, 0.19, 0.16], r: [0.074, 0.065, 0.058, 0.054], spread: -0.2 },
 ];
 
 const THUMB = {
@@ -25,8 +25,9 @@ export const BONE_COUNT = 16;
  * @param {{side?: number, child?: boolean}} opts  side=-1 specchia la mano; child = proporzioni da bambino
  */
 export function buildSkeleton({ side = 1, child = false } = {}) {
-  const fl = child ? 0.84 : 1; // dita più corte
-  const fr = child ? 1.12 : 1; // dita più piene
+  // mano di bambino: dita corte e paffute (niente "grissini"), palmo pieno
+  const fl = child ? 0.7 : 1;
+  const fr = child ? 1.32 : 1;
   const bones = [];
   const prims = []; // primitive: { a, b, r0, r1, bone, group }
 
@@ -64,7 +65,7 @@ export function buildSkeleton({ side = 1, child = false } = {}) {
     let head = z(THUMB.base);
     let parent = 0;
     for (let j = 0; j < 3; j++) {
-      const len = THUMB.lens[j] * (child ? 0.9 : 1);
+      const len = THUMB.lens[j] * (child ? 0.74 : 1);
       const tail = [head[0] + dir[0] * len, head[1] + dir[1] * len, head[2] + dir[2] * len];
       const index = bones.length;
       bones.push({ parent, head, axis, finger: 4, joint: j });
@@ -79,7 +80,8 @@ export function buildSkeleton({ side = 1, child = false } = {}) {
   prims.push({ a: z([-0.38, -0.01, -0.12]), b: z([-0.36, -0.03, 0.14]), r0: 0.12, r1: 0.13, bone: 0, group: 'palm' });
   // cuscinetto del mignolo (ipotenar): dà al palmo il suo incavo
   prims.push({ a: z([-0.33, -0.05, -0.17]), b: z([0.1, -0.04, -0.24]), r0: 0.1, r1: 0.084, bone: 0, group: 'palm' });
-  prims.push({ a: [-0.42, 0, 0], b: [-1.5, 0.02, 0], r0: 0.2, r1: 0.24, bone: 0, group: 'palm' });
+  // polso e avambraccio: più stretti del palmo, come in una mano vera
+  prims.push({ a: [-0.42, 0, 0], b: [-1.6, 0.02, 0], r0: 0.2, r1: 0.23, bone: 0, group: 'palm' });
 
   return { bones, prims, side, child };
 }

@@ -1,0 +1,6 @@
+{
+ "count": 4390,
+ "indices": 24246,
+ "layout": "position f32x3, normal f32x3, tangent f32x4, uv f32x2, fade f32x1, index u16",
+ "credit": "Female hand, deep3dstudio (Sketchfab), CC BY-NC 4.0"
+}

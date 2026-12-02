@@ -58,7 +58,7 @@ export function sampleHand(skeleton, count, seed = 1, field = createField(skelet
     if (field.sdf(p[0], p[1], p[2]) < -0.035) continue;
     field.project(p, 3);
     if (Math.abs(field.sdf(p[0], p[1], p[2])) > 0.004) continue;
-    const f = wristFade(p[0]);
+    const f = wristFade(p[0], skeleton.child);
     if (rnd() > 0.08 + 0.92 * f) continue;
     field.grad(p[0], p[1], p[2], g);
     field.skin(p[0], p[1], p[2], sk);
