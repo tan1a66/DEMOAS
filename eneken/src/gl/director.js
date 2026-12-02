@@ -33,8 +33,10 @@ function pathAt(K, p, out) {
   return out;
 }
 
-// centro de cada parada (progreso del scroll) y medio ancho de la pausa: 0 la home, 1 el final de la rama elegida
-export const STOPS = [0.36, 0.98];
+// paradas (progreso del scroll) y medio ancho de la pausa: la home; en la historia tres paradas dentro de la
+// oficina (la historia, Miguel y las esculturas, la pared de las obras); en los contactos, el salón
+export const HOME_P = 0.36;
+export const BRANCH_STOPS = { hist: [HOME_P, 0.72, 0.8, 0.98], cont: [HOME_P, 0.98] };
 export const HOLD = 0.018;
 
 export function createDirector({ camera, water, courtyard, world, sun, bounce, scene, renderer, ui, sky }) {
@@ -75,7 +77,14 @@ export function createDirector({ camera, water, courtyard, world, sun, bounce, s
   const SC = () => (portrait() ? [0.1, 2.6, 6.4, 0.1, 2.2, -2.4] : [0.1, 3.8, 7.8, 0.1, 1.5, -2.2]);
   // historia: dentro de la oficina, en su bastión (coordenadas del dibujo del estudio → mundo)
   const sp = (x, y, z) => studioPoint(x, y, z).toArray();
-  const SS = () => (portrait() ? [...sp(0.7, 1.75, -7.1), ...sp(-1.5, 2.3, -14.5)] : [...sp(0.8, 2.0, -6.6), ...sp(-1.2, 3.6, -14.5)]);
+  // la historia, como en el video de la visita al estudio: 1 delante del edificio de concreto (la escalera exterior
+  // a la izquierda), 2 dentro del taller (el tronco con la cabeza tallada, la escultura de hierro, los troncos),
+  // 3 arriba, en la oficina: la pared de los trabajos
+  const HS1 = () => (portrait() ? [...sp(-8.6, 3.0, 4.2), ...sp(-1.6, 3.7, -9.0)] : [...sp(-9.4, 3.2, 5.4), ...sp(-1.4, 3.6, -9.0)]);
+  const HS2 = () => (portrait() ? [...sp(1.7, 1.55, -6.4), ...sp(-0.1, 1.05, -10.6)] : [...sp(2.0, 1.65, -6.1), ...sp(-0.3, 1.0, -10.9)]);
+  const HS3 = () => (portrait() ? [...sp(-2.3, 5.45, -11.2), ...sp(3.7, 5.45, -11.2)] : [...sp(-2.8, 5.3, -11.2), ...sp(3.7, 5.7, -11.2)]);
+  // la escalera exterior de concreto, pegada al muro izquierdo: fracción u → [x, ojos, z]
+  const onExt = (u, eye = 1.65) => [-4.6, 3.6 * clamp01(u) + eye, -4.75 - 5.4 * clamp01(u)];
   // el dron recorre siempre las escaleras: punto en la escalera a la fracción u, a la altura de los ojos
   const along = (D) => { const c = flatCurve(D.S, D.C, D.E); return (u, eye = 1.7) => { const v = c.at(u); return [v.x, D.y0 + clamp01(u) * (D.y1 - D.y0) + eye, v.z]; }; };
   const onEntry = along(ENTRY_STAIR), onHist = along(HIST_STAIR), onCont = along(CONT_STAIR);
@@ -86,7 +95,8 @@ export function createDirector({ camera, water, courtyard, world, sun, bounce, s
 
   function keys() {
     const f = fovF();
-    const [a, c] = STOPS, h = HOLD;
+    const a = HOME_P, c = 0.98, h = HOLD;
+    const [, b1, b2] = BRANCH_STOPS.hist;
     const K = [
       // se empieza ya en la escalera, al pie, sobre las nubes
       [0.0, ...ent(12.8, -3.4, 30.0), ...ent(3.6, -1.2, 18.0), 52],
@@ -99,12 +109,20 @@ export function createDirector({ camera, water, courtyard, world, sun, bounce, s
       // se pasa al lado del logo (por la izquierda) y se sube la escalera de la historia
       [0.41, H.x - 3.5, H.y + 2.4, H.z + 0.5, ...onHist(0.15, 2.0), f],
       [0.46, ...onHist(0.02, 2.4), ...onHist(0.4, 1.4), f],
-      [0.56, ...onHist(0.35, 2.4), ...onHist(0.75, 1.6), f],
-      [0.66, ...onHist(0.68, 2.4), ...sp(0, 3.6, -9), f],        // arriba: la fachada de la oficina
-      [0.75, ...onHist(0.97, 2.2), ...sp(0.2, 2.6, -8), f],
-      [0.86, ...sp(1.3, 1.8, -1.4), ...sp(0.3, 2.4, -12), f],    // el umbral: el paso libre entre la barra y la hoja abierta
-      [c - h, ...SS(), f],
-      [1.0, ...SS(), f],
+      [0.52, ...onHist(0.35, 2.4), ...onHist(0.75, 1.6), f],
+      [0.58, ...onHist(0.7, 2.4), ...sp(-1, 3.6, -9), f],          // arriba: el edificio de concreto
+      [0.645, ...onHist(0.97, 2.4), ...sp(-1.4, 3.4, -9), f],
+      [b1 - h, ...HS1(), f], [b1 + h, ...HS1(), f],
+      [0.765, ...sp(0.8, 1.7, -2.4), ...sp(0.0, 1.2, -10.4), f],     // delante del portón del taller
+      [b2 - h, ...HS2(), f], [b2 + h, ...HS2(), f],
+      [0.845, ...sp(1.0, 1.7, -3.2), ...sp(-4.6, 2.6, -6.5), f],     // se sale y se gira a la izquierda
+      [0.87, ...sp(-3.0, 1.75, -2.2), ...sp(-4.6, 3.2, -9.0), f],
+      [0.89, ...sp(...onExt(0.05)), ...sp(...onExt(0.75, 1.9)), f],               // al pie de la escalera exterior
+      [0.91, ...sp(...onExt(0.5)), ...sp(...onExt(1.0, 1.8)), f],
+      [0.93, ...sp(-4.6, 5.25, -10.95), ...sp(0.0, 5.3, -10.95), f],              // el rellano: se gira hacia la puerta
+      [0.947, ...sp(-2.9, 5.25, -10.95), ...sp(3.7, 5.4, -11.2), f],              // se entra en la oficina
+      [c - h, ...HS3(), f],
+      [1.0, ...HS3(), f],
     );
     else if (state2.branch === 'cont') K.push(
       // se pasa al lado del logo (por la derecha) y se sube la escalera de los contactos
@@ -134,10 +152,13 @@ export function createDirector({ camera, water, courtyard, world, sun, bounce, s
   }
 
   let introRunning = false;
-  function common(reveal) {
+  // corte de papel (flecha atrás): el círculo se cierra alrededor de la cámara y se abre sobre el logo
+  const cut = { k: 1, cx: 0, cz: 0 };
+  function common(reveal, center) {
     renderer.setClearColor(PAPER, 1);
     G.uVoid.value.copy(PAPER_SRGB);
-    G.uRevealC.value.set(3.6 + H.x, 18.0 + ENTRY_STAIR.E.z - 9);   // el papel se abre sobre la escalera, donde mira la cámara
+    if (center) G.uRevealC.value.set(center[0], center[1]);
+    else G.uRevealC.value.set(3.6 + H.x, 18.0 + ENTRY_STAIR.E.z - 9);   // el papel se abre sobre la escalera, donde mira la cámara
     // el círculo se abre sobre los peldaños y enseguida sobre todo el cielo
     G.uRevealR.value = 1.6 * sine(seg(reveal, 0, 0.12)) + 1800 * Math.pow(seg(reveal, 0.05, 0.85), 3.0);
     G.uRevealF.value = mix(0.8, 30.0, seg(reveal, 0.05, 0.85));
@@ -162,7 +183,7 @@ export function createDirector({ camera, water, courtyard, world, sun, bounce, s
   function frameScroll(p, t) {
     if (CAM.length >= 6) place([...CAM.slice(0, 6), CAM[6] || fovF()], t, 0);
     else place(pathAt(keys(), p, tmp), t, 0);
-    common(1);
+    common(cut.k, cut.k < 1 ? [cut.cx, cut.cz] : null);
     light(state2.branch === 'cont' ? sine(seg(p, 0.45, 0.93)) : 0);
     state.hub = true;
     ui(p);
@@ -170,6 +191,8 @@ export function createDirector({ camera, water, courtyard, world, sun, bounce, s
 
   return {
     intro, state,
+    cut,
+    stops() { return state2.branch ? BRANCH_STOPS[state2.branch] : [HOME_P]; },
     get branch() { return state2.branch; },
     set branch(v) { state2.branch = v; },
     startIntro() { introRunning = true; },

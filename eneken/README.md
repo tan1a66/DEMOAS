@@ -11,28 +11,24 @@ npm run build:preview  # un solo file: dist-preview/index.html (si apre con dopp
 ```
 
 Parametri utili nell'URL:
-- `?p=0.36` salta a un punto dello scroll (0.36 la home, 0.98 la fine della strada) · `?b=hist|cont` sceglie la strada · `?k=0.3` congela l'entrata
+- `?p=0.36` salta a un punto dello scroll (0.36 la home; storia 0.72 / 0.8 / 0.98; contatti 0.98) · `?b=hist|cont` sceglie la strada · `?k=0.3` congela l'entrata
 - `?cam=px,py,pz,tx,ty,tz` camera fissa (revisione) · `?norender` prova dello scroll senza disegno
 - `?fast` intro accelerata · `?debug` fps e oggetti in console · `?capture` orologio manuale (registrazione video)
 
 ## Stato
 Ispirazione di esperienza: ORVAE (Undream Studio, Awwwards) — un mondo di architetture sopra le nuvole.
 **Tre bastioni** (pianta in `src/gl/layout.js`): si sale dalle nuvole alla **home** (il logo di Enekén fatto con
-7 lastre di legno); da lì si diramano due scale: a sinistra la **storia** (l'ufficio di Enekén — per ora lo studio,
-in attesa del materiale dell'ufficio), a destra i **contatti** (il salotto di Casa Skoura con la piscina).
-- [x] **Entrata** — la carta si apre direttamente sulla grande scala che sale dalle nuvole (nessuna panoramica);
-      scrollando la si risale fino alla home
-- [x] **Scroll** — guida tutto; senza scroll la camera è ferma; ogni tappa è obbligatoria (un gesto arriva al
-      massimo alla tappa successiva); alla home si va avanti solo scegliendo una strada
-- [x] **Scelta della strada** — un tocco su una scala (o sulla sua annotazione, o ←/→ da tastiera) la accende:
-      i gradini si illuminano e compare «Toca otra vez…»; un secondo tocco (o Invio) conferma e il drone la sale
-- [x] **Contatti al tramonto** — salendo verso i contatti il sole scende e si scalda: cielo, nuvole, nebbia,
-      riflesso della piscina e ombre lunghe
-- [x] Il drone ripercorre sempre le scale; tornando indietro con lo scroll si riscende alla home
-- [x] Titoli centrati nel carattere della intro (Cormorant, maiuscole spaziate); annotazioni sulle scale come in
-      una tavola di progetto (numero in corsivo, filo sottile)
-- [x] Cielo fotografico (Poly Haven, CC0), banco di nuvole volumetrico a strati, piante e alberi veri (Poly Haven, CC0)
-- [ ] L'ufficio di Enekén (storia) e i testi definitivi: li manda Alessia
+7 lastre di legno, e sotto solo il nome). Da lì due scale che pulsano di luce: un tocco e si sale.
+- [x] **Entrata** — la carta si apre direttamente sulla grande scala che sale dalle nuvole; scrollando si arriva alla home
+- [x] **Scroll** — guida tutto; senza scroll la camera è ferma; ogni tappa è obbligatoria
+- [x] **Historia** — l'edificio di Enekén ricostruito dal video della visita (`src/gl/office.js`): cemento a vista in
+      casseri di tavole, scala esterna con il parapetto a gradoni e la grata sotto, finestra d'angolo con le veneziane,
+      finestrella blu. Tre tappe: 1 davanti all'edificio (la storia), 2 nel taller al piano terra (Miguel Tapia, il
+      ceppo con la testa scolpita, la scultura a "I" arrugginita, scaffali di ceppi, parete degli attrezzi),
+      3 su per la scala esterna, nell'ufficio: la parete dei progetti — ogni quadro si tocca e apre la galleria
+- [x] **Contactos** — il salotto di Casa Skoura con la piscina, al tramonto
+- [x] **Freccia** — fuori dalla home riporta subito al logo di legno (la carta si chiude e si riapre), senza rifare le scale; anche Esc
+- [ ] Testi definitivi (per ora segnaposto: li manda Alessia)
 
 ## Struttura
 - `src/logo-data.js` — il logo ricalcato: 7 forme separate (punto, gambo, 4 foglie, linea di base).
@@ -41,6 +37,7 @@ in attesa del materiale dell'ufficio), a destra i **contatti** (il salotto di Ca
 - `src/gl/sky.js` — cielo con nuvole
 - `src/gl/courtyard.js` — Casa Skoura (misure dalla foto cenitale, poi ingrandita di `PIT_K`) e lo studio (`STUDIO`: posizione del bastione)
 - `src/gl/world.js` — il castello: basamenti, scale (curve a gradini uguali), bastione dello studio, piazze, torri, mare di nuvole
+- `src/gl/office.js` — l'edificio della storia (dal video): taller, ufficio, parete dei progetti · `src/gl/obras.js` — i progetti e le loro foto
 - `src/gl/sculpture.js` — la scultura: il logo di Enekén fatto con 7 lastre di legno (contorni levigati), il punto su un perno d'acciaio
 - `src/gl/plants3d.js` — piante e alberi veri (Poly Haven: anthurium, calathea, felce, pachira; CC0) · `tools/gltf2glb.py` li impacchetta in .glb
 - `src/gl/water.js` — onde (GPU), superficie con rifrazione del vaso, riflesso del cielo, gocce

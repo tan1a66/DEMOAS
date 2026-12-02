@@ -9,7 +9,9 @@ import { buildCourtyard, POOL_RW as POOL_R } from './gl/courtyard.js';
 import { buildPlants3D } from './gl/plants3d.js';
 import { buildWorld } from './gl/world.js';
 import { buildWater } from './gl/water.js';
-import { createDirector, STOPS, HOLD } from './gl/director.js';
+import { createDirector, HOME_P, BRANCH_STOPS, HOLD } from './gl/director.js';
+import { H } from './gl/layout.js';
+import { OBRAS, MIGUEL_PHOTO } from './gl/obras.js';
 import { LOGO_STROKES, LOGO_VIEWBOX } from './logo-data.js';
 import { applyI18n, setLang, t } from './i18n.js';
 
@@ -18,6 +20,7 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.scrollTo(0, 0);
 
 const $ = (s) => document.querySelector(s);
+$('#miguel').src = MIGUEL_PHOTO;
 const params = new URLSearchParams(location.search);
 const DEBUG = params.has('debug');
 // ?capture: reloj manual a fotogramas fijos (para grabar el vídeo de revisión sin tirones)
@@ -183,19 +186,25 @@ scene.fog = new THREE.Fog(0x9da1b0, 70, 320);
 let water = null, director = null;
 
 // ---------------------------------------------------------------- UI según el progreso
-const panels = [...document.querySelectorAll('[data-panel]')];
+const panels = [...document.querySelectorAll('.panel')];
 const navLinks = [...document.querySelectorAll('[data-stop]')];
 let introDone = false;
+// pannello di ogni tappa: la home (solo il nome sotto il logo); la storia (tre tappe); i contatti
+const PANEL_OF = { hist: ['nosotros', 'h1', 'h2', 'h3'], cont: ['nosotros', 'contacto'] };
+let atWorks = false, cutting = false, lbOpen = false;
 function ui(p) {
-  // 0 la home; 1 / 2 la fine della strada scelta. Il pannello si vede solo a camera ferma sulla tappa.
-  const br = director ? director.branch : null;
-  const cur = p < (STOPS[0] + STOPS[1]) / 2 || !br ? 0 : BRANCH.indexOf(br);
-  const near = Math.abs(p - STOPS[cur ? 1 : 0]) < HOLD + 0.012;
-  panels.forEach((el, i) => el.classList.toggle('on', introDone && near && i === cur));
-  navLinks.forEach((a, i) => a.setAttribute('aria-current', String(i === cur)));
-  curStop = cur;
-  atHome = introDone && cur === 0 && near && !br;
+  const st = director ? director.stops() : [HOME_P], br = director ? director.branch : null;
+  let i = 0;
+  st.forEach((s, j) => { if (Math.abs(p - s) < Math.abs(p - st[i])) i = j; });
+  const near = Math.abs(p - st[i]) < HOLD + 0.012 && !cutting;
+  const id = i === 0 ? 'nosotros' : PANEL_OF[br][i];
+  panels.forEach((el) => el.classList.toggle('on', introDone && near && el.id === id));
+  const nav = p < HOME_P + 0.03 || !br ? 0 : br === 'hist' ? 1 : 2;
+  navLinks.forEach((a, k) => a.setAttribute('aria-current', String(k === nav)));
+  atHome = introDone && i === 0 && near && !br;
+  atWorks = introDone && near && br === 'hist' && i === 3;
   document.body.classList.toggle('at-home', atHome);
+  document.body.classList.toggle('away', introDone && !cutting && (p > HOME_P + 0.01 || !!br));
 }
 
 // ---------------------------------------------------------------- carga completa
@@ -234,7 +243,7 @@ function onLoaded() { loadedResolved(); }
 const target = { p: 0 };
 let navigating = false;
 const gesture = { t: 0, abs: 0, lo: 0, hi: 0, live: false, holdUntil: 0, atStop: false };
-const stopPx = () => STOPS.map((s) => s * lenis.limit);
+const stopPx = () => director.stops().map((s) => s * lenis.limit);
 function newGesture(now) {
   // limiti del gesto: la tappa prima e quella dopo la posizione attuale (se si è su una tappa, le vicine)
   // dopo una tappa si riparte solo a camera ferma
@@ -263,7 +272,7 @@ function gate(d) {
   const ev = d.event, now = performance.now();
   const block = () => { if (ev.cancelable) ev.preventDefault(); return false; };
   if (ev.ctrlKey) return true;                       // zoom del trackpad: al browser
-  if (!introDone || navigating) return block();
+  if (!introDone || navigating || cutting || lbOpen) return block();
   if (ev.type === 'touchstart') { gesture.moved = false; newGesture(now); return true; }
   if (ev.type === 'touchmove') gesture.moved = true;
   // un tocco senza movimento è un clic (menu, scale, segnaposto): niente preventDefault, o il clic non arriva
@@ -285,7 +294,6 @@ function gate(d) {
   }
   const ts = lenis.targetScroll, to = clampTo(ts + d.deltaY, now);
   if (Math.abs(to - ts) < 0.5) {
-    if (d.deltaY > 0 && atHome) nudgeChoice();   // si vuole andare avanti: si ricorda di scegliere la strada
     return block();
   }
   d.deltaY = to - ts;
@@ -308,61 +316,100 @@ function travel(to, done) {
     onComplete: () => { navigating = false; gesture.live = false; gesture.atStop = true; gesture.holdUntil = performance.now() + 300; if (done) done(); },
   });
 }
+let glowHold = null, atHome = false;
 const goTo = (i) => {
-  if (navigating) return;
-  const want = BRANCH[i], home = STOPS[0];
-  selected = null; updateChoice();
-  if (!want) { travel(home, () => { director.branch = null; }); return; }
-  const go = () => { director.branch = want; glowHold = want; travel(STOPS[1], () => { glowHold = null; }); };
-  if (director.branch && director.branch !== want && target.p > home + 0.005) travel(home, () => { director.branch = null; go(); });
+  if (!introDone || navigating || cutting) return;
+  const want = BRANCH[i];
+  if (!want) { if (target.p > HOME_P + 0.005 || director.branch) backHome(); else travel(HOME_P); return; }
+  const go = () => { director.branch = want; glowHold = want; travel(BRANCH_STOPS[want][1], () => { glowHold = null; }); };
+  if (director.branch && director.branch !== want && target.p > HOME_P + 0.005) backHome(go);   // si cambia strada passando dal logo
   else go();
 };
-// scelta della strada alla home: un tocco accende la scala, un secondo tocco conferma e si sale
-let selected = null, glowHold = null, atHome = false;
-const chooseEl = $('#choose');
-function updateChoice() {
-  const key = selected ? 'home.again.' + selected : 'home.choose';
-  chooseEl.dataset.i18n = key;
-  chooseEl.textContent = t(key);
-  pins.forEach((b) => b.classList.toggle('sel', !!selected && BRANCH[+b.dataset.pin] === selected));
+// alla home le due scale pulsano di luce: un tocco su una scala (o sulla sua scritta) e si sale
+function choose(i) { if (introDone && !navigating && !cutting) goTo(i); }
+
+// ---------------------------------------------------------------- freccia: si torna al logo di legno senza rifare le scale
+// la carta si chiude intorno alla camera, si taglia sulla home, la carta si riapre sul logo
+function backHome(then) {
+  if (!introDone || cutting) return;
+  cutting = true; navigating = true;
+  closeLightbox();
+  const c = director.cut;
+  c.cx = camera.position.x; c.cz = camera.position.z;
+  gsap.to(c, {
+    k: 0, duration: 1.0, ease: 'sine.in',
+    onComplete: () => {
+      director.branch = null; glowHold = null;
+      lenis.scrollTo(HOME_P * lenis.limit, { immediate: true, force: true });
+      target.p = smooth.p = HOME_P;
+      c.cx = H.x; c.cz = H.z;
+      gsap.to(c, {
+        k: 1, duration: 1.8, ease: 'sine.out',
+        onComplete: () => {
+          cutting = false; navigating = false;
+          gesture.live = false; gesture.atStop = true; gesture.holdUntil = performance.now() + 300;
+          if (then) then();
+        },
+      });
+    },
+  });
 }
-function choose(i) {
-  if (!introDone || navigating) return;
-  if (i === 0 || !atHome) { goTo(i); return; }
-  if (selected === BRANCH[i]) goTo(i);
-  else { selected = BRANCH[i]; updateChoice(); }
+$('#back').addEventListener('click', () => backHome());
+
+// ---------------------------------------------------------------- la galleria di un progetto (parete delle opere)
+const lb = $('#lightbox'), lbImg = $('#lb-img'), lbName = $('#lb-name'), lbCount = $('#lb-count');
+let lbProj = 0, lbIdx = 0;
+function lbShow() {
+  const o = OBRAS[lbProj];
+  lbImg.src = o.photos[lbIdx]; lbImg.alt = o.name;
+  lbName.textContent = o.name;
+  lbCount.textContent = o.photos.length > 1 ? `${lbIdx + 1} / ${o.photos.length}` : '';
+  lb.classList.toggle('single', o.photos.length < 2);
 }
-function nudgeChoice() {
-  chooseEl.classList.remove('nudge'); void chooseEl.offsetWidth; chooseEl.classList.add('nudge');
-}
-// tastiera: avanti / indietro tra le tappe (dalla home serve scegliere la strada)
+function openWork(i) { lbProj = i; lbIdx = 0; lbShow(); lbOpen = true; lb.classList.add('on'); lb.setAttribute('aria-hidden', 'false'); }
+function closeLightbox() { if (!lbOpen) return; lbOpen = false; lb.classList.remove('on'); lb.setAttribute('aria-hidden', 'true'); }
+function lbStep(d) { const n = OBRAS[lbProj].photos.length; lbIdx = (lbIdx + d + n) % n; lbShow(); }
+$('#lb-close').addEventListener('click', closeLightbox);
+$('#lb-prev').addEventListener('click', () => lbStep(-1));
+$('#lb-next').addEventListener('click', () => lbStep(1));
+lbImg.addEventListener('click', () => lbStep(1));
+lb.addEventListener('click', (e) => { if (e.target === lb) closeLightbox(); });
+
+// tastiera: avanti / indietro tra le tappe; alla home ← storia, → contatti; Esc torna al logo
 addEventListener('keydown', (e) => {
   const k = e.key;
-  const fwd = k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey);
-  const back = k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey) || k === 'Home';
-  const side = k === 'ArrowLeft' ? 1 : k === 'ArrowRight' ? 2 : 0;
-  if (!fwd && !back && !side && k !== 'Enter') return;
-  if (e.target.closest && e.target.closest('input, textarea, [contenteditable], button, a')) return;
-  e.preventDefault();
-  if (!introDone || navigating) return;
-  const p = target.p;
-  if (side && atHome) { choose(side); return; }                         // ← storia, → contatti
-  if (k === 'Enter' && atHome && selected) { goTo(BRANCH.indexOf(selected)); return; }
-  if (back) { if (p > STOPS[0] + 0.005) goTo(0); return; }
-  if (fwd) {
-    if (p < STOPS[0] - 0.005) goTo(0);
-    else if (atHome) { if (selected) goTo(BRANCH.indexOf(selected)); else nudgeChoice(); }
+  if (lbOpen) {
+    if (k === 'Escape') closeLightbox(); else if (k === 'ArrowRight') lbStep(1); else if (k === 'ArrowLeft') lbStep(-1); else return;
+    e.preventDefault(); return;
   }
+  const fwd = k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey);
+  const back = k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey);
+  const side = k === 'ArrowLeft' ? 1 : k === 'ArrowRight' ? 2 : 0;
+  if (!fwd && !back && !side && k !== 'Escape' && k !== 'Home') return;
+  if (e.target.closest && e.target.closest('input, textarea, [contenteditable]')) return;
+  e.preventDefault();
+  if (!introDone || navigating || cutting) return;
+  const p = target.p, st = director.stops();
+  if (k === 'Escape' || k === 'Home') { if (p > HOME_P + 0.005 || director.branch) backHome(); return; }
+  if (side && atHome) { choose(side); return; }
+  if (fwd) { const nx = st.find((s) => s > p + 0.005); if (nx !== undefined) travel(nx); }
+  if (back) { const pv = [...st].reverse().find((s) => s < p - 0.005); if (pv !== undefined) travel(pv, pv === HOME_P ? () => { director.branch = null; } : null); }
 });
 navLinks.forEach((a, i) => a.addEventListener('click', (e) => { e.preventDefault(); if (introDone) goTo(i); }));
 // segnaposto: alla home stanno sulle due scale (scegliere / confermare); altrove riportano alle altre tappe
 const pins = [...document.querySelectorAll('[data-pin]')];
 pins.forEach((b) => b.addEventListener('click', () => choose(+b.dataset.pin)));
 const pinV = new THREE.Vector3();
-let curStop = 0;
+const homeTitle = $('#nosotros'), titleAnchor = new THREE.Vector3(H.x, H.y + 0.02, H.z + 1.3);
 function updatePins() {
   // le annotazioni stanno solo alla home, appese al punto della scala (il cerchietto è sulla scala)
   const w = canvas.clientWidth, h = canvas.clientHeight;
+  // il nome dello studio sta sotto il logo di legno (sotto il basamento)
+  if (atHome || homeTitle.classList.contains('on')) {
+    pinV.copy(titleAnchor).project(camera);
+    const x = (pinV.x + 1) / 2 * w - homeTitle.offsetWidth / 2, y = (1 - pinV.y) / 2 * h + 14;
+    homeTitle.style.transform = `translate3d(${x.toFixed(1)}px, ${Math.min(h - homeTitle.offsetHeight - 40, y).toFixed(1)}px, 0)`;
+  }
   const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   pins.forEach((el) => {
     let vis = introDone && !navigating && atHome;
@@ -450,7 +497,7 @@ function touchWater(e, strength) {
   return true;
 }
 // la pagina che scorre sta sopra al canvas: i tocchi si leggono sulla finestra (non sui controlli dell'interfaccia)
-const onUI = (e) => e.target.closest && e.target.closest('a, button, header, nav, .stops, .lang, .pin');
+const onUI = (e) => e.target.closest && e.target.closest('a, button, header, nav, .stops, .lang, .pin, .lightbox');
 window.addEventListener('pointerdown', (e) => { if (!onUI(e)) touchWater(e, -0.55); });
 // le scale si scelgono anche toccandole
 const branchMeshes = { hist: world.branches.hist.meshes, cont: world.branches.cont.meshes };
@@ -465,12 +512,25 @@ function stairAt(e) {
   }
   return best;
 }
+// i quadri della parete delle opere si toccano
+function workAt(e) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const h = ray.intersectObjects(courtyard.works, false)[0];
+  return h ? h.object.userData.obra : -1;
+}
 let hover = null;
-window.addEventListener('click', (e) => { if (!atHome || onUI(e)) return; const b = stairAt(e); if (b) choose(BRANCH.indexOf(b)); });
+window.addEventListener('click', (e) => {
+  if (onUI(e) || lbOpen || cutting) return;
+  if (atHome) { const b = stairAt(e); if (b) choose(BRANCH.indexOf(b)); return; }
+  if (atWorks) { const w = workAt(e); if (w >= 0) openWork(w); }
+});
 window.addEventListener('pointermove', (e) => {
-  if (e.pointerType !== 'mouse') return;
+  if (e.pointerType !== 'mouse' || lbOpen) return;
   hover = atHome && !onUI(e) ? stairAt(e) : null;
-  document.documentElement.style.cursor = hover ? 'pointer' : '';
+  const overWork = atWorks && !onUI(e) && workAt(e) >= 0;
+  document.documentElement.style.cursor = hover || overWork ? 'pointer' : '';
 });
 window.addEventListener('pointermove', (e) => {
   const now = performance.now();
@@ -498,16 +558,18 @@ function tick() {
     if (Math.abs(target.p - smooth.p) < 1e-5) smooth.p = target.p;
     director.frameScroll(smooth.p, time, dt);
     // tornati alla home con lo scroll: la strada va scelta di nuovo
-    if (director.branch && !navigating && target.p <= STOPS[0] + 0.001 && Math.abs(smooth.p - target.p) < 0.0005) director.branch = null;
-    // lasciata la home senza confermare: la scelta si spegne
-    if (selected && !atHome && !navigating) { selected = null; updateChoice(); }
+    if (director.branch && !navigating && !cutting && target.p <= HOME_P + 0.001 && Math.abs(smooth.p - target.p) < 0.0005) director.branch = null;
   }
-  // luce delle strade: accesa sulla scala scelta (e durante la salita), appena accennata al passaggio del mouse
+  // luce delle strade: alla home le due scale pulsano (a turno, lente) per invitare a toccarle; la scala scelta
+  // resta accesa durante la salita; al passaggio del mouse si accende
   const want = { hist: 0, cont: 0 };
-  if (selected) want[selected] = 1;
+  if (atHome && !cutting) {
+    want.hist = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 2.1));
+    want.cont = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 2.1 + Math.PI));
+    if (hover) want[hover] = 1;
+  }
   if (glowHold) want[glowHold] = 1;
-  if (hover && atHome) want[hover] = Math.max(want[hover], 0.45);
-  for (const k of ['hist', 'cont']) glow[k] += (want[k] - glow[k]) * (1 - Math.exp(-dt * 4));
+  for (const k of ['hist', 'cont']) glow[k] += (want[k] - glow[k]) * (1 - Math.exp(-dt * 6));
   world.setGlow(glow, time);
   const p = introDone ? smooth.p : 0;
   const poolVisible = introDone || director.intro.k > 0.02;

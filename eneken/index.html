@@ -35,34 +35,62 @@
       <a href="#contacto" data-stop="2"><span data-i18n="nav.contacto"></span></a>
     </nav>
 
+    <!-- torna al logo di legno da qualunque punto (senza rifare le scale) -->
+    <button type="button" class="back" id="back" data-i18n-aria="back.aria">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" /></svg>
+      <span data-i18n="back"></span>
+    </button>
+
     <div class="pins" id="pins">
-      <!-- alla home: annotazioni come in una tavola di progetto, appese alle due scale -->
-      <button type="button" class="pin note" data-pin="1"><i aria-hidden="true"></i><b class="lead" aria-hidden="true"></b><span data-i18n="nav.vision"></span><em class="num" aria-hidden="true">i.</em></button>
-      <button type="button" class="pin note" data-pin="2"><i aria-hidden="true"></i><b class="lead" aria-hidden="true"></b><span data-i18n="nav.contacto"></span><em class="num" aria-hidden="true">ii.</em></button>
+      <!-- alla home: due annotazioni appese alle scale (le scale pulsano di luce: si toccano) -->
+      <button type="button" class="pin note" data-pin="1"><i aria-hidden="true"></i><b class="lead" aria-hidden="true"></b><span data-i18n="pin.hist"></span></button>
+      <button type="button" class="pin note" data-pin="2"><i aria-hidden="true"></i><b class="lead" aria-hidden="true"></b><span data-i18n="pin.cont"></span></button>
     </div>
 
-    <p class="choose" id="choose" data-i18n="home.choose" aria-live="polite"></p>
     <div class="panels">
-      <section class="panel" id="nosotros" data-panel="0" aria-labelledby="nos-k">
-        <p class="kicker" id="nos-k" data-i18n="nos.k"></p>
+      <!-- home: solo il nome, sotto il logo di legno -->
+      <section class="panel under" id="nosotros">
         <h1 class="ptitle" data-i18n="nos.t"></h1>
-        <p class="ptext" data-i18n="nos.p"></p>
       </section>
-      <section class="panel" id="vision" data-panel="1" aria-labelledby="vis-k">
-        <p class="kicker" id="vis-k" data-i18n="vis.k"></p>
+      <!-- historia: tre tappe dentro l'ufficio -->
+      <section class="panel" id="h1" aria-labelledby="h1-t">
+        <p class="kicker" data-i18n="h1.k"></p>
         <p class="manifesto">
-          <span class="hand" data-i18n="vis.1"></span>
+          <span class="hand" id="h1-t" data-i18n="vis.1"></span>
           <span class="line" data-i18n="vis.2"></span>
           <span class="line" data-i18n="vis.3"></span>
           <span class="line" data-i18n="vis.4"></span>
         </p>
       </section>
-      <section class="panel" id="contacto" data-panel="2" aria-labelledby="con-k">
+      <section class="panel" id="h2" aria-labelledby="h2-t">
+        <p class="kicker" data-i18n="h2.k"></p>
+        <figure class="person">
+          <img id="miguel" alt="Miguel Tapia" width="474" height="582" decoding="async" />
+          <figcaption><span class="pname" id="h2-t" data-i18n="nos.name"></span><span class="prole" data-i18n="nos.role"></span></figcaption>
+        </figure>
+        <p class="ptext" data-i18n="h2.p"></p>
+      </section>
+      <section class="panel" id="h3" aria-labelledby="h3-t">
+        <p class="kicker" data-i18n="h3.k"></p>
+        <h2 class="ptitle small" id="h3-t" data-i18n="h3.t"></h2>
+      </section>
+      <section class="panel" id="contacto" aria-labelledby="con-k">
         <p class="kicker" id="con-k" data-i18n="con.k"></p>
         <a class="mail" href="mailto:info@nkn.mx">info@nkn.mx</a>
         <a class="ig" href="https://www.instagram.com/nkn.studio/" target="_blank" rel="noopener">@nkn.studio</a>
         <p class="cities" data-i18n="con.cities"></p>
       </section>
+    </div>
+
+    <!-- galleria di un progetto (si apre toccando un quadro della parete delle opere) -->
+    <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="lb-name">
+      <button type="button" class="lb-close" id="lb-close" data-i18n-aria="lb.close"><span aria-hidden="true">×</span></button>
+      <button type="button" class="lb-nav lb-prev" id="lb-prev" data-i18n-aria="lb.prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" /></svg></button>
+      <figure class="lb-fig">
+        <img id="lb-img" alt="" />
+        <figcaption><span class="lb-name" id="lb-name"></span><span class="lb-count" id="lb-count"></span></figcaption>
+      </figure>
+      <button type="button" class="lb-nav lb-next" id="lb-next" data-i18n-aria="lb.next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4.5 16 12l-7.5 7.5" /></svg></button>
     </div>
 
     <main id="track" class="track">
