@@ -403,17 +403,29 @@ export function buildOffice({ add, group, chukum }) {
   {
     const st = add(new THREE.CylinderGeometry(0.46, 0.52, 0.66, 28), mBark); st.position.set(STUMP.x, 0.33, STUMP.z);
     const top = add(new THREE.CircleGeometry(0.455, 28), mEnd, { cast: false }); top.rotation.x = -Math.PI / 2; top.position.set(STUMP.x, 0.661, STUMP.z);
-    const hg = new THREE.IcosahedronGeometry(1, 2);
+    // la testa scolpita: un uovo di legno con il naso, le arcate, le orbite, la bocca e il mento; le faccette
+    // fini dello scalpello (flat shading). Guarda verso chi entra dal lato aperto.
+    const hg = new THREE.IcosahedronGeometry(1, 5);
     const p = hg.attributes.position, v = new THREE.Vector3();
+    const gs = (a, s) => Math.exp(-(a / s) * (a / s));
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i);
-      const fct = 1 + 0.06 * Math.sin(v.x * 7.0 + v.y * 3.0) + 0.05 * Math.sin(v.z * 9.0 - v.y * 5.0);
-      v.multiplyScalar(fct); if (v.y < -0.55) v.y = -0.55;
-      p.setXYZ(i, v.x * 0.3, v.y * 0.42, v.z * 0.33);
+      const x = v.x, y = v.y, z = v.z, front = Math.max(0, z);
+      let d = 0.035 * Math.sin(x * 9.0 + y * 4.0) * Math.sin(z * 7.0 - y * 6.0);              // colpi di sgorbia
+      d += 0.2 * gs(x, 0.12) * gs(y + 0.02, 0.26) * front * front;                              // naso
+      d += 0.07 * gs(y - 0.24, 0.07) * gs(Math.abs(x) - 0.28, 0.3) * front;                    // arcate
+      d -= 0.1 * gs(Math.abs(x) - 0.31, 0.13) * gs(y - 0.1, 0.09) * front;                     // orbite
+      d -= 0.05 * gs(y + 0.36, 0.035) * gs(x, 0.22) * front;                                   // bocca
+      d += 0.06 * gs(y + 0.56, 0.12) * gs(x, 0.25) * front;                                    // mento
+      d += 0.05 * gs(Math.abs(x) - 0.95, 0.12) * gs(y - 0.05, 0.2);                            // orecchie
+      v.multiplyScalar(1 + d);
+      if (v.z < -0.62) v.z = -0.62 + (v.z + 0.62) * 0.35;                                       // nuca piatta
+      if (v.y < -0.78) v.y = -0.78;                                                            // taglio del collo
+      p.setXYZ(i, v.x * 0.29, v.y * 0.43, v.z * 0.32);
     }
     hg.computeVertexNormals();
-    const mHead = chukum('#dcb48a', 'carvedHead', { tri: 2.4, normal: 0.8, mottle: 0.3, rough: 0.75, gobo: false }); mHead.flatShading = true;
-    const head = add(hg, mHead); head.position.set(STUMP.x, 0.89, STUMP.z); head.rotation.y = 1.4;
+    const mHead = chukum('#c69567', 'carvedHead', { tri: 2.4, normal: 0.6, mottle: 0.35, rough: 0.7, gobo: false }); mHead.flatShading = true;
+    const head = add(hg, mHead); head.position.set(STUMP.x, 1.0, STUMP.z); head.rotation.y = -1.13;
     const chips = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.006, 0.025), mLight, 180);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     let sd = 11; const R = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);

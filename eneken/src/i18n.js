@@ -3,6 +3,13 @@ const DICT = {
   es: {
     'loader': 'Cargando',
     'nav': 'Secciones',
+    'hero.k': 'Mérida · CDMX',
+    'hero.t': 'Arquitectura escultórica',
+    'cue': 'Desliza para subir',
+    'ch.aria': 'Capítulos de la historia',
+    'cur.climb': 'Subir',
+    'cur.view': 'Ver',
+    'nogl.t': 'Este navegador no puede mostrar la experiencia 3D. Escríbenos:',
     'nav.nosotros': 'Enekén',
     'nav.vision': 'Historia',
     'nav.contacto': 'Contactos',
@@ -34,6 +41,13 @@ const DICT = {
   en: {
     'loader': 'Loading',
     'nav': 'Sections',
+    'hero.k': 'Mérida · CDMX',
+    'hero.t': 'Sculptural architecture',
+    'cue': 'Scroll to climb',
+    'ch.aria': 'Story chapters',
+    'cur.climb': 'Climb',
+    'cur.view': 'View',
+    'nogl.t': 'This browser cannot show the 3D experience. Write to us:',
     'nav.nosotros': 'Enekén',
     'nav.vision': 'Story',
     'nav.contacto': 'Contact',
@@ -72,7 +86,20 @@ export const getLang = () => lang;
 
 export function applyI18n(root = document) {
   document.documentElement.lang = lang;
-  root.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  root.querySelectorAll('[data-i18n]').forEach((el) => {
+    const txt = t(el.dataset.i18n);
+    if (!el.hasAttribute('data-split')) { el.textContent = txt; return; }
+    // parole separate, per farle entrare una dopo l'altra (l'indice parte da data-split)
+    const off = +el.dataset.split || 0, words = txt.split(/\s+/).filter(Boolean);
+    el.textContent = '';
+    const sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = txt; el.appendChild(sr);
+    words.forEach((w, i) => {
+      const s = document.createElement('span');
+      s.className = 'w'; s.textContent = w; s.style.setProperty('--i', String(off + i)); s.setAttribute('aria-hidden', 'true');
+      el.appendChild(s);
+      if (i < words.length - 1) el.appendChild(document.createTextNode(' '));
+    });
+  });
   root.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
   root.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
 }

@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { G, patch, LAYER_UNDERWATER } from './core.js';
 import { makeStool } from './stool.js';
 import { buildOffice } from './office.js';
+import { mergeStatic } from './merge.js';
 
 export const POOL_R = 1.2;
 // il salotto (divano, piscina, sgabello, ghiaia) è disegnato in scala 1:1 dalle foto e poi ingrandito
@@ -314,6 +315,9 @@ export function buildCourtyard(scene) {
   G.uWaterY.value = (PLATFORM_Y - 0.07) * PIT_K;
   group.add(studio);
   studioPoint(0, 1.6, -4.55, hotspots.nosotros);
+  // centinaia di pezzi statici → poche mesh (i quadri delle opere restano a sé: si toccano)
+  const m1 = mergeStatic(inner, new Set(office.works)), m2 = mergeStatic(pit, new Set([doorPivot]));
+  if (typeof location !== 'undefined' && location.search.includes('debug')) console.log('merge', m1, m2);
 
   return { group, hotspots, doorPivot, studio, works: office.works };
 }

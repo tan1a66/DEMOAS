@@ -38,6 +38,15 @@ Ispirazione di esperienza: ORVAE (Undream Studio, Awwwards) — un mondo di arch
       apre la sua galleria). Dentro anche il lungo tavolo chiaro, le sedie bianche, le piante, la vetrata a capanna e la
       sala davanti con il tavolo tondo e la lampada di carta
 - [x] **Contactos** — il salotto di Casa Skoura con la piscina, al tramonto
+- [x] **Apertura** — sulla scala, prima di salire: «Mérida · CDMX / Arquitectura escultórica» e «Desliza para subir»
+- [x] **Caricamento** — il logo si disegna con la carica reale, sotto il contatore 000 → 100
+- [x] **Capitoli** — nella storia, sul bordo destro: 01 Historia · 02 El taller · 03 Obras (si toccano per saltare)
+- [x] **Testi** — le parole entrano una dopo l'altra; l'etichetta del capitolo si apre da sinistra
+- [x] **Cursore** (solo mouse) — punto e anello; sulle scale dice «Subir», sui quadri «Ver» (e il quadro si stacca)
+- [x] **Accessibilità e robustezza** — meno movimento per chi lo chiede (`prefers-reduced-motion`), focus visibile,
+      testi letti dai lettori di schermo, favicon e anteprima per i social, messaggio con i contatti senza WebGL
+- [x] **Prestazioni** — i pezzi statici con lo stesso materiale si uniscono (`src/gl/merge.js`): da ~900 a 35–120
+      chiamate di disegno per fotogramma, a parità di immagine
 - [x] **Freccia** — fuori dalla home riporta subito al logo di legno (la carta si chiude e si riapre), senza rifare le scale; anche Esc
 - [ ] Testi definitivi (per ora segnaposto: li manda Alessia)
 

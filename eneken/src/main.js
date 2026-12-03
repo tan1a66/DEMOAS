@@ -22,6 +22,7 @@ window.scrollTo(0, 0);
 const $ = (s) => document.querySelector(s);
 $('#miguel').src = MIGUEL_PHOTO;
 const params = new URLSearchParams(location.search);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const DEBUG = params.has('debug');
 // ?capture: reloj manual a fotogramas fijos (para grabar el vídeo de revisión sin tirones)
 const CAPTURE = params.has('capture');
@@ -69,9 +70,12 @@ const baseStroke = LOGO_STROKES.find((s) => s.id === 'base');
 const baseXs = baseStroke.d.match(/-?\d+(\.\d+)?/g).map(Number).filter((_, i) => i % 2 === 0);
 const baseX0 = Math.min(...baseXs) - 4, baseX1 = Math.max(...baseXs) + 4;
 const shown = { v: 0 };
+const countEl = $('#count');
 const setBase = (v) => {
   baseRect.setAttribute('width', String(baseX0 + (baseX1 - baseX0) * v));
-  loaderEl.setAttribute('aria-valuenow', String(Math.round(v * 100)));
+  const pc = Math.round(v * 100);
+  loaderEl.setAttribute('aria-valuenow', String(pc));
+  countEl.textContent = String(pc).padStart(3, '0');
 };
 setBase(0);
 let realProgress = 0;
@@ -91,7 +95,12 @@ function pumpLoader() { stepLoader(); if (!loaderDone) requestAnimationFrame(pum
 if (!CAPTURE) requestAnimationFrame(pumpLoader);
 
 // ---------------------------------------------------------------- three
-const renderer = createRenderer(canvas);
+// senza WebGL niente castello: resta la carta con il logo e i contatti
+let renderer;
+try { renderer = createRenderer(canvas); } catch (err) {
+  $('.loader-mark').style.display = 'none'; $('#nogl').hidden = false; loaderDone = true;
+  throw err;
+}
 renderer.shadowMap.autoUpdate = false; // las sombras se recalculan sólo cuando algo se mueve
 const scene = new THREE.Scene();
 scene.background = null;
@@ -188,6 +197,7 @@ let water = null, director = null;
 // ---------------------------------------------------------------- UI según el progreso
 const panels = [...document.querySelectorAll('.panel')];
 const navLinks = [...document.querySelectorAll('[data-stop]')];
+const chaptersEl = $('#chapters'), chBtns = [...chaptersEl.querySelectorAll('[data-ch]')];
 let introDone = false;
 // pannello di ogni tappa: la home (solo il nome sotto il logo); la storia (tre tappe); i contatti
 const PANEL_OF = { hist: ['nosotros', 'h1', 'h2', 'h3'], cont: ['nosotros', 'contacto'] };
@@ -198,7 +208,15 @@ function ui(p) {
   st.forEach((s, j) => { if (Math.abs(p - s) < Math.abs(p - st[i])) i = j; });
   const near = Math.abs(p - st[i]) < HOLD + 0.012 && !cutting;
   const id = i === 0 ? 'nosotros' : PANEL_OF[br][i];
-  panels.forEach((el) => el.classList.toggle('on', introDone && near && el.id === id));
+  // l'apertura: il titolo sulla scala finché non si comincia a salire
+  const heroOn = introDone && !cutting && !br && p < 0.022;
+  panels.forEach((el) => el.classList.toggle('on', el.id === 'hero' ? heroOn : introDone && near && el.id === id));
+  // i capitoli della storia: dove si è (la tappa raggiunta per ultima)
+  const inHist = introDone && !cutting && br === 'hist' && p > HOME_P + 0.02;
+  chaptersEl.classList.toggle('on', inHist);
+  let ch = 0;
+  if (inHist) BRANCH_STOPS.hist.forEach((s, k) => { if (k > 0 && p >= s - HOLD - 0.012) ch = k; });
+  chBtns.forEach((b) => b.setAttribute('aria-current', String(+b.dataset.ch === ch)));
   const nav = p < HOME_P + 0.03 || !br ? 0 : br === 'hist' ? 1 : 2;
   navLinks.forEach((a, k) => a.setAttribute('aria-current', String(k === nav)));
   atHome = introDone && i === 0 && near && !br;
@@ -357,7 +375,7 @@ ScrollTrigger.create({
 const ease = (x) => 0.5 - 0.5 * Math.cos(Math.PI * x);
 function travel(to, done) {
   navigating = true;
-  const dur = 2.4 + Math.abs(to - target.p) * 7;
+  const dur = (2.4 + Math.abs(to - target.p) * 7) * (REDUCED ? 0.5 : 1);
   const me = travelAnim = { start: performance.now(), done };
   lenis.scrollTo(to * lenis.limit, {
     duration: dur, force: true, easing: ease,
@@ -378,6 +396,10 @@ const goTo = (i) => {
   if (director.branch && director.branch !== want && target.p > HOME_P + 0.005) backHome(go);   // si cambia strada passando dal logo
   else go();
 };
+chBtns.forEach((b) => b.addEventListener('click', () => {
+  if (!introDone || navigating || cutting || director.branch !== 'hist') return;
+  travel(BRANCH_STOPS.hist[+b.dataset.ch]);
+}));
 // alla home le due scale pulsano di luce: un tocco su una scala (o sulla sua scritta) e si sale
 function choose(i) { if (introDone && !navigating && !cutting) goTo(i); }
 
@@ -574,17 +596,43 @@ function workAt(e) {
   const h = ray.intersectObjects(courtyard.works, false)[0];
   return h ? h.object.userData.obra : -1;
 }
-let hover = null;
+let hover = null, workHover = -1;
 window.addEventListener('click', (e) => {
   if (onUI(e) || lbOpen || cutting) return;
   if (atHome) { const b = stairAt(e); if (b) choose(BRANCH.indexOf(b)); return; }
   if (atWorks) { const w = workAt(e); if (w >= 0) openWork(w); }
 });
+// cursore: un punto e un anello che lo segue; sulle scale e sui quadri si apre e dice cosa succede al clic
+const FINE = matchMedia('(pointer: fine)').matches && !REDUCED && !CAPTURE;
+const cur = { el: $('#cursor'), label: $('#cursor span'), x: -100, y: -100, rx: -100, ry: -100, seen: false, state: '' };
+function cursorState(state, text = '') {
+  if (!FINE) { document.documentElement.style.cursor = state ? 'pointer' : ''; return; }
+  if (state === cur.state && cur.label.textContent === text) return;
+  cur.state = state; cur.label.textContent = text;
+  cur.el.classList.toggle('link', state === 'link');
+  cur.el.classList.toggle('label', state === 'label');
+}
+if (FINE) {
+  document.documentElement.classList.add('has-cursor');
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || (!cur.seen && e.clientX === 0 && e.clientY === 0)) return;   // il finto movimento iniziale del browser
+    cur.x = e.clientX; cur.y = e.clientY;
+    if (!cur.seen) { cur.rx = cur.x; cur.ry = cur.y; cur.seen = true; }
+    cur.el.classList.remove('out');
+  }, { passive: true });
+  document.addEventListener('mouseleave', () => cur.el.classList.add('out'));
+  document.addEventListener('mouseenter', () => cur.el.classList.remove('out'));
+}
 window.addEventListener('pointermove', (e) => {
-  if (e.pointerType !== 'mouse' || lbOpen) return;
-  hover = atHome && !onUI(e) ? stairAt(e) : null;
-  const overWork = atWorks && !onUI(e) && workAt(e) >= 0;
-  document.documentElement.style.cursor = hover || overWork ? 'pointer' : '';
+  if (e.pointerType !== 'mouse') return;
+  const overUI = onUI(e) || (e.target.closest && e.target.closest('.lightbox img, .chapters'));
+  if (lbOpen) { hover = null; cursorState(overUI ? 'link' : ''); return; }
+  hover = atHome && !overUI ? stairAt(e) : null;
+  workHover = atWorks && !overUI ? workAt(e) : -1;
+  const overWork = workHover >= 0;
+  if (hover) cursorState('label', t('cur.climb'));
+  else if (overWork) cursorState('label', t('cur.view'));
+  else cursorState(overUI ? 'link' : '');
 });
 window.addEventListener('pointermove', (e) => {
   const now = performance.now();
@@ -607,12 +655,20 @@ function tick() {
     director.frameIntro(time);
   } else {
     // peso: el progreso sigue al scroll con inercia, como una cámara pesada
-    smooth.p += (target.p - smooth.p) * (1 - Math.exp(-dt * 7.5));
+    smooth.p += (target.p - smooth.p) * (1 - Math.exp(-dt * (REDUCED ? 14 : 7.5)));
     if (smooth.p > 0.01) document.body.classList.remove('scroll-hint');
     if (Math.abs(target.p - smooth.p) < 1e-5) smooth.p = target.p;
     director.frameScroll(smooth.p, time, dt);
     // tornati alla home con lo scroll: la strada va scelta di nuovo
     if (director.branch && !navigating && !cutting && target.p <= HOME_P + 0.001 && Math.abs(smooth.p - target.p) < 0.0005) director.branch = null;
+  }
+  // il quadro sotto il mouse si stacca appena dalla parete
+  courtyard.works.forEach((m, i) => { const k = i === workHover && atWorks && !lbOpen ? 1.06 : 1; m.scale.setScalar(m.scale.x + (k - m.scale.x) * (1 - Math.exp(-dt * 10))); });
+  if (FINE && cur.seen) {
+    cur.rx += (cur.x - cur.rx) * (1 - Math.exp(-dt * 13)); cur.ry += (cur.y - cur.ry) * (1 - Math.exp(-dt * 13));
+    const st = cur.el.style;
+    st.setProperty('--x', cur.x.toFixed(1) + 'px'); st.setProperty('--y', cur.y.toFixed(1) + 'px');
+    st.setProperty('--rx', cur.rx.toFixed(1) + 'px'); st.setProperty('--ry', cur.ry.toFixed(1) + 'px');
   }
   {
     // l'anello della freccia alla fine di un percorso: si riempie spingendo, si svuota da solo se si lascia
@@ -626,8 +682,8 @@ function tick() {
   // resta accesa durante la salita; al passaggio del mouse si accende
   const want = { hist: 0, cont: 0 };
   if (atHome && !cutting) {
-    want.hist = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 2.1));
-    want.cont = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 2.1 + Math.PI));
+    want.hist = REDUCED ? 0.7 : 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 2.1));
+    want.cont = REDUCED ? 0.7 : 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 2.1 + Math.PI));
     if (hover) want[hover] = 1;
     if (performance.now() < glowNudge) want.hist = want.cont = 1;   // si scrolla alla home: le strade si accendono
   }
