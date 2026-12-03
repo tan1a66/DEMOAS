@@ -23,8 +23,9 @@ Ispirazione di esperienza: ORVAE (Undream Studio, Awwwards) — un mondo di arch
 - [x] **Scale della home** — restano del loro colore; un'aura calda pulsa intorno e invita a toccarle
 - [x] **Scroll** — guida tutto e risponde sempre: senza scroll la camera è ferma; un colpo (anche con l'inerzia)
       si ferma sulla tappa successiva, chi continua a scrollare riparte dopo un attimo, un tocco nuovo riparte subito.
-      Il volo dopo il tocco su una scala si interrompe scrollando. Dove la strada finisce lo scroll dà un segno: alla
-      home le scale si accendono, alla fine di un percorso la freccia indietro pulsa
+      Il volo dopo il tocco su una scala si interrompe scrollando. Dove la strada finisce lo scroll dà sempre un segno: alla
+      home le scale si accendono; alla fine di un percorso (le opere, il salotto) chi continua a scrollare riempie
+      l'anello della freccia («Sigue para volver») e, quando è pieno, torna al logo di legno
 - [x] **Historia** — l'edificio di Enekén ricostruito dal video e dalle foto dello studio (`src/gl/office.js`):
       cemento a vista in casseri di tavole; su strada il bovindo con le veneziane, il portone grigio con le punte,
       l'ingresso rientrato con le palme; sul fianco il vetrocemento 4 × 5 con la finestra, la scala con il parapetto a

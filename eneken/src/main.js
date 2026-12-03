@@ -261,11 +261,19 @@ function newGesture(now, force = false) {
 }
 let nudgeUntil = 0;
 function nudge(now) {
-  // si spinge oltre la fine della strada: segno visibile, mai un muro muto
+  // alla home si spinge avanti senza aver scelto: le due scale si accendono (mai un muro muto)
   if (now < nudgeUntil) return;
   nudgeUntil = now + 1400;
-  if (!director.branch) { glowNudge = now + 1400; return; }
-  const b = $('#back'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');
+  glowNudge = now + 1400;
+}
+// alla fine di un percorso (la parete delle opere, il salotto) lo scroll non sbatte contro un muro: chi continua
+// a spingere riempie l'anello della freccia e, quando è pieno, torna al logo di legno (come la freccia)
+const push = { v: 0, t: 0, endSince: 0 };
+const atEnd = () => { if (!director.branch) return false; const sp = stopPx(); return Math.abs(lenis.targetScroll - sp[sp.length - 1]) < 2; };
+function pushEnd(amount, now) {
+  if (!push.endSince || now - push.endSince < 600) return;   // appena arrivati: è ancora la spinta dell'arrivo
+  push.v += amount; push.t = now;
+  if (push.v >= 1) { push.v = 0; backHome(); }
 }
 function clampTo(to, now) {
   const c = Math.min(gesture.hi, Math.max(gesture.lo, to));
@@ -274,8 +282,7 @@ function clampTo(to, now) {
       // arrivati a una tappa: la camera si posa un attimo
       if (gesture.live && Math.abs(to - c) > 0.5 && Math.abs(lenis.targetScroll - c) < 2) {
         // già ferma lì e si spinge ancora oltre: alla fine della strada, segnalalo
-        const sp = stopPx(), last = director.branch ? sp[sp.length - 1] : sp[0];
-        if (to > c && Math.abs(c - last) < 2) nudge(now);
+        if (!director.branch && to > c && Math.abs(c - stopPx()[0]) < 2) nudge(now);
       }
       gesture.live = false; gesture.atStop = true; gesture.holdUntil = now + STOP_MS;
     }
@@ -307,6 +314,13 @@ function gate(d) {
     const wants = ev.type === 'touchstart' || (ev.type === 'wheel' && fresh);
     if (!(travelAnim && wants && now - travelAnim.start > 300)) return block();
     cancelTravel(); gesture.atStop = false;
+  }
+  if (d.deltaY > 0 && atEnd() && (ev.type === 'wheel' || ev.type === 'touchmove')) {
+    // oltre la fine: si riempie l'anello (l'inerzia conta poco: conta chi spinge davvero)
+    // ci vuole una spinta voluta (circa due passate), non un colpo di troppo mentre si guardano le opere
+    if (ev.type === 'touchmove') { gesture.moved = true; pushEnd(d.deltaY / 1400, now); }
+    else pushEnd((inertia ? 0.3 : 1) * Math.min(d.deltaY, 120) / 800, now);
+    return block();
   }
   if (ev.type === 'touchstart') { gesture.moved = false; newGesture(now, true); return true; }
   if (ev.type === 'touchmove') { gesture.moved = true; if (!gesture.live) newGesture(now); }   // il dito che continua riparte dopo la sosta
@@ -393,7 +407,8 @@ function backHome(then) {
     },
   });
 }
-$('#back').addEventListener('click', () => backHome());
+const backBtn = $('#back');
+backBtn.addEventListener('click', () => backHome());
 
 // ---------------------------------------------------------------- la galleria di un progetto (parete delle opere)
 const lb = $('#lightbox'), lbImg = $('#lb-img'), lbName = $('#lb-name'), lbCount = $('#lb-count');
@@ -431,7 +446,7 @@ addEventListener('keydown', (e) => {
   const p = target.p, st = director.stops();
   if (k === 'Escape' || k === 'Home') { if (p > HOME_P + 0.005 || director.branch) backHome(); return; }
   if (side && atHome) { choose(side); return; }
-  if (fwd) { const nx = st.find((s) => s > p + 0.005); if (nx !== undefined) travel(nx); }
+  if (fwd) { const nx = st.find((s) => s > p + 0.005); if (nx !== undefined) travel(nx); else if (atEnd()) pushEnd(0.55, performance.now()); }
   if (back) { const pv = [...st].reverse().find((s) => s < p - 0.005); if (pv !== undefined) travel(pv, pv === HOME_P ? () => { director.branch = null; } : null); }
 });
 navLinks.forEach((a, i) => a.addEventListener('click', (e) => { e.preventDefault(); if (introDone) goTo(i); }));
@@ -598,6 +613,14 @@ function tick() {
     director.frameScroll(smooth.p, time, dt);
     // tornati alla home con lo scroll: la strada va scelta di nuovo
     if (director.branch && !navigating && !cutting && target.p <= HOME_P + 0.001 && Math.abs(smooth.p - target.p) < 0.0005) director.branch = null;
+  }
+  {
+    // l'anello della freccia alla fine di un percorso: si riempie spingendo, si svuota da solo se si lascia
+    const pn = performance.now(), end = introDone && !navigating && !cutting && !lbOpen && atEnd() && Math.abs(smooth.p - target.p) < 0.002;
+    push.endSince = end ? (push.endSince || pn) : 0;
+    if (!end) push.v = 0; else if (pn - push.t > 700) push.v = Math.max(0, push.v - dt * 0.6);
+    backBtn.style.setProperty('--push', push.v.toFixed(3));
+    backBtn.classList.toggle('pushing', push.v > 0.02);
   }
   // luce delle strade: alla home le due scale pulsano (a turno, lente) per invitare a toccarle; la scala scelta
   // resta accesa durante la salita; al passaggio del mouse si accende
