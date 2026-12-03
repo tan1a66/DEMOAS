@@ -21,7 +21,10 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
 ## Apertura
 1. **Splash = la loro schermata del telefono**: vino, monogramma dorato, "Casa Näwi". È
    nell'HTML stesso (CSS critico in linea, testo già convertito in tracciati), quindi appare
-   subito, senza caricamento. Entrata ≤ 2 s: i due punti cadono come gocce, la N si disegna
+   subito, senza caricamento. Il monogramma è **ricalcato dalla foto della loro schermata**
+   (non ridisegnato a mano): contorni sub-pixel, aste rese verticali, curve di Bézier entro
+   0,25 px dal bordo della foto, punti come cerchi perfetti; verificato rifacendo la sfocatura
+   della foto e confrontando pixel per pixel. Sta in `src/art/monogram.json`. Entrata ≤ 2 s: i due punti cadono come gocce, la N si disegna
    con un filo d'oro e si riempie, il germoglio cresce foglia per foglia, passa una luce
    dorata. In basso "Desliza" con la linea verticale; in alto "Saltar intro".
 2. **Il logo ad arco dipinto da un pennello invisibile**, guidato dallo scroll, tratto per
@@ -38,8 +41,11 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
      risultato è lo stesso.
 
 ## Struttura
-- `index.html`: splash (SVG del monogramma, nome come tracciato), testo per i lettori di schermo.
-- `src/critical.css`: stile della prima schermata, incorporato nell'HTML dal plugin in `vite.config.js`.
+- `index.html`: splash (nome come tracciato), testo per i lettori di schermo.
+- `src/art/monogram.json`: il monogramma ricalcato (un solo tracciato + i due punti) e le zone
+  che dividono N e germoglio per l'animazione. Il plugin in `vite.config.js` lo trasforma in SVG
+  dentro `index.html` al posto di `<!--MONOGRAM-->`.
+- `src/critical.css`: stile e animazione della prima schermata, incorporati nell'HTML dallo stesso plugin.
 - `src/main.js`: linea del tempo dello scroll (GSAP ScrollTrigger; Lenis solo con mouse o
   trackpad, sul telefono lo scroll nativo), camera, "Saltar intro", versione statica.
 - `src/art/logo.js`: geometria del logo e ordine dei tratti (`ARCH_STROKES`, `LETTER_STROKES`).
@@ -49,7 +55,8 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
   la qualità si abbassa da sola se il telefono fatica; se il contesto WebGL si perde o non
   c'è WebGL, si usa `src/art/fallback.js` (logo SVG).
 - `scripts/glyphs.mjs`: rigenera i tracciati di "Casa Näwi" (`npm run glyphs`).
-- `scripts/icons.cjs`: favicon, apple-touch-icon e `og.jpg` (`npm run icons`, con `npm run dev` avviato).
+- `scripts/icons.cjs`: favicon e apple-touch-icon dal monogramma (`npm run icons`); con `--og`
+  anche `og.jpg` (serve `npm run dev` avviato).
 - `dev/`: pagine e script di prova (catture con Playwright: `node dev/seq.cjs 390 844 2 /tmp/m`).
 
 ## Colori e caratteri
@@ -67,10 +74,11 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
 - Su iPhone: `svh`/`lvh`, nessun salto quando appare o sparisce la barra di Safari, DPR limitato a 2.
 
 ## Da fare / da confermare
-- **File originali**: monogramma e logo ad arco qui sono ricostruzioni vettoriali dagli screenshot
-  ricevuti in chat. Con i file veri (`splash.png`, `monogram.png`, `logo-embossed.png`, `facade.png`,
-  `jaqueline.jpg`, `lashes-before-after.jpg`, `drinks.jpg`) in `casanawi/assets/`: si ricalcano
-  monogramma e logo, si prende il vino esatto da `splash.png` e si vettorializza la facciata (passo 3).
+- **File originali**: il monogramma è ricalcato dalla foto del telefono; il logo ad arco è ancora
+  una ricostruzione vettoriale dagli screenshot ricevuti in chat. Con i file veri (`splash.png`,
+  `monogram.png`, `logo-embossed.png`, `facade.png`, `jaqueline.jpg`, `lashes-before-after.jpg`,
+  `drinks.jpg`) in `casanawi/assets/`: si ricalcano di nuovo a piena risoluzione, si prende il vino
+  esatto da `splash.png` e si vettorializza la facciata (passo 3).
 - WhatsApp: numero segnaposto finché non arriva quello vero.
 - Indirizzo: "muy pronto".
 

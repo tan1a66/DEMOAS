@@ -35,44 +35,10 @@
     <div class="stage" id="stage" aria-hidden="true">
       <canvas class="paint" id="paint"></canvas>
 
-      <!-- Primera pantalla: su pantalla de inicio (vino, monograma dorado, "Casa Näwi") -->
+      <!-- Primera pantalla: su pantalla de inicio (vino, monograma dorado, "Casa Näwi").
+           El monograma lo inserta vite.config.js desde src/art/monogram.json -->
       <div class="splash" id="splash">
-        <svg class="mono" viewBox="0 0 410 392" focusable="false">
-          <defs>
-            <linearGradient id="m-sweep-g" x1="0" x2="1" y1="0" y2="0">
-              <stop offset="0" stop-color="#FFF4E2" stop-opacity="0" />
-              <stop offset="0.5" stop-color="#FFF4E2" stop-opacity="0.9" />
-              <stop offset="1" stop-color="#FFF4E2" stop-opacity="0" />
-            </linearGradient>
-            <mask id="m-mask" maskUnits="userSpaceOnUse" x="-40" y="-40" width="490" height="472">
-              <use href="#m-art" style="color: #fff" />
-            </mask>
-          </defs>
-          <g id="m-art">
-            <!-- diéresis -->
-            <circle class="m-dot" cx="272" cy="33" r="15.5" fill="currentColor" />
-            <circle class="m-dot m-dot--2" cx="329" cy="33" r="15.5" fill="currentColor" />
-            <!-- rizo y diagonal de la N -->
-            <path class="m-fill" pathLength="1" fill="currentColor" d="M128 61C96 52 47 53 25 86C8 112 9 158 33 188C51 210 82 215 101 205L98 200C83 205 64 201 52 187C35 167 24 131 30 106C42 74 88 63 128 68Z" />
-            <circle class="m-ball" cx="100" cy="198" r="8" fill="currentColor" />
-            <path class="m-fill m-fill--diag" pathLength="1" fill="currentColor" d="M118 62C134 60 150 59 165 60L358 320C366 332 375 343 388 350C395 354 401 355 406 353C398 359 381 360 361 358C346 357 337 355 331 353Z" />
-            <g fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
-              <!-- astas finas y remate -->
-              <path class="m-line m-line--r" pathLength="1" d="M312 92L312 286" />
-              <path class="m-line m-line--serif" pathLength="1" stroke-width="4.2" d="M287 90C300 92 324 92 338 90" />
-              <path class="m-line" pathLength="1" d="M152 104L152 309" />
-              <!-- brote de tres hojas -->
-              <path class="m-sprout" pathLength="1" d="M187 336L187 382" />
-              <path class="m-leaf m-leaf--c" pathLength="1" d="M187 338C171 315 172 276 187 246C202 276 203 315 187 338Z" />
-              <path class="m-leaf m-leaf--l" pathLength="1" d="M185 346C169 320 147 306 128 303C133 322 153 342 185 346Z" />
-              <path class="m-leaf m-leaf--r" pathLength="1" d="M189 346C205 320 227 306 246 303C241 322 221 342 189 346Z" />
-            </g>
-          </g>
-          <!-- luz dorada que cruza el monograma -->
-          <g mask="url(#m-mask)">
-            <rect class="m-sweep" x="-130" y="-30" width="130" height="460" fill="url(#m-sweep-g)" />
-          </g>
-        </svg>
+        <!--MONOGRAM-->
         <svg class="splash__name" viewBox="0 -66 421 70" focusable="false">
           <path d="<!--GLYPH:casaNawi-->" />
         </svg>
