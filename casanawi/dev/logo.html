@@ -1,0 +1,19 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>body{margin:0;background:#5A0B12;display:grid;place-items:center;height:100vh} svg{height:92vh}</style></head>
+<body><svg id="s"></svg>
+<script type="module">
+import '@fontsource/cormorant-garamond/600.css';
+import { LOGO_BOX, ARCH_STROKES, LETTERING } from '/src/art/logo.js';
+await document.fonts.load('600 100px "Cormorant Garamond"');
+const s = document.getElementById('s');
+s.setAttribute('viewBox', `0 0 ${LOGO_BOX.w} ${LOGO_BOX.h}`);
+let h = '';
+for (const st of ARCH_STROKES) {
+  if (st.kind === 'dot') h += `<circle cx="${st.x}" cy="${st.y}" r="${st.r}" fill="#E8CDB0"/>`;
+  else h += `<path d="${st.d}" fill="none" stroke="#E8CDB0" stroke-width="${st.w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+const t = (o) => `<text x="${o.cx}" y="${o.baseline}" text-anchor="middle" font-family="Cormorant Garamond" font-weight="600" font-size="${o.cap/0.63}" fill="#E8CDB0" textLength="${o.width}" lengthAdjust="spacing">${o.text}</text>`;
+h += t(LETTERING.casa) + t(LETTERING.nawi);
+s.innerHTML = h;
+</script></body></html>

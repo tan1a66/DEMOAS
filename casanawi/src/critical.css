@@ -1,0 +1,295 @@
+/* Primera pantalla: va incrustado en index.html (no espera a ningún archivo) */
+:root {
+  --wine: #5a0b12;
+  --garnet: #3a1214;
+  --gold: #e8cdb0;
+  --terracotta: #b8735e;
+  --sand: #d8c5ae;
+  --paper: #f2e8da;
+  --ink: #4a3328;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --vh: 1vh;
+}
+@supports (height: 1svh) {
+  :root {
+    --vh: 1svh;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--wine);
+  color: var(--gold);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  margin: 0;
+  background: var(--wine);
+  font-family: 'Manrope Variable', 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  overscroll-behavior-y: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ——— Escenario fijo de la apertura (el scroll lo da .intro, más alta que la pantalla) ——— */
+.intro {
+  position: relative;
+  height: calc(var(--intro-len, 520) * var(--vh));
+}
+.stage {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+  z-index: 1;
+  contain: strict;
+}
+.paint {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.paint.is-on {
+  opacity: 1;
+}
+
+/* ——— Pantalla de inicio (igual que su pantalla del teléfono) ——— */
+.splash {
+  position: absolute;
+  inset: 0;
+  will-change: opacity, transform;
+}
+.mono {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--vh) * 46.5);
+  width: min(34vw, calc(var(--vh) * 25), 300px);
+  transform: translate(-50%, -50%);
+  overflow: visible;
+  color: var(--gold);
+}
+.splash__name {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--vh) * 81.5);
+  width: min(48vw, calc(var(--vh) * 34), 400px);
+  transform: translate(-50%, -50%);
+  overflow: visible;
+  fill: var(--gold);
+}
+
+/* Entrada (≤ 2 s): caen los puntos, la N se dibuja, el brote crece, pasa la luz */
+.mono .m-dot {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: m-drop 0.9s cubic-bezier(0.55, 0, 0.25, 1) both;
+}
+.mono .m-dot--2 {
+  animation-delay: 0.12s;
+}
+@keyframes m-drop {
+  0% {
+    transform: translateY(-44px) scale(0.86, 1.2);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  74% {
+    transform: translateY(0) scale(1.05, 0.93);
+  }
+  100% {
+    transform: none;
+  }
+}
+.mono .m-fill {
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-dasharray: 1;
+  animation: m-draw 0.95s cubic-bezier(0.45, 0, 0.2, 1) 0.18s both, m-fill 0.6s ease-out 0.78s both;
+}
+.mono .m-fill--diag {
+  animation-delay: 0.3s, 0.84s;
+}
+.mono .m-ball {
+  animation: m-fade 0.4s ease-out 0.95s both;
+}
+.mono .m-line {
+  stroke-dasharray: 1;
+  animation: m-draw 0.7s cubic-bezier(0.45, 0, 0.2, 1) 0.42s both;
+}
+.mono .m-line--r {
+  animation-delay: 0.52s;
+}
+.mono .m-line--serif {
+  animation-duration: 0.45s;
+  animation-delay: 0.7s;
+}
+.mono .m-leaf,
+.mono .m-sprout {
+  stroke-dasharray: 1;
+  transform-box: fill-box;
+  animation: m-draw 0.5s cubic-bezier(0.45, 0, 0.2, 1) 0.98s both, m-grow 0.6s var(--ease-out) 0.98s both;
+}
+.mono .m-sprout {
+  transform-origin: 50% 0%;
+  animation-delay: 0.92s, 0.92s;
+}
+.mono .m-leaf--c {
+  transform-origin: 50% 100%;
+  animation-delay: 1.08s, 1.08s;
+}
+.mono .m-leaf--l {
+  transform-origin: 100% 100%;
+  animation-delay: 1.2s, 1.2s;
+}
+.mono .m-leaf--r {
+  transform-origin: 0% 100%;
+  animation-delay: 1.3s, 1.3s;
+}
+.mono .m-sweep {
+  animation: m-sweep 0.85s cubic-bezier(0.4, 0, 0.2, 1) 1.22s both;
+}
+@keyframes m-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes m-fill {
+  from {
+    fill-opacity: 0;
+    stroke-width: 1.3;
+  }
+  to {
+    fill-opacity: 1;
+    stroke-width: 0;
+  }
+}
+@keyframes m-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes m-grow {
+  from {
+    transform: scale(0.35);
+  }
+}
+@keyframes m-sweep {
+  from {
+    transform: translateX(-60px) skewX(-18deg);
+  }
+  to {
+    transform: translateX(520px) skewX(-18deg);
+  }
+}
+.splash__name {
+  animation: m-rise 1s var(--ease-out) 0.55s both;
+}
+@keyframes m-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 10px));
+  }
+}
+
+/* ——— Indicaciones ——— */
+.hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(14px, calc(var(--vh) * 3), 30px));
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  text-transform: uppercase;
+  color: rgba(232, 205, 176, 0.72);
+  pointer-events: none;
+  animation: m-fade 1s ease-out 1.9s both;
+}
+.hint i {
+  position: relative;
+  width: 1px;
+  height: clamp(26px, calc(var(--vh) * 5), 44px);
+  overflow: hidden;
+  background: rgba(232, 205, 176, 0.18);
+}
+.hint i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--gold);
+  transform: translateY(-100%);
+  animation: hint-line 2.4s cubic-bezier(0.65, 0, 0.35, 1) 2.2s infinite;
+}
+@keyframes hint-line {
+  0% {
+    transform: translateY(-100%);
+  }
+  55%,
+  100% {
+    transform: translateY(100%);
+  }
+}
+.skip {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  right: calc(env(safe-area-inset-right, 0px) + 12px);
+  z-index: 5;
+  padding: 12px 10px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(232, 205, 176, 0.62);
+  cursor: pointer;
+  animation: m-fade 0.8s ease-out 2.1s both;
+  transition: color 0.4s, opacity 0.5s;
+}
+.skip:hover,
+.skip:focus-visible {
+  color: var(--gold);
+}
+.skip.is-back {
+  animation-delay: 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mono *,
+  .splash__name,
+  .hint,
+  .hint i::after,
+  .skip {
+    animation: none !important;
+  }
+}
+.rm .mono *,
+.rm .splash__name,
+.rm .hint,
+.rm .hint i::after,
+.rm .skip {
+  animation: none !important;
+}

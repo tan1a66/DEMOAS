@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;background:#222;color:#ccc;font:12px monospace} canvas{display:block;margin:6px;max-width:48vw;float:left;image-rendering:auto}</style></head>
+<body><div id="info"></div>
+<script type="module">
+import '@fontsource/cormorant-garamond/600.css';
+import { buildFields } from '/src/paint/field.js';
+await document.fonts.load('600 100px "Cormorant Garamond"');
+const f = buildFields({ archK: 2.4, textK: 1.6 });
+document.getElementById('info').textContent = `build ${f.ms} ms · arch ${f.arch.size} text ${f.text.size}`;
+const show = (L, mode) => {
+  const [TW, TH] = L.size; const W = Math.round(L.uv[0]*TW), H = Math.round(L.uv[1]*TH);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d');
+  const im = ctx.createImageData(W, H);
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++) { const o=(y*TW+x)*4, i=(y*W+x)*4;
+    const t = (L.field[o]*256+L.field[o+1])/65535, m = L.shape[o]/255;
+    if (mode==='t') { const h = t*300; const col = `hsl(${h},80%,55%)`; im.data[i]= m*255*(0.5+0.5*Math.sin(t*60)); im.data[i+1]=m*255*t; im.data[i+2]=m*255*(1-t); }
+    else if (mode==='v') { im.data[i]=im.data[i+1]=im.data[i+2]= m*L.field[o+2]; }
+    else { im.data[i]= L.shape[o]; im.data[i+1]= L.shape[o+1]; im.data[i+2]=0; }
+    im.data[i+3]=255; }
+  ctx.putImageData(im,0,0); document.body.appendChild(c);
+};
+show(f.arch,'t'); show(f.arch,'v'); show(f.text,'t'); show(f.text,'v');
+window.done = true;
+</script></body></html>

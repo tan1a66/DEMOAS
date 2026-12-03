@@ -1,0 +1,27 @@
+{
+  "name": "casanawi-demo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Casa Näwi (Cuauhtémoc, Chihuahua) — demo del sitio, propuesta de Alessia Studio. Solo uso de presentación.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "build:preview": "vite build --config vite.preview.config.js",
+    "glyphs": "node scripts/glyphs.mjs",
+    "icons": "node scripts/icons.cjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.1.0",
+    "@fontsource/allura": "^5.1.0",
+    "@fontsource/cormorant-garamond": "^5.1.0",
+    "gsap": "^3.13.0",
+    "lenis": "^1.3.4"
+  },
+  "devDependencies": {
+    "opentype.js": "^1.3.4",
+    "vite": "^5.4.10",
+    "vite-plugin-singlefile": "^2.0.3"
+  }
+}
