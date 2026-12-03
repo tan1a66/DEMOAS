@@ -273,25 +273,20 @@ const flatShape = (pts, y, depth = 0.05) => {
   return geo;
 };
 
-// Muros de la casa principal: planta orgánica (x −2.3…2.1, z −1.25…2.15), dos plantas,
-// algo más estrechos arriba, como los muros encalados de la foto.
-const mainBodyGeometry = () => {
+// Volumen de muros encalados: planta "squircle" orgánica extruida hacia arriba, algo
+// más estrecho arriba. Se usa para la torre bajo la espira y para el ala del arco.
+const wallVolume = ({ cx, cz, w, d, h, n = 3.0, taper = 0.05, seed = 1.1 }) => {
   const pts = [];
   const N = 120;
-  const cx = -0.1;
-  const cz = 0.45;
-  const w = 4.4;
-  const d = 3.4;
   for (let i = 0; i < N; i += 1) {
     const t = (i / N) * Math.PI * 2;
     const c = Math.cos(t);
     const s = Math.sin(t);
-    const n = 3.2;
-    const k = 1 + 0.03 * Math.sin(3 * t + 1.1) + 0.02 * Math.sin(5 * t + 0.4);
+    const k = 1 + 0.03 * Math.sin(3 * t + seed) + 0.02 * Math.sin(5 * t + 0.4);
     pts.push(new THREE.Vector2(cx + (w / 2) * Math.sign(c) * Math.abs(c) ** (2 / n) * k, -(cz + (d / 2) * Math.sign(s) * Math.abs(s) ** (2 / n) * k)));
   }
   const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), {
-    depth: 2.75,
+    depth: h,
     bevelEnabled: true,
     bevelThickness: 0.28,
     bevelSize: 0.28,
@@ -302,31 +297,29 @@ const mainBodyGeometry = () => {
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i += 1) {
     const y = p.getY(i);
-    const k = 1 - 0.05 * clamp01(y / 3);
+    const k = 1 - taper * clamp01(y / (h + 0.3));
     p.setX(i, cx + (p.getX(i) - cx) * k);
     p.setZ(i, cz + (p.getZ(i) - cz) * k);
   }
   geo.computeVertexNormals();
-  return { geo: prepare(geo), outline: pts.map((q) => [q.x, -q.y]) };
+  return { geo: prepare(geo), outline: pts.map((q) => [q.x, -q.y]), cx, cz, top: h + 0.28 };
 };
 
-// pretil de la azotea (anillo sobre la cubierta plana de atrás)
-const parapetGeometry = (outline) => {
-  const cx = -0.1;
-  const cz = 0.45;
+// pretil de la azotea (anillo sobre la cubierta plana del ala)
+const parapetGeometry = ({ outline, cx, cz, top }) => {
   const ring = (k) => outline.map(([x, z]) => new THREE.Vector2(cx + (x - cx) * k, -(cz + (z - cz) * k)));
   const shape = new THREE.Shape(ring(0.93));
-  shape.holes.push(new THREE.Path(ring(0.88).reverse()));
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.38, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 2 });
+  shape.holes.push(new THREE.Path(ring(0.87).reverse()));
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.36, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 2 });
   geo.rotateX(-Math.PI / 2);
-  geo.translate(0, 2.95, 0);
+  geo.translate(0, top - 0.08, 0);
   return prepare(geo);
 };
 
 // falda del tejado: superficie de concha que sube desde el borde del tejado hasta la
 // espira, con el borde ondulado sobre los ojos de buey (la gran masa blanca de la foto)
 const roofSkirtGeometry = () => {
-  const prof = v2([[1.62, 2.9], [1.52, 3.04], [1.3, 3.18], [0.98, 3.3], [0.6, 3.4], [0.25, 3.45], [0.0, 3.46]]);
+  const prof = v2([[1.5, 3.2], [1.42, 3.34], [1.22, 3.48], [0.92, 3.6], [0.56, 3.7], [0.25, 3.75], [0.0, 3.76]]);
   const geo = new THREE.LatheGeometry(prof, 96);
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i += 1) {
@@ -549,14 +542,14 @@ const loungerGeometry = () => {
 // ── Ventanas (coordenadas de la casa; se proyectan sobre la superficie real) ──
 const WINDOWS = [
   // casa principal: ojos de buey a la izquierda del arco (medidos en la foto)
-  { piece: 'main', x: -1.72, y: 1.78, kind: 'oval', w: 0.62, h: 0.66, bars: true },
-  { piece: 'main', x: -0.5, y: 1.85, kind: 'oval', w: 0.42, h: 0.62 },
-  { piece: 'main', x: -1.66, y: 0.45, kind: 'oval', w: 0.6, h: 0.64, bars: true },
-  { piece: 'main', x: -0.72, y: 0.3, kind: 'oval', w: 0.46, h: 0.66 },
+  { piece: 'main', x: -1.45, y: 1.95, kind: 'oval', w: 0.66, h: 0.7, bars: true },
+  { piece: 'main', x: -0.42, y: 2.05, kind: 'oval', w: 0.36, h: 0.6 },
+  { piece: 'main', x: -1.45, y: 0.4, kind: 'arch', w: 0.6, h: 0.85, bars: true },
+  { piece: 'main', x: -0.5, y: 0.45, kind: 'oval', w: 0.42, h: 0.62 },
   // bajo el arco: vidriera alta y puertas de cristal
-  { piece: 'main', x: 0.55, y: 1.55, kind: 'arch', w: 0.95, h: 1.05, bars: true },
-  { piece: 'main', x: 0.5, y: 0.02, kind: 'arch', w: 1.15, h: 1.15, bars: true },
-  { piece: 'main', x: 1.55, y: 0.6, kind: 'oval', w: 0.32, h: 0.55 },
+  { piece: 'main', x: 0.6, y: 1.55, kind: 'arch', w: 1.0, h: 1.05, bars: true },
+  { piece: 'main', x: 0.55, y: 0.02, kind: 'arch', w: 1.2, h: 1.18, bars: true },
+  { piece: 'main', x: 1.75, y: 0.6, kind: 'oval', w: 0.32, h: 0.55 },
   // Caracolito
   { piece: 'caracolito', x: -5.2, y: 0.5, kind: 'oval', w: 0.72, h: 0.55, bars: true },
   { piece: 'caracolito', x: -3.9, y: 0.5, kind: 'oval', w: 0.34, h: 0.52 },
@@ -607,30 +600,37 @@ export const createHouse = ({ shell }) => {
   ground.add(new THREE.Mesh(prepare(flatShape(smoothOutline(PLAN.path, 60), 0.025)), pathStone));
   ground.add(new THREE.Mesh(prepare(flatShape(smoothOutline(PLAN.yard, 60), 0.03)), yardStone));
 
-  // ── casa principal ──
+  // ── casa principal: torre bajo la espira (ojos de buey) + ala con la loggia ──
   const main = addPiece('main');
   const mainMat = wall();
-  const body = mainBodyGeometry();
-  const mainMesh = new THREE.Mesh(body.geo, mainMat);
-  main.add(mainMesh);
-  growers.push({ mat: mainMat, top: 3.1, start: 0.3, end: 0.52 });
+  const towerVol = wallVolume({ cx: -1.3, cz: 0.65, w: 2.6, d: 2.5, h: 3.05, n: 2.6, taper: 0.08 });
+  const towerMesh = new THREE.Mesh(towerVol.geo, mainMat);
+  const wingMat = wall();
+  const wingVol = wallVolume({ cx: 0.75, cz: 0.35, w: 2.9, d: 2.9, h: 2.55, n: 3.2, taper: 0.04, seed: 2.3 });
+  const wingMesh = new THREE.Mesh(wingVol.geo, wingMat);
+  main.add(towerMesh, wingMesh);
+  growers.push({ mat: mainMat, top: 3.4, start: 0.3, end: 0.52 });
+  growers.push({ mat: wingMat, top: 2.9, start: 0.33, end: 0.53 });
 
   const parapetMat = wall();
-  const parapet = new THREE.Mesh(parapetGeometry(body.outline), parapetMat);
+  const parapet = new THREE.Mesh(parapetGeometry(wingVol), parapetMat);
   main.add(parapet);
-  growers.push({ mat: parapetMat, top: 3.45, start: 0.52, end: 0.6 });
+  growers.push({ mat: parapetMat, top: 3.3, start: 0.52, end: 0.6 });
 
   const skirtMat = wall();
   const skirt = new THREE.Mesh(roofSkirtGeometry(), skirtMat);
   skirt.position.set(-1.25, 0, 0.75);
   main.add(skirt);
-  growers.push({ mat: skirtMat, top: 3.6, start: 0.44, end: 0.57 });
+  growers.push({ mat: skirtMat, top: 3.85, start: 0.44, end: 0.57 });
 
+  // gran arco: se apoya en la torre y cubre la loggia del ala
   const hoodMat = createShellMaterial(false, THREE.DoubleSide);
   const hood = new THREE.Mesh(hoodGeometry(), hoodMat);
-  hood.position.set(0.75, 0, 2.3);
   const hoodRim = new THREE.Mesh(hoodRimGeometry(), hoodMat);
-  hoodRim.position.set(0.75, 0, 2.3);
+  [hood, hoodRim].forEach((m) => {
+    m.position.set(0.5, 0, 2.05);
+    m.scale.set(0.85, 1, 1);
+  });
   main.add(hood, hoodRim);
   growers.push({ mat: hoodMat, top: 4.35, start: 0.4, end: 0.6 });
 
@@ -641,7 +641,7 @@ export const createHouse = ({ shell }) => {
   const tankBase = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.38, 0.12, 24), white);
   tankBase.position.y = 0.06;
   tank.add(tankBody, tankBase);
-  tank.position.set(0.0, 3.0, -0.4);
+  tank.position.set(1.0, wingVol.top, -0.35);
   main.add(tank);
   poppers.push({ obj: tank, start: 0.6, end: 0.72, fromY: true });
 
@@ -837,14 +837,22 @@ export const createHouse = ({ shell }) => {
     return { point: hit.point, normal: n };
   };
   // las piezas se miden en coordenadas de la casa (antes de aplicar ningún ajuste)
-  const probes = { main: mainMesh, caracolito: carMesh, turban: drum };
+  const probes = { main: [towerMesh, wingMesh], caracolito: [carMesh], turban: [drum] };
+  // rayo desde delante contra las superficies de la pieza (en coordenadas de la casa)
+  const hitPiece = (list, x, y) => {
+    let best = null;
+    list.forEach((probe) => {
+      const saved = probe.parent;
+      const tmp = new THREE.Group();
+      tmp.add(probe);
+      const hit = hitFront(probe, x, y);
+      saved.add(probe);
+      if (hit && (!best || hit.point.z > best.point.z)) best = hit;
+    });
+    return best;
+  };
   WINDOWS.forEach((w, i) => {
-    const probe = probes[w.piece];
-    const saved = probe.parent;
-    const tmp = new THREE.Group();
-    tmp.add(probe);
-    const hit = hitFront(probe, w.x, w.y + w.h / 2);
-    saved.add(probe);
+    const hit = hitPiece(probes[w.piece], w.x, w.y + w.h / 2);
     if (!hit) return;
     const g = new THREE.Group();
     const frameGeo = new THREE.ShapeGeometry(windowShape(w.kind, w.w + 0.14, w.h + 0.14), 24);
@@ -871,8 +879,8 @@ export const createHouse = ({ shell }) => {
 
   // balcón delante de la vidriera alta
   {
-    const hit = hitFront(mainMesh, 0.55, 1.45);
-    balcony.position.set(0.55, 1.45, (hit ? hit.point.z : 2.0) + 0.32);
+    const hit = hitPiece(probes.main, 0.6, 1.45);
+    balcony.position.set(0.6, 1.45, (hit ? hit.point.z : 2.0) + 0.34);
     main.add(balcony);
   }
 
@@ -1055,7 +1063,7 @@ export const createHouse = ({ shell }) => {
     // sombras de contacto mientras crece (luego manda la sombra del sol)
     const beachK = 1 - k;
     blobs[0].set(shell.position.x, shell.position.z, 0.4 * beach.s * beachK, 1.06 * beach.s * beachK);
-    setBlob(1, -0.1, 0.45, 2.3, 3.4, smooth(0.3, 0.52, p));
+    setBlob(1, -0.4, 0.5, 2.2, 3.8, smooth(0.3, 0.52, p));
     setBlob(2, -4.3, 0.8, 1.7, 2.1, smooth(0.28, 0.55, p));
     setBlob(3, -2.0, -4.05, 1.35, 3.0, smooth(0.34, 0.64, p));
     setBlob(4, 0.22, 5.05, 1.2, 1.6, smooth(0.6, 0.76, p));

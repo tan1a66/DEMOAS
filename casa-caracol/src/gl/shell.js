@@ -50,7 +50,7 @@ export const HOUSE_SPIRE = {
   bLow: 0.5,
   drop: 0.8,
   spikeLen: 0.4,
-  spikeLenTop: 1.35,
+  spikeLenTop: 1.12,
   spikeTilt: 0.72,
   spikeTiltTop: 0.1,
   spikeFrom: [0.02, 0.2],
