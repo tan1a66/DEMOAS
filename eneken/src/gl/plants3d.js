@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { patch } from './core.js';
-import { PIT_K } from './courtyard.js';
+import { PIT_K, studioPoint } from './courtyard.js';
 import { H, PS } from './layout.js';
 
 const URLS = {
@@ -67,8 +67,9 @@ export async function buildPlants3D(parent, manager) {
   // alberi sulla home (ai lati della scultura) e sul bastione della storia (ai lati dell'ufficio)
   const extra = [
     ['tree', H.x - 5.4, H.z + 3.6, 2.6, 1.4, H.y], ['tree', H.x + 5.4, H.z + 3.4, 2.4, 0.4, H.y],
-    ['tree', PS.x - 6.0 * 0.822 - 4.4 * 0.569, PS.z + 6.0 * 0.569 - 4.4 * 0.822, 2.4, 0.9, PS.y], ['tree', PS.x - 6.95 * 0.822 + 2.5 * 0.569, PS.z + 6.95 * 0.569 + 2.5 * 0.822, 2.3, 3.3, PS.y],
   ];
+  // sul bastione della storia: dal lato senza scala, uno accanto all'edificio e uno accanto al capannone dietro
+  for (const [dx, dz, s, r] of [[-6.6, -8.6, 2.4, 0.9], [-6.8, -19.2, 2.3, 3.3]]) { const v = studioPoint(dx, 0, dz); extra.push(['tree', v.x, v.z, s, r, PS.y]); }
   for (let [kind, x, z, s, rot, y = 0] of [...LAYOUT, ...extra]) {
     // le piante attorno al salotto seguono il suo ingrandimento
     if (kind !== 'tree' && y === 0 && Math.hypot(x, z) < 5) { x *= PIT_K; z *= PIT_K; s *= 1.25; }

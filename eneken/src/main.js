@@ -237,52 +237,86 @@ const loaded = new Promise((r) => (loadedResolved = r));
 function onLoaded() { loadedResolved(); }
 
 // ---------------------------------------------------------------- scroll
-// Lo scroll guida tutto e nulla si muove senza scroll. Ogni tappa è obbligatoria: un gesto (rotella,
-// trackpad, dito) porta al massimo fino alla tappa successiva e lì si ferma, anche con l'inerzia;
-// per ripartire serve un gesto nuovo, a camera ferma.
+// Lo scroll guida tutto e nulla si muove senza scroll, e risponde sempre. Le tappe sono "scatti": un gesto
+// (rotella, trackpad, dito) porta al massimo fino alla tappa successiva, lì la camera si posa un attimo
+// (STOP_MS) e chi continua a scrollare riparte subito; un tocco nuovo del dito riparte all'istante.
+// Dove non c'è più strada (la home senza scegliere, la fine di un percorso) lo scroll dà comunque un segno:
+// le scale si accendono, la freccia indietro pulsa.
+const STOP_MS = 280;
 const target = { p: 0 };
-let navigating = false;
-const gesture = { t: 0, abs: 0, lo: 0, hi: 0, live: false, holdUntil: 0, atStop: false };
+let navigating = false, travelAnim = null;
+const gesture = { t: 0, abs: 0, lo: 0, hi: 0, live: false, holdUntil: 0, atStop: false, moved: false };
 const stopPx = () => director.stops().map((s) => s * lenis.limit);
-function newGesture(now) {
-  // limiti del gesto: la tappa prima e quella dopo la posizione attuale (se si è su una tappa, le vicine)
-  // dopo una tappa si riparte solo a camera ferma
-  if (gesture.atStop && (now < gesture.holdUntil || Math.abs(lenis.targetScroll - lenis.animatedScroll) > 3 || Math.abs(target.p - smooth.p) > 0.002)) {
-    gesture.live = false;
-    return;
-  }
+function newGesture(now, force = false) {
+  if (gesture.atStop && !force && now < gesture.holdUntil) { gesture.live = false; return; }
   gesture.atStop = false;
-  const y = lenis.animatedScroll, sp = stopPx();
+  // limiti del gesto: la tappa prima e quella dopo la posizione attuale (se si è su una tappa, le vicine)
+  const y = lenis.targetScroll, sp = stopPx();
   let lo = 0, hi = lenis.limit;
   for (const v of sp) { if (v < y - 3) lo = v; else if (v > y + 3) { hi = v; break; } }
-  // dalla home si prosegue solo scegliendo una strada (clic sulla scala)
-  if (!director.branch) hi = Math.min(hi, sp[0]);
-  else hi = Math.min(hi, sp[sp.length - 1]);   // oltre l'ultima tappa non c'è niente: lo scroll si ferma lì
+  // dalla home si prosegue solo scegliendo una strada (tocco sulla scala); oltre l'ultima tappa non c'è niente
+  hi = Math.min(hi, director.branch ? sp[sp.length - 1] : sp[0]);
   gesture.lo = lo; gesture.hi = hi;
   gesture.live = true;
 }
+let nudgeUntil = 0;
+function nudge(now) {
+  // si spinge oltre la fine della strada: segno visibile, mai un muro muto
+  if (now < nudgeUntil) return;
+  nudgeUntil = now + 1400;
+  if (!director.branch) { glowNudge = now + 1400; return; }
+  const b = $('#back'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');
+}
 function clampTo(to, now) {
   const c = Math.min(gesture.hi, Math.max(gesture.lo, to));
-  // arrivati a una tappa: il gesto finisce lì e la camera resta ferma un momento
   if ((c === gesture.hi && to >= gesture.hi) || (c === gesture.lo && to <= gesture.lo)) {
-    if (stopPx().some((v) => Math.abs(v - c) < 2)) { gesture.live = false; gesture.atStop = true; gesture.holdUntil = now + 1000; }
+    if (stopPx().some((v) => Math.abs(v - c) < 2)) {
+      // arrivati a una tappa: la camera si posa un attimo
+      if (gesture.live && Math.abs(to - c) > 0.5 && Math.abs(lenis.targetScroll - c) < 2) {
+        // già ferma lì e si spinge ancora oltre: alla fine della strada, segnalalo
+        const sp = stopPx(), last = director.branch ? sp[sp.length - 1] : sp[0];
+        if (to > c && Math.abs(c - last) < 2) nudge(now);
+      }
+      gesture.live = false; gesture.atStop = true; gesture.holdUntil = now + STOP_MS;
+    }
   }
   return c;
+}
+function cancelTravel() {
+  // il volo automatico (dopo il tocco su una scala) si interrompe appena si scrolla: comanda chi scrolla
+  const t = travelAnim; travelAnim = null;
+  lenis.scrollTo(lenis.animatedScroll, { immediate: true, force: true });
+  navigating = false;
+  if (t && t.done) t.done();
 }
 function gate(d) {
   const ev = d.event, now = performance.now();
   const block = () => { if (ev.cancelable) ev.preventDefault(); return false; };
   if (ev.ctrlKey) return true;                       // zoom del trackpad: al browser
-  if (!introDone || navigating || cutting || lbOpen) return block();
-  if (ev.type === 'touchstart') { gesture.moved = false; newGesture(now); return true; }
-  if (ev.type === 'touchmove') gesture.moved = true;
+  let fresh = false, inertia = false, abs = 0;
+  if (ev.type === 'wheel') {
+    // gesto nuovo: dopo una pausa, o un colpo deciso quando l'inerzia del precedente era già quasi spenta
+    abs = Math.abs(d.deltaY);
+    fresh = now - gesture.t > 180 || (abs > 24 && abs > gesture.abs * 2.5 && gesture.abs < 12);
+    // l'inerzia del trackpad: valori piccoli che calano soltanto (la rotella del mouse dà scatti grandi e uguali)
+    inertia = !fresh && abs <= gesture.abs + 0.5 && abs < 50;
+    gesture.t = now; gesture.abs = abs;
+  }
+  if (!introDone || cutting || lbOpen) return block();
+  if (navigating) {
+    const wants = ev.type === 'touchstart' || (ev.type === 'wheel' && fresh);
+    if (!(travelAnim && wants && now - travelAnim.start > 300)) return block();
+    cancelTravel(); gesture.atStop = false;
+  }
+  if (ev.type === 'touchstart') { gesture.moved = false; newGesture(now, true); return true; }
+  if (ev.type === 'touchmove') { gesture.moved = true; if (!gesture.live) newGesture(now); }   // il dito che continua riparte dopo la sosta
   // un tocco senza movimento è un clic (menu, scale, segnaposto): niente preventDefault, o il clic non arriva
   if (ev.type === 'touchend' && !gesture.moved) return false;
   if (ev.type === 'wheel') {
-    // gesto nuovo: dopo una pausa, o un colpo deciso quando l'inerzia del precedente era già quasi spenta
-    const abs = Math.abs(d.deltaY);
-    if (now - gesture.t > 220 || (abs > 30 && abs > gesture.abs * 3 && gesture.abs < 10)) newGesture(now);
-    gesture.t = now; gesture.abs = abs;
+    // un gesto nuovo parte subito; chi continua a scrollare su una tappa riparte dopo la sosta;
+    // la sola inerzia di un colpo già dato si ferma sulla tappa (ma mai a lungo)
+    if (fresh) newGesture(now, !gesture.atStop);
+    else if (!gesture.live && abs > 2 && (!inertia || now > gesture.holdUntil + 620)) newGesture(now);
   }
   if (!gesture.live) return block();
   if (ev.type === 'touchend') {
@@ -294,9 +328,7 @@ function gate(d) {
     return block();
   }
   const ts = lenis.targetScroll, to = clampTo(ts + d.deltaY, now);
-  if (Math.abs(to - ts) < 0.5) {
-    return block();
-  }
+  if (Math.abs(to - ts) < 0.5) return block();
   d.deltaY = to - ts;
   return true;
 }
@@ -312,12 +344,18 @@ const ease = (x) => 0.5 - 0.5 * Math.cos(Math.PI * x);
 function travel(to, done) {
   navigating = true;
   const dur = 2.4 + Math.abs(to - target.p) * 7;
+  const me = travelAnim = { start: performance.now(), done };
   lenis.scrollTo(to * lenis.limit, {
     duration: dur, force: true, easing: ease,
-    onComplete: () => { navigating = false; gesture.live = false; gesture.atStop = true; gesture.holdUntil = performance.now() + 300; if (done) done(); },
+    onComplete: () => {
+      if (travelAnim !== me) return;
+      travelAnim = null; navigating = false;
+      gesture.live = false; gesture.atStop = true; gesture.holdUntil = performance.now() + STOP_MS;
+      if (done) done();
+    },
   });
 }
-let glowHold = null, atHome = false;
+let glowHold = null, glowNudge = 0, atHome = false;
 const goTo = (i) => {
   if (!introDone || navigating || cutting) return;
   const want = BRANCH[i];
@@ -348,7 +386,7 @@ function backHome(then) {
         k: 1, duration: 1.8, ease: 'sine.out',
         onComplete: () => {
           cutting = false; navigating = false;
-          gesture.live = false; gesture.atStop = true; gesture.holdUntil = performance.now() + 300;
+          gesture.live = false; gesture.atStop = true; gesture.holdUntil = performance.now() + STOP_MS;
           if (then) then();
         },
       });
@@ -568,6 +606,7 @@ function tick() {
     want.hist = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 2.1));
     want.cont = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 2.1 + Math.PI));
     if (hover) want[hover] = 1;
+    if (performance.now() < glowNudge) want.hist = want.cont = 1;   // si scrolla alla home: le strade si accendono
   }
   if (glowHold) want[glowHold] = 1;
   for (const k of ['hist', 'cont']) glow[k] += (want[k] - glow[k]) * (1 - Math.exp(-dt * 6));

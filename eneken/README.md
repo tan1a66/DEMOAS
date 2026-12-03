@@ -21,12 +21,17 @@ Ispirazione di esperienza: ORVAE (Undream Studio, Awwwards) — un mondo di arch
 7 lastre di legno, e sotto solo il nome). Da lì due scale che pulsano di luce: un tocco e si sale.
 - [x] **Entrata** — la carta si apre direttamente sulla grande scala che sale dalle nuvole; scrollando si arriva alla home
 - [x] **Scale della home** — restano del loro colore; un'aura calda pulsa intorno e invita a toccarle
-- [x] **Scroll** — guida tutto; senza scroll la camera è ferma; ogni tappa è obbligatoria
+- [x] **Scroll** — guida tutto e risponde sempre: senza scroll la camera è ferma; un colpo (anche con l'inerzia)
+      si ferma sulla tappa successiva, chi continua a scrollare riparte dopo un attimo, un tocco nuovo riparte subito.
+      Il volo dopo il tocco su una scala si interrompe scrollando. Dove la strada finisce lo scroll dà un segno: alla
+      home le scale si accendono, alla fine di un percorso la freccia indietro pulsa
 - [x] **Historia** — l'edificio di Enekén ricostruito dal video e dalle foto dello studio (`src/gl/office.js`):
       cemento a vista in casseri di tavole; su strada il bovindo con le veneziane, il portone grigio con le punte,
       l'ingresso rientrato con le palme; sul fianco il vetrocemento 4 × 5 con la finestra, la scala con il parapetto a
       gradoni (parte più indietro e sale alla porta sotto la pensilina), la grata con le ante, la finestra con la grata,
-      il finestrone. Il magazzino-taller è nascosto: si entra dal retro. Tre tappe: 1 fuori, il fianco della scala;
+      il finestrone. Il taller è fuori, nascosto dietro l'edificio, su un bastione più grande: un capannone con colonne
+      d'acciaio, tetto di lamiera con i lucernari, il fianco in lamiera e sul fondo la gelosia di mattoni; si entra dal
+      lato aperto, passando lungo la scala. Tre tappe: 1 fuori, il fianco della scala (il capannone si vede dietro);
       2 nel taller (Miguel Tapia, il ceppo con la testa scolpita, la "I" arrugginita, ceppi, attrezzi); 3 su per la
       scala, nell'ufficio sotto il tetto a falde con l'oblò: gli scaffali zincati con i plastici e i progetti (ogni quadro
       apre la sua galleria). Dentro anche il lungo tavolo chiaro, le sedie bianche, le piante, la vetrata a capanna e la

@@ -23,7 +23,7 @@ import { OBRAS } from './obras.js';
 export const BLD = { zF: -4.65, zB: -15.4, x: 4, t: 0.3, y1: 3.6, eave: 6.5, ridge: 8.2, yP: 8.6 };
 export const EXT_STAIR = { x: -4.6, w: 1.2, z0: -6.5, z1: -11.9, n: 18 };   // fuori, lungo il fianco
 export const UP_DOOR = { z0: -13.1, z1: -12.2, y1: 5.8 };                  // in cima alla scala
-export const BACK_DOOR = { x0: -3.7, x1: -1.6, h: 2.8 };                   // il magazzino, dal retro
+export const SHED = { x0: -4.6, x1: 4.6, z0: -15.6, z1: -23.6, h0: 4.0, h1: 4.6 };   // il taller: un capannone dietro
 
 const canvasTex = (w, h, draw, repeat) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -203,10 +203,10 @@ export function buildOffice({ add, group, chukum }) {
     anchor(add(g, mConc)).position.x = -XW + T;
   }
   // fondo: l'apertura nascosta del magazzino (piano terra) e l'oblò (in alto, nella capanna)
-  const BD = BACK_DOOR, OC = { y: 7.6, r: 0.42 };
+  const OC = { y: 7.6, r: 0.42 };
   {
     const sh = new THREE.Shape();
-    sh.moveTo(-XW, 0); sh.lineTo(BD.x0, 0); sh.lineTo(BD.x0, BD.h); sh.lineTo(BD.x1, BD.h); sh.lineTo(BD.x1, 0); sh.lineTo(XW, 0); sh.lineTo(XW, YP); sh.lineTo(-XW, YP); sh.lineTo(-XW, 0);
+    sh.moveTo(-XW, 0); sh.lineTo(XW, 0); sh.lineTo(XW, YP); sh.lineTo(-XW, YP); sh.lineTo(-XW, 0);
     const o = new THREE.Path(); o.absarc(0, OC.y, OC.r, 0, Math.PI * 2, true); sh.holes.push(o);
     add(new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: false, curveSegments: 40 }), mConc).position.set(0, 0, zB);
   }
@@ -327,54 +327,79 @@ export function buildOffice({ add, group, chukum }) {
     for (const zz of [-9.0, -11.3]) box(0.06, 0.12, 0.05, mSteel, xo + 0.02, 1.1, zz, { cast: false });
   }
 
-  // ---------------------------------------------------------------- piano terra: il magazzino-taller (entrata dal retro)
-  plane(X1 - X0, ZF - ZB, mFloorT, 0, 0.004, (ZF + ZB) / 2).rotation.x = -Math.PI / 2;
-  {
-    const c = plane(ZF - ZB, X1 - X0, mCorrCeil, 0, Y1 - 0.26, (ZF + ZB) / 2); c.rotation.x = Math.PI / 2; c.rotation.z = Math.PI / 2;
-    for (const x of [-1.3, 1.6]) { const s = plane(0.55, ZF - ZB - 0.6, mSky, x, Y1 - 0.27, (ZF + ZB) / 2); s.rotation.x = Math.PI / 2; }
-    for (const z of [-6.8, -9.8, -12.8]) { box(X1 - X0, 0.24, 0.03, mSteel, 0, Y1 - 0.4, z, { cast: false }); box(X1 - X0, 0.025, 0.16, mSteel, 0, Y1 - 0.52, z, { cast: false }); }
+  // ---------------------------------------------------------------- il taller: il capannone dietro l'edificio (nascosto)
+  // colonne d'acciaio, tetto di lamiera a una falda con i lucernari, il fianco lungo chiuso in lamiera, sul fondo la
+  // lamiera in basso e la gelosia di mattoni in alto; il lato della scala è aperto (si entra da lì)
+  const SH = SHED, SZC = (SH.z0 + SH.z1) / 2, SW = SH.x1 - SH.x0, SD = SH.z0 - SH.z1;
+  const roofY = (x) => SH.h0 + (x - SH.x0) / SW * (SH.h1 - SH.h0);
+  plane(SW, SD, mFloorT, (SH.x0 + SH.x1) / 2, 0.006, SZC).rotation.x = -Math.PI / 2;
+  for (const x of [SH.x0 + 0.08, 0, SH.x1 - 0.08]) for (const z of [SH.z0 - 0.08, SZC, SH.z1 + 0.08]) {
+    if (x === 0 && z === SZC) continue;
+    const h = roofY(x); box(0.16, h, 0.16, mSteel, x, h / 2, z);
   }
-  plane(ZF - ZB, Y1 - 0.26, mCorrWall, X0 + 0.01, (Y1 - 0.26) / 2, (ZF + ZB) / 2, Math.PI / 2);   // lamiera sul fianco
-  // scaffali di ferro pieni di ceppi, contro la facciata (si vedono entrando dal retro)
   {
-    const levels = [0.05, 0.82, 1.59, 2.36];
-    for (const [xa, xb] of [[X0 + 0.1, -0.4], [0.0, X1 - 0.1]]) {
-      for (const xx of [xa, xb]) for (const zz of [ZF - 0.05, ZF - 0.85]) box(0.05, Y1 - 0.45, 0.05, mGalv, xx, (Y1 - 0.45) / 2, zz, { cast: false });
+    const len = Math.hypot(SW + 0.4, SH.h1 - SH.h0), ang = Math.atan2(SH.h1 - SH.h0, SW + 0.4);
+    const r = plane(len, SD + 0.5, mCorrCeil, (SH.x0 + SH.x1) / 2, (SH.h0 + SH.h1) / 2 + 0.06, SZC, 0, { cast: true });
+    r.rotation.order = 'ZXY'; r.rotation.x = -Math.PI / 2; r.rotation.z = ang;
+    for (const z of [SZC - 2.2, SZC + 2.2]) { const k = plane(len - 0.8, 0.55, mSky, (SH.x0 + SH.x1) / 2, (SH.h0 + SH.h1) / 2 + 0.02, z); k.rotation.order = 'ZXY'; k.rotation.x = Math.PI / 2; k.rotation.z = ang; }
+    for (const z of [SH.z0 - 0.08, SZC, SH.z1 + 0.08]) { const bm = box(len, 0.22, 0.08, mSteel, (SH.x0 + SH.x1) / 2, (SH.h0 + SH.h1) / 2 - 0.12, z, { cast: false }); bm.rotation.z = ang; }
+    for (const x of [SH.x0 + 0.08, 0, SH.x1 - 0.08]) box(0.08, 0.18, SD, mSteel, x, roofY(x) - 0.1, SZC, { cast: false });
+  }
+  // fianco lungo chiuso in lamiera; sul fondo lamiera in basso e la gelosia di mattoni in alto
+  plane(SD, roofY(SH.x1) - 0.1, mCorrWall, SH.x1 + 0.02, (roofY(SH.x1) - 0.1) / 2, SZC, -Math.PI / 2, { cast: true });
+  {
+    const latT = canvasTex(64, 32, (g) => {
+      g.fillStyle = '#9c5a3c'; g.fillRect(0, 0, 64, 32);
+      g.fillStyle = '#2a1a12'; for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) g.fillRect(4 + i * 16 + (j % 2) * 4, 4 + j * 16, 8, 8);
+    }, [9, 2]);
+    const mLat = std('lattice', { map: latT, roughness: 0.9 });
+    plane(SW, 2.4, mCorrWall, (SH.x0 + SH.x1) / 2, 1.2, SH.z1 - 0.02, 0, { cast: true });
+    plane(SW, 1.4, mLat, (SH.x0 + SH.x1) / 2, 3.1, SH.z1 - 0.02, 0, { cast: true });
+  }
+  // un telo azzurro appeso sul lato aperto, verso il fondo
+  { const tp = plane(2.2, 2.0, std('tarp', { color: 0x6f93a8, roughness: 0.9, side: THREE.DoubleSide }), SH.x0 - 0.05, 3.0, SH.z1 + 1.4, Math.PI / 2); tp.rotation.z = 0.25; }
+  // scaffali di ferro pieni di ceppi, contro il fianco chiuso (di fronte all'entrata)
+  {
+    const levels = [0.05, 0.82, 1.59, 2.36], xr = SH.x1 - 0.1, D2 = 0.85;
+    for (const [za, zb] of [[SH.z0 - 0.4, SZC + 0.2], [SZC - 0.2, SH.z1 + 0.4]]) {
+      for (const zz of [za, zb]) for (const xx of [xr, xr - D2]) box(0.05, 3.3, 0.05, mGalv, xx, 1.65, zz, { cast: false });
       for (const y of levels) {
-        box(xb - xa, 0.03, 0.85, mGalv, (xa + xb) / 2, y, ZF - 0.45, { cast: false });
-        let xx = xa + 0.2, i = 0;
-        while (xx < xb - 0.2) {
+        box(D2, 0.03, za - zb, mGalv, xr - D2 / 2, y, (za + zb) / 2, { cast: false });
+        let zz = za - 0.2, i = 0;
+        while (zz > zb + 0.2) {
           const r = 0.11 + 0.08 * Math.abs(Math.sin(i * 2.3 + y * 5)), L = 0.55 + 0.25 * Math.abs(Math.sin(i * 1.3 + y));
-          const lg = add(new THREE.CylinderGeometry(r, r * 1.04, L, 14), mBark); lg.rotation.x = Math.PI / 2; lg.position.set(xx + r, y + r + 0.015, ZF - 0.08 - L / 2);
-          const cap = add(new THREE.CircleGeometry(r * 0.96, 14), mEnd, { cast: false }); cap.rotation.y = Math.PI; cap.position.set(xx + r, y + r + 0.015, ZF - 0.08 - L - 0.002);
-          xx += 2 * r + 0.03; i++;
+          const lg = add(new THREE.CylinderGeometry(r, r * 1.04, L, 14), mBark); lg.rotation.z = Math.PI / 2; lg.position.set(xr - 0.08 - L / 2, y + r + 0.015, zz - r);
+          const cap = add(new THREE.CircleGeometry(r * 0.96, 14), mEnd, { cast: false }); cap.rotation.y = -Math.PI / 2; cap.position.set(xr - 0.08 - L - 0.002, y + r + 0.015, zz - r);
+          zz -= 2 * r + 0.03; i++;
         }
       }
     }
-    for (let i = 0; i < 14; i++) {
-      const p = add(new THREE.CylinderGeometry(0.03, 0.03, 2.9, 8), mLight); p.position.set(-3.2 + i * 0.22, 1.42, ZF - 1.15); p.rotation.x = 0.28; p.rotation.z = (i % 3 - 1) * 0.05;
+    for (let i = 0; i < 16; i++) {
+      const p = add(new THREE.CylinderGeometry(0.03, 0.03, 2.9, 8), mLight); p.position.set(xr - D2 - 0.3, 1.42, SH.z0 - 0.6 - i * 0.24); p.rotation.z = -0.28; p.rotation.x = (i % 3 - 1) * 0.05;
     }
+    // due grossi tronchi a terra
+    for (const [zz, r] of [[SH.z0 - 1.0, 0.36], [SH.z0 - 1.9, 0.3]]) { const t = add(new THREE.CylinderGeometry(r, r * 1.05, 1.6, 18), mBark); t.rotation.x = Math.PI / 2; t.rotation.z = 0.3; t.position.set(1.6, r, zz); }
   }
-  // la parete degli attrezzi sul fianco opposto
+  // la parete degli attrezzi sul fondo: sgorbie, mazzuoli, il compasso, la maschera, la mola gialla
   {
-    const zc = -10.4, xw = X1;
-    plane(2.4, 1.5, mPly, xw - 0.02, 1.75, zc, -Math.PI / 2);
-    box(0.25, 0.03, 2.1, mWood, xw - 0.13, 1.42, zc, { cast: false });
+    const xc = -0.8, zw = SH.z1 + 0.06;
+    plane(2.4, 1.5, mPly, xc, 1.75, zw, 0);
+    box(2.1, 0.03, 0.25, mWood, xc, 1.42, zw + 0.13, { cast: false });
     for (let i = 0; i < 9; i++) {
-      const zz = zc - 0.9 + i * 0.22;
-      const hd = add(new THREE.CylinderGeometry(0.025, 0.03, 0.16, 10), mLight, { cast: false }); hd.position.set(xw - 0.12, 1.55, zz);
-      const bl = add(new THREE.CylinderGeometry(0.008, 0.012, 0.18, 6), mSteel, { cast: false }); bl.position.set(xw - 0.12, 1.38, zz);
+      const xx = xc - 0.9 + i * 0.22;
+      const hd = add(new THREE.CylinderGeometry(0.025, 0.03, 0.16, 10), mLight, { cast: false }); hd.position.set(xx, 1.55, zw + 0.12);
+      const bl = add(new THREE.CylinderGeometry(0.008, 0.012, 0.18, 6), mSteel, { cast: false }); bl.position.set(xx, 1.38, zw + 0.12);
     }
-    for (let i = 0; i < 4; i++) { const m = add(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 14), mLight, { cast: false }); m.rotation.z = Math.PI / 2; m.position.set(xw - 0.12, 2.15, zc - 0.6 + i * 0.32); }
-    const cp = add(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 6), mSteel, { cast: false }); cp.position.set(xw - 0.06, 2.1, zc + 0.75); cp.rotation.x = 0.35;
-    const cp2 = add(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 6), mSteel, { cast: false }); cp2.position.set(xw - 0.06, 2.1, zc + 0.9); cp2.rotation.x = -0.35;
-    box(0.12, 0.16, 0.24, mWhite, xw - 0.1, 2.35, zc + 0.35, { cast: false });
-    box(0.5, 0.06, 0.9, mWood, xw - 0.25, 0.75, zc + 0.2);
-    box(0.3, 0.26, 0.45, mYellow, xw - 0.25, 0.91, zc + 0.2);
-    for (const dz of [-0.3, 0.3]) { const wd = add(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 20), mGrey); wd.rotation.x = Math.PI / 2; wd.position.set(xw - 0.25, 0.95, zc + 0.2 + dz); }
+    for (let i = 0; i < 4; i++) { const m = add(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 14), mLight, { cast: false }); m.rotation.x = Math.PI / 2; m.position.set(xc - 0.6 + i * 0.32, 2.15, zw + 0.12); }
+    const cp = add(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 6), mSteel, { cast: false }); cp.position.set(xc + 0.75, 2.1, zw + 0.06); cp.rotation.z = 0.35;
+    const cp2 = add(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 6), mSteel, { cast: false }); cp2.position.set(xc + 0.9, 2.1, zw + 0.06); cp2.rotation.z = -0.35;
+    box(0.24, 0.16, 0.12, mWhite, xc + 0.35, 2.35, zw + 0.1, { cast: false });
+    box(0.9, 0.06, 0.5, mWood, xc + 0.2, 0.75, zw + 0.25);
+    box(0.45, 0.26, 0.3, mYellow, xc + 0.2, 0.91, zw + 0.25);
+    for (const dx of [-0.3, 0.3]) { const wd = add(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 20), mGrey); wd.rotation.z = Math.PI / 2; wd.position.set(xc + 0.2 + dx, 0.95, zw + 0.25); }
   }
-  // il ceppo con la testa scolpita, la "I" arrugginita
-  const STUMP = { x: 0.4, z: -9.4 };
+  // il ceppo con la testa scolpita, la "I" arrugginita, i trucioli
+  const STUMP = { x: 1.0, z: SZC - 0.2 };
   {
     const st = add(new THREE.CylinderGeometry(0.46, 0.52, 0.66, 28), mBark); st.position.set(STUMP.x, 0.33, STUMP.z);
     const top = add(new THREE.CircleGeometry(0.455, 28), mEnd, { cast: false }); top.rotation.x = -Math.PI / 2; top.position.set(STUMP.x, 0.661, STUMP.z);
@@ -388,7 +413,7 @@ export function buildOffice({ add, group, chukum }) {
     }
     hg.computeVertexNormals();
     const mHead = chukum('#dcb48a', 'carvedHead', { tri: 2.4, normal: 0.8, mottle: 0.3, rough: 0.75, gobo: false }); mHead.flatShading = true;
-    const head = add(hg, mHead); head.position.set(STUMP.x, 0.89, STUMP.z); head.rotation.y = 2.6;
+    const head = add(hg, mHead); head.position.set(STUMP.x, 0.89, STUMP.z); head.rotation.y = 1.4;
     const chips = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.006, 0.025), mLight, 180);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     let sd = 11; const R = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
@@ -399,18 +424,18 @@ export function buildOffice({ add, group, chukum }) {
       chips.setMatrixAt(i, m4);
     }
     chips.position.set(STUMP.x, 0, STUMP.z); chips.receiveShadow = true; group.add(chips);
-    const ix = STUMP.x - 0.9, iz = STUMP.z - 0.1;
+    const ix = STUMP.x - 0.35, iz = STUMP.z - 1.15;   // di lato: non copre la testa
     box(0.12, 1.4, 0.12, mRust, ix, 0.78, iz);
-    box(0.62, 0.09, 0.16, mRust, ix, 1.47, iz);
-    box(0.7, 0.07, 0.14, mRust, ix, 0.08, iz);
-    box(0.14, 0.07, 0.62, mRust, ix, 0.08, iz);
+    box(0.16, 0.09, 0.62, mRust, ix, 1.47, iz);
+    box(0.14, 0.07, 0.7, mRust, ix, 0.08, iz);
+    box(0.62, 0.07, 0.14, mRust, ix, 0.08, iz);
   }
-  { const d = add(new THREE.CylinderGeometry(0.78, 0.78, 0.07, 48), mLight); d.position.set(2.2, 0.78, -12.6);
-    box(0.08, 0.74, 0.9, mWood, 1.75, 0.37, -12.6); box(0.08, 0.74, 0.9, mWood, 2.65, 0.37, -12.6); }
-  for (let i = 0; i < 9; i++) box(0.26, 0.045, 2.3, mWood, 2.95 + (i % 2) * 0.02, 0.03 + i * 0.05, -7.8);
-  for (const [w, d, x, z] of [[2.2, 0.06, -1.6, -7.0], [2.2, 0.06, -1.6, -8.6], [0.06, 1.6, -2.7, -7.8], [0.06, 1.6, -0.5, -7.8]]) box(w, 0.28, d, mPly, x, 0.14, z);
-  const lt = new THREE.PointLight(0xfff1dc, 9, 11, 1.5); lt.position.set(0.4, Y1 - 0.8, -10.0); group.add(lt);
-  const lt2 = new THREE.PointLight(0xffd9b0, 4, 7, 1.6); lt2.position.set(-2.4, 2.2, -13.6); group.add(lt2);
+  // il piano tondo di legno sul cavalletto, le tavole accatastate, il telaio di tavole a terra
+  { const d = add(new THREE.CylinderGeometry(0.78, 0.78, 0.07, 48), mLight); d.position.set(-1.9, 0.78, SH.z1 + 1.6);
+    box(0.9, 0.74, 0.08, mWood, -1.9, 0.37, SH.z1 + 1.15); box(0.9, 0.74, 0.08, mWood, -1.9, 0.37, SH.z1 + 2.05); }
+  for (let i = 0; i < 9; i++) box(2.3, 0.045, 0.26, mWood, 0.4, 0.03 + i * 0.05, SH.z0 - 0.55 + (i % 2) * 0.02);
+  for (const [w, d, x, z] of [[2.2, 0.06, -1.5, SH.z0 - 1.6], [2.2, 0.06, -1.5, SH.z0 - 3.2], [0.06, 1.6, -2.6, SH.z0 - 2.4], [0.06, 1.6, -0.4, SH.z0 - 2.4]]) box(w, 0.28, d, mPly, x, 0.14, z);
+  const lt = new THREE.PointLight(0xfff1dc, 9, 12, 1.5); lt.position.set(0.4, 3.4, SZC); group.add(lt);
 
   // ---------------------------------------------------------------- piano di sopra: l'ufficio sotto il tetto a falde
   const YF = Y1, PZ = -8.6;   // pavimento; la vetrata che divide la sala davanti dalla stanza lunga

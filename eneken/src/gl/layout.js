@@ -15,7 +15,7 @@ export const BASE = -20;        // fondo dei basamenti (nascosto nelle nuvole)
 // il salotto di Casa Skoura resta al centro del mondo (la piscina è il riferimento dell'acqua)
 export const P1 = { x: 0, y: 0, z: -1, r: 10 };          // CONTATTI
 export const H = { x: -14, y: -4, z: 20, r: 7 };          // HOME: il logo di legno
-export const PS = { x: -32, y: 3.2, z: -8, r: 8.6 };      // STORIA: l'ufficio di Enekén
+export const PS = { x: -32, y: 3.2, z: -8, r: 12 };        // STORIA: l'edificio di Enekén e, dietro, il taller
 
 // curva di Bézier quadratica sul piano, percorsa a velocità costante (u = frazione della lunghezza)
 export function flatCurve(S, C, E) {
@@ -53,7 +53,7 @@ export const ENTRY_STAIR = {
 
 // lo studio (l'ufficio) sul suo bastione: la facciata guarda la scala che arriva
 export const STUDIO = {
-  x: PS.x, y: PS.y, z: PS.z, zc: -9.6,
+  x: PS.x, y: PS.y, z: PS.z, zc: -13.8,   // il centro del bastione cade a metà tra l'edificio e il capannone dietro
   rot: Math.atan2(HIST_STAIR.arrive.x, HIST_STAIR.arrive.z),
 };
 
