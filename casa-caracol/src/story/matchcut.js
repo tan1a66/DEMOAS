@@ -37,7 +37,7 @@ export const MATCH_CUT = {
     rotationY: 180,
     scale: 1,
     // la concha de la playa termina aquí: es el tejado de la casa principal
-    roof: { position: [-1.25, 3.15, 0.75], rotationY: 150, scale: 2.4 },
+    roof: { position: [-1.25, 2.86, 0.72], rotationY: 150, scale: 2.4 },
     // ajustes finos de cada pieza (desplazamiento sobre la planta medida en la foto)
     terrace: { position: [0, 0, 0], rotationY: 0, scale: 1 },
     main: { position: [0, 0, 0], rotationY: 0, scale: 1 },

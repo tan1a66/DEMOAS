@@ -284,7 +284,9 @@ const boot = async () => {
     }
     // tinta sobre arena, blanco sobre cielo o foto (según lo que hay detrás del texto)
     const skyBehind = smooth(0.06, 0.32, rig.topRayY ?? -1);
-    const tone = skyBehind * (1 - ui.leave);
+    // sobre la selva oscura (vista de dron) los textos pasan también a blanco
+    const jungleBehind = smooth(0.42, 0.62, ENV.reducedMotion ? (state.assemble < 0.5 ? 0 : 1) : state.assemble);
+    const tone = Math.max(skyBehind, jungleBehind) * (1 - ui.leave);
     if (Math.abs(tone - toneShown) > 0.004) {
       toneShown = tone;
       setTone(tone);

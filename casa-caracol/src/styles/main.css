@@ -134,6 +134,10 @@ a {
   pointer-events: auto;
 }
 
+.nav {
+  text-shadow: 0 1px 14px rgba(16, 38, 58, calc(var(--tone) * 0.45));
+}
+
 .nav__logo {
   font-family: var(--serif);
   font-weight: 380;

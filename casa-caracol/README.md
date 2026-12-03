@@ -27,6 +27,7 @@ npm run build:preview   # UN SOLO file HTML in dist-preview/index.html, da aprir
 - [x] **Fase 1**: setup, loader con caustica, spiaggia (sabbia, onda, caustiche), discesa della camera, match cut con pannello di debug, audio del mare, ES/EN
 - [x] **Fase 1b**: la conchiglia diventa la casa (plastico stilizzato), match cut sulla foto aerea, menu
 - [x] Galería con le prime foto, sezione Historia (testo provvisorio, "en construcción")
+- [x] Plastico fedele alle foto (spira a gradoni con corna, torre con oblò, arco con loggia, Caracolito, cupola), ombre del sole, meta tag di condivisione con `og.jpg` generata dal plastico
 - [ ] Fase 2: tunnel di madreperla + sezioni della casa con foto reali
 - [ ] Fase 3: finale in spiaggia, CTA, meta tag/OG, versione statica senza WebGL, rifiniture di performance
 

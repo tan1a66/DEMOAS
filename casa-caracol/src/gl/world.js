@@ -40,8 +40,14 @@ export const createWorld = async (stage) => {
 
   // ── la playa se convierte en el jardín de la casa ──
   const W = CONFIG.wave;
+  // la sombra se recalcula a saltos (no en cada fotograma del scroll): ahorra GPU en iPhone
+  let shadowP = -1;
   const setAssemble = (p, force = false) => {
-    if (house.update(p, force)) sun.dirty = true;
+    const changed = house.update(p, force);
+    if (changed && (force || Math.abs(p - shadowP) > 0.006 || (p >= 0.999 && shadowP < 0.999))) {
+      sun.dirty = true;
+      shadowP = p;
+    }
     U.uShadowOn.value = smooth(0.72, 0.9, p);
     U.uWaveOn.value = 1 - smooth(0.0, 0.3, p);
     U.uWaveA.value.x = THREE.MathUtils.lerp(W.start, -11.2, smooth(0.05, 0.5, p));

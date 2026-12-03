@@ -203,8 +203,8 @@ void main() {
   float d;
   float shallow = 0.;
   if (uKind < .5) {
-    d = smin(sdC(p, vec2(-1.1, 0.), 1.07), sdC(p, vec2(1.05, -.35), .95), 1.1);
-    d = smin(d, sdC(p, vec2(0., -.12), .98), .7);
+    d = smin(sdC(p, vec2(-1.05, 0.), .96), sdC(p, vec2(.98, -.32), .84), 1.);
+    d = smin(d, sdC(p, vec2(0., -.12), .86), .65);
     float entry = sdC(p, vec2(-1.5, 1.38), .58);
     shallow = 1. - smoothstep(-.25, .2, entry - d + .15);
     d = smin(d, entry, .5);
@@ -222,7 +222,7 @@ void main() {
   vec2 wob = .04 * vec2(sin(vWorld.z * 3. + uTime * 1.1), cos(vWorld.x * 3. - uTime));
   vec3 cs = causticSample(vWorld.xz * 1.5, rp.xy + wob);
   float depth = smoothstep(0., -.85, d) * (1. - shallow * .75);
-  vec3 turq = mix(vec3(.42, .83, .79), vec3(.06, .5, .54), depth);
+  vec3 turq = mix(vec3(.34, .78, .74), vec3(.04, .45, .49), depth);
   float sh = sunShadow(vWorld, vec3(0., 1., 0.));
   vec3 col = turq * mix(.75, 1., sh) + cs * (.5 - depth * .15) * sh * (1. - uFlat);
   // ondas finas: brillos del sol y reflejo del cielo
@@ -275,7 +275,7 @@ const flatShape = (pts, y, depth = 0.05) => {
 
 // Volumen de muros encalados: planta "squircle" orgánica extruida hacia arriba, algo
 // más estrecho arriba. Se usa para la torre bajo la espira y para el ala del arco.
-const wallVolume = ({ cx, cz, w, d, h, n = 3.0, taper = 0.05, seed = 1.1 }) => {
+const wallVolume = ({ cx, cz, w, d, h, n = 3.0, taper = 0.05, flare = 0, seed = 1.1 }) => {
   const pts = [];
   const N = 120;
   for (let i = 0; i < N; i += 1) {
@@ -297,12 +297,34 @@ const wallVolume = ({ cx, cz, w, d, h, n = 3.0, taper = 0.05, seed = 1.1 }) => {
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i += 1) {
     const y = p.getY(i);
-    const k = 1 - taper * clamp01(y / (h + 0.3));
+    const t = clamp01(y / (h + 0.3));
+    const k = 1 - taper * t + flare * smooth(0.62, 1, t) ** 2;
     p.setX(i, cx + (p.getX(i) - cx) * k);
     p.setZ(i, cz + (p.getZ(i) - cz) * k);
   }
   geo.computeVertexNormals();
   return { geo: prepare(geo), outline: pts.map((q) => [q.x, -q.y]), cx, cz, top: h + 0.28 };
+};
+
+// muro curvo que baja a la derecha del arco hasta el suelo (labio de la concha)
+const lipWallGeometry = () => {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.lineTo(0, 2.6);
+  s.bezierCurveTo(0.45, 2.95, 1.05, 2.4, 1.25, 1.55);
+  s.bezierCurveTo(1.38, 0.95, 1.4, 0.4, 1.45, 0);
+  s.lineTo(0, 0);
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.34, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.14, bevelSegments: 5, curveSegments: 28 });
+  geo.translate(0, 0, -0.17);
+  // se curva hacia atrás como el labio
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i += 1) {
+    const x = p.getX(i);
+    p.setZ(i, p.getZ(i) - 0.35 * (x / 1.45) ** 2);
+  }
+  geo.rotateY(-0.25);
+  geo.computeVertexNormals();
+  return prepare(geo);
 };
 
 // pretil de la azotea (anillo sobre la cubierta plana del ala)
@@ -319,7 +341,7 @@ const parapetGeometry = ({ outline, cx, cz, top }) => {
 // falda del tejado: superficie de concha que sube desde el borde del tejado hasta la
 // espira, con el borde ondulado sobre los ojos de buey (la gran masa blanca de la foto)
 const roofSkirtGeometry = () => {
-  const prof = v2([[1.5, 3.2], [1.42, 3.34], [1.22, 3.48], [0.92, 3.6], [0.56, 3.7], [0.25, 3.75], [0.0, 3.76]]);
+  const prof = v2([[1.32, 3.12], [1.22, 3.24], [1.02, 3.36], [0.76, 3.45], [0.45, 3.5], [0.2, 3.52], [0.0, 3.53]]);
   const geo = new THREE.LatheGeometry(prof, 96);
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i += 1) {
@@ -470,12 +492,19 @@ const palmGeometry = () => {
 const treeGeometry = () => {
   const parts = [];
   const rnd = seeded(11);
-  for (let i = 0; i < 11; i += 1) {
-    const g = new THREE.IcosahedronGeometry(0.32 + rnd() * 0.26, 2);
+  for (let i = 0; i < 12; i += 1) {
+    const g = new THREE.IcosahedronGeometry(0.3 + rnd() * 0.26, 1);
     const a = rnd() * Math.PI * 2;
-    const r = i === 0 ? 0 : 0.28 + rnd() * 0.5;
+    const r = i === 0 ? 0 : 0.28 + rnd() * 0.52;
     sphereNormals(g);
-    g.translate(Math.cos(a) * r, i === 0 ? 0.32 : 0.05 + rnd() * 0.4, Math.sin(a) * r);
+    const y = i === 0 ? 0.32 : 0.04 + rnd() * 0.42;
+    g.translate(Math.cos(a) * r, y, Math.sin(a) * r);
+    // cada bulto con su tono: más claro arriba (sol), más amarillo o más azul al azar
+    const b = 0.74 + rnd() * 0.3 + y * 0.16;
+    const warm = rnd() * 0.12;
+    const col = new Float32Array(g.attributes.position.count * 3);
+    for (let j = 0; j < col.length; j += 3) col.set([b * (1 + warm), b * (1 + warm * 0.5), b * (1 - warm)], j);
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     parts.push(g);
   }
   const geo = mergeGeometries(parts);
@@ -502,7 +531,7 @@ const sphereNormals = (g) => {
 };
 
 const bushGeometry = () => {
-  const geo = new THREE.IcosahedronGeometry(1, 2);
+  const geo = new THREE.IcosahedronGeometry(1, 1);
   sphereNormals(geo);
   const p = geo.attributes.position;
   const v = new THREE.Vector3();
@@ -542,10 +571,10 @@ const loungerGeometry = () => {
 // ── Ventanas (coordenadas de la casa; se proyectan sobre la superficie real) ──
 const WINDOWS = [
   // casa principal: ojos de buey a la izquierda del arco (medidos en la foto)
-  { piece: 'main', x: -1.45, y: 1.95, kind: 'oval', w: 0.66, h: 0.7, bars: true },
-  { piece: 'main', x: -0.42, y: 2.05, kind: 'oval', w: 0.36, h: 0.6 },
-  { piece: 'main', x: -1.45, y: 0.4, kind: 'arch', w: 0.6, h: 0.85, bars: true },
-  { piece: 'main', x: -0.5, y: 0.45, kind: 'oval', w: 0.42, h: 0.62 },
+  { piece: 'main', x: -1.4, y: 1.95, kind: 'oval', w: 0.68, h: 0.72, bars: true },
+  { piece: 'main', x: -0.48, y: 2.0, kind: 'oval', w: 0.34, h: 0.6 },
+  { piece: 'main', x: -1.4, y: 0.4, kind: 'arch', w: 0.6, h: 0.85, bars: true },
+  { piece: 'main', x: -0.55, y: 0.45, kind: 'oval', w: 0.42, h: 0.62 },
   // bajo el arco: vidriera alta y puertas de cristal
   { piece: 'main', x: 0.6, y: 1.55, kind: 'arch', w: 1.0, h: 1.05, bars: true },
   { piece: 'main', x: 0.55, y: 0.02, kind: 'arch', w: 1.2, h: 1.18, bars: true },
@@ -603,7 +632,7 @@ export const createHouse = ({ shell }) => {
   // ── casa principal: torre bajo la espira (ojos de buey) + ala con la loggia ──
   const main = addPiece('main');
   const mainMat = wall();
-  const towerVol = wallVolume({ cx: -1.3, cz: 0.65, w: 2.6, d: 2.5, h: 3.05, n: 2.6, taper: 0.08 });
+  const towerVol = wallVolume({ cx: -1.3, cz: 0.65, w: 2.5, d: 2.4, h: 3.05, n: 2.6, taper: 0.1, flare: 0.16 });
   const towerMesh = new THREE.Mesh(towerVol.geo, mainMat);
   const wingMat = wall();
   const wingVol = wallVolume({ cx: 0.75, cz: 0.35, w: 2.9, d: 2.9, h: 2.55, n: 3.2, taper: 0.04, seed: 2.3 });
@@ -621,17 +650,22 @@ export const createHouse = ({ shell }) => {
   const skirt = new THREE.Mesh(roofSkirtGeometry(), skirtMat);
   skirt.position.set(-1.25, 0, 0.75);
   main.add(skirt);
-  growers.push({ mat: skirtMat, top: 3.85, start: 0.44, end: 0.57 });
+  growers.push({ mat: skirtMat, top: 3.6, start: 0.44, end: 0.57 });
 
   // gran arco: se apoya en la torre y cubre la loggia del ala
   const hoodMat = createShellMaterial(false, THREE.DoubleSide);
   const hood = new THREE.Mesh(hoodGeometry(), hoodMat);
   const hoodRim = new THREE.Mesh(hoodRimGeometry(), hoodMat);
   [hood, hoodRim].forEach((m) => {
-    m.position.set(0.5, 0, 2.05);
-    m.scale.set(0.85, 1, 1);
+    m.position.set(0.55, 0, 2.38);
+    m.scale.set(0.98, 1.02, 1);
   });
   main.add(hood, hoodRim);
+  const lipMat = wall();
+  const lipWall = new THREE.Mesh(lipWallGeometry(), lipMat);
+  lipWall.position.set(1.85, 0, 1.55);
+  main.add(lipWall);
+  growers.push({ mat: lipMat, top: 3.1, start: 0.42, end: 0.6 });
   growers.push({ mat: hoodMat, top: 4.35, start: 0.4, end: 0.6 });
 
   // depósito de agua azul y caseta en la azotea
@@ -751,7 +785,7 @@ export const createHouse = ({ shell }) => {
 
   // ── sombrillas azules y tumbonas ──
   const umb = addPiece('umbrellas');
-  const canopyGeo = new THREE.ConeGeometry(0.78, 0.26, 4, 1, true).rotateY(Math.PI / 4).translate(0, 1.72, 0);
+  const canopyGeo = new THREE.ConeGeometry(0.66, 0.24, 4, 1, true).rotateY(Math.PI / 4).translate(0, 1.72, 0);
   const poleGeo = new THREE.CylinderGeometry(0.025, 0.025, 1.75, 6).translate(0, 0.87, 0);
   [
     [-4.2, 7.25, 5],
@@ -900,7 +934,7 @@ export const createHouse = ({ shell }) => {
   const rv = seeded(7);
   const trees = [];
   let guard = 0;
-  while (trees.length < 190 && guard < 20000) {
+  while (trees.length < 235 && guard < 30000) {
     guard += 1;
     const x = -14 + rv() * 22;
     const z = -11 + rv() * 22;
@@ -912,9 +946,9 @@ export const createHouse = ({ shell }) => {
     const front = z > 7.4;
     trees.push({ x, z, s: front ? 0.55 + rv() * 0.35 : 0.85 + rv() * 0.7, h: front ? 0.05 + rv() * 0.25 : 0.8 + rv() * 2.2, c: rv(), r: rv() * 6.28 });
   }
-  const treeMat = solidMaterial('#ffffff', { leafy: 1, sway: 0.25 });
+  const treeMat = solidMaterial('#ffffff', { leafy: 1, sway: 0.25, vertexColors: true });
   const treeMesh = new THREE.InstancedMesh(treeGeometry(), treeMat, trees.length);
-  const greens = ['#284A26', '#31592C', '#3B6631', '#47733A', '#557F40', '#243F22', '#62894A', '#3E5F2C'].map((h) => new THREE.Color(h));
+  const greens = ['#1E3B1C', '#264722', '#2E5428', '#386130', '#436B35', '#1A3118', '#4F763B', '#2F4C26', '#5A7E36'].map((h) => new THREE.Color(h));
   trees.forEach((t, i) => treeMesh.setColorAt(i, greens[Math.floor(t.c * greens.length)]));
   treeMesh.instanceColor.needsUpdate = true;
   treeMesh.frustumCulled = false;
