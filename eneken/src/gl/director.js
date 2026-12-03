@@ -36,7 +36,7 @@ function pathAt(K, p, out) {
 // paradas (progreso del scroll) y medio ancho de la pausa: la home; en la historia tres paradas dentro de la
 // oficina (la historia, Miguel y las esculturas, la pared de las obras); en los contactos, el salón
 export const HOME_P = 0.36;
-export const BRANCH_STOPS = { hist: [HOME_P, 0.72, 0.8, 0.98], cont: [HOME_P, 0.98] };
+export const BRANCH_STOPS = { hist: [HOME_P, 0.7, 0.82, 0.98], cont: [HOME_P, 0.98] };
 export const HOLD = 0.018;
 
 export function createDirector({ camera, water, courtyard, world, sun, bounce, scene, renderer, ui, sky }) {
@@ -81,11 +81,14 @@ export function createDirector({ camera, water, courtyard, world, sun, bounce, s
   // a la izquierda), 2 dentro del taller (el tronco con la cabeza tallada, la escultura de hierro, los troncos),
   // 3 arriba, en la oficina: la pared de los trabajos
   const so = (x, y, z) => sp(-x, y, z);   // el edificio de la historia está espejado (escalera a la derecha, como en el video)
-  const HS1 = () => (portrait() ? [...so(-8.6, 3.0, 4.2), ...so(-1.6, 3.7, -9.0)] : [...so(-9.4, 3.2, 5.4), ...so(-1.4, 3.6, -9.0)]);
-  const HS2 = () => (portrait() ? [...so(1.7, 1.55, -6.4), ...so(-0.1, 1.05, -10.6)] : [...so(2.0, 1.65, -6.1), ...so(-0.3, 1.0, -10.9)]);
-  const HS3 = () => (portrait() ? [...so(-2.3, 5.45, -11.2), ...so(3.7, 5.45, -11.2)] : [...so(-2.8, 5.3, -11.2), ...so(3.7, 5.7, -11.2)]);
-  // la escalera exterior de concreto, pegada al muro izquierdo: fracción u → [x, ojos, z]
-  const onExt = (u, eye = 1.65) => [-4.6, 3.6 * clamp01(u) + eye, -4.75 - 5.4 * clamp01(u)];   // coordenadas del dibujo (antes del espejo)
+  // (coordenadas del dibujo del edificio antes del espejo: la escalera exterior está del lado x < -4)
+  // 1 fuera, el costado de la escalera como en las fotos (el vidrio block, la escalera, las ventanas, la marquesina)
+  const HS1 = () => (portrait() ? [...so(-11.2, 2.4, -3.2), ...so(-4.0, 3.5, -9.6)] : [...so(-12.4, 2.8, -1.8), ...so(-3.8, 3.6, -9.8)]);
+  // 2 en la bodega-taller (se entra por detrás): el tronco con la cabeza tallada, la "I" de hierro, los troncos
+  const HS2 = () => (portrait() ? [...so(-2.1, 1.6, -13.2), ...so(0.4, 1.0, -9.3)] : [...so(-2.4, 1.7, -13.6), ...so(0.5, 1.0, -9.2)]);
+  // 3 arriba, en la oficina: los estantes con las maquetas y los proyectos, bajo el óculo
+  const HS3 = () => (portrait() ? [...so(0.3, 5.3, -9.3), ...so(0, 5.45, -15.1)] : [...so(0.3, 5.45, -9.0), ...so(0, 5.6, -15.1)]);
+  const onExt = (u, eye = 1.65) => [-4.6, 3.6 * clamp01(u) + eye, -6.5 - 5.4 * clamp01(u)];   // la escalera exterior
   // el dron recorre siempre las escaleras: punto en la escalera a la fracción u, a la altura de los ojos
   const along = (D) => { const c = flatCurve(D.S, D.C, D.E); return (u, eye = 1.7) => { const v = c.at(u); return [v.x, D.y0 + clamp01(u) * (D.y1 - D.y0) + eye, v.z]; }; };
   const onEntry = along(ENTRY_STAIR), onHist = along(HIST_STAIR), onCont = along(CONT_STAIR);
@@ -111,17 +114,23 @@ export function createDirector({ camera, water, courtyard, world, sun, bounce, s
       [0.41, H.x - 3.5, H.y + 2.4, H.z + 0.5, ...onHist(0.15, 2.0), f],
       [0.46, ...onHist(0.02, 2.4), ...onHist(0.4, 1.4), f],
       [0.52, ...onHist(0.35, 2.4), ...onHist(0.75, 1.6), f],
-      [0.58, ...onHist(0.7, 2.4), ...so(-1, 3.6, -9), f],          // arriba: el edificio de concreto
-      [0.645, ...onHist(0.97, 2.4), ...so(-1.4, 3.4, -9), f],
+      [0.58, ...onHist(0.7, 2.4), ...so(-1, 3.6, -9), f],           // arriba: el edificio de concreto
+      [0.64, ...onHist(0.97, 2.4), ...so(-1.5, 5.6, -9), f],
       [b1 - h, ...HS1(), f], [b1 + h, ...HS1(), f],
-      [0.765, ...so(0.8, 1.7, -2.4), ...so(0.0, 1.2, -10.4), f],     // delante del portón del taller
+      // a lo largo de la escalera, por fuera, hasta la bodega escondida detrás
+      [0.738, ...so(-6.4, 1.8, -7.6), ...so(-6.0, 1.6, -15.5), f],
+      [0.758, ...so(-6.2, 1.75, -13.8), ...so(-3.0, 1.5, -16.6), f],
+      [0.776, ...so(-2.75, 1.7, -16.9), ...so(-2.65, 1.4, -10.0), f],
+      [0.79, ...so(-2.65, 1.65, -15.0), ...so(0.2, 1.1, -9.6), f],
       [b2 - h, ...HS2(), f], [b2 + h, ...HS2(), f],
-      [0.845, ...so(1.0, 1.7, -3.2), ...so(-4.6, 2.6, -6.5), f],     // se sale y se gira a la izquierda
-      [0.87, ...so(-3.0, 1.75, -2.2), ...so(-4.6, 3.2, -9.0), f],
-      [0.89, ...so(...onExt(0.05)), ...so(...onExt(0.75, 1.9)), f],               // al pie de la escalera exterior
-      [0.91, ...so(...onExt(0.5)), ...so(...onExt(1.0, 1.8)), f],
-      [0.93, ...so(-4.6, 5.25, -10.95), ...so(0.0, 5.3, -10.95), f],              // el rellano: se gira hacia la puerta
-      [0.947, ...so(-2.9, 5.25, -10.95), ...so(3.7, 5.4, -11.2), f],              // se entra en la oficina
+      // se sale de la bodega, se vuelve por el costado hasta el pie de la escalera y se sube a la oficina
+      [0.855, ...so(-2.7, 1.7, -16.7), ...so(-6.2, 1.6, -14.0), f],
+      [0.872, ...so(-6.3, 1.75, -13.0), ...so(-6.0, 1.7, -5.0), f],
+      [0.888, ...so(-6.0, 1.75, -6.0), ...so(-4.6, 1.5, -4.8), f],
+      [0.903, ...so(-4.6, 1.7, -5.75), ...so(...onExt(0.7, 1.9)), f],
+      [0.918, ...so(...onExt(0.5)), ...so(...onExt(1.0, 1.8)), f],
+      [0.934, ...so(-4.6, 5.25, -12.65), ...so(0.0, 5.3, -12.65), f],   // el rellano: se gira hacia la puerta
+      [0.949, ...so(-2.9, 5.25, -12.65), ...so(0.3, 5.5, -15.1), f],     // se entra en la oficina
       [c - h, ...HS3(), f],
       [1.0, ...HS3(), f],
     );

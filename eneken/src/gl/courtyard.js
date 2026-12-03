@@ -300,7 +300,8 @@ export function buildCourtyard(scene) {
   // collegato dalla lunga scala curva (world.js). Tutto ciò che sta a nord del salotto si sposta insieme.
   const studio = new THREE.Group(); studio.name = 'estudio';
   const inner = new THREE.Group();
-  for (const o of [...group.children]) if (o.position.z < -3.36) inner.add(o);
+  const officeObjs = new Set(office.objects);   // tutto l'edificio, qualunque sia la sua posizione
+  for (const o of [...group.children]) if (o.position.z < -3.36 || officeObjs.has(o)) inner.add(o);
   inner.position.set(0, 0, -STUDIO.zc);
   studio.add(inner);
   studio.position.set(STUDIO.x, STUDIO.y, STUDIO.z);

@@ -20,13 +20,17 @@ Ispirazione di esperienza: ORVAE (Undream Studio, Awwwards) — un mondo di arch
 **Tre bastioni** (pianta in `src/gl/layout.js`): si sale dalle nuvole alla **home** (il logo di Enekén fatto con
 7 lastre di legno, e sotto solo il nome). Da lì due scale che pulsano di luce: un tocco e si sale.
 - [x] **Entrata** — la carta si apre direttamente sulla grande scala che sale dalle nuvole; scrollando si arriva alla home
+- [x] **Scale della home** — restano del loro colore; un'aura calda pulsa intorno e invita a toccarle
 - [x] **Scroll** — guida tutto; senza scroll la camera è ferma; ogni tappa è obbligatoria
-- [x] **Historia** — l'edificio di Enekén ricostruito dal video della visita (`src/gl/office.js`): cemento a vista in
-      casseri di tavole, scala esterna sul fianco destro (sale verso il fondo, come nella realtà) con il parapetto a
-      gradoni e la grata sotto, finestra d'angolo con le veneziane,
-      finestrella blu. Tre tappe: 1 davanti all'edificio (la storia), 2 nel taller al piano terra (Miguel Tapia, il
-      ceppo con la testa scolpita, la scultura a "I" arrugginita, scaffali di ceppi, parete degli attrezzi),
-      3 su per la scala esterna, nell'ufficio: la parete dei progetti — ogni quadro si tocca e apre la galleria
+- [x] **Historia** — l'edificio di Enekén ricostruito dal video e dalle foto dello studio (`src/gl/office.js`):
+      cemento a vista in casseri di tavole; su strada il bovindo con le veneziane, il portone grigio con le punte,
+      l'ingresso rientrato con le palme; sul fianco il vetrocemento 4 × 5 con la finestra, la scala con il parapetto a
+      gradoni (parte più indietro e sale alla porta sotto la pensilina), la grata con le ante, la finestra con la grata,
+      il finestrone. Il magazzino-taller è nascosto: si entra dal retro. Tre tappe: 1 fuori, il fianco della scala;
+      2 nel taller (Miguel Tapia, il ceppo con la testa scolpita, la "I" arrugginita, ceppi, attrezzi); 3 su per la
+      scala, nell'ufficio sotto il tetto a falde con l'oblò: gli scaffali zincati con i plastici e i progetti (ogni quadro
+      apre la sua galleria). Dentro anche il lungo tavolo chiaro, le sedie bianche, le piante, la vetrata a capanna e la
+      sala davanti con il tavolo tondo e la lampada di carta
 - [x] **Contactos** — il salotto di Casa Skoura con la piscina, al tramonto
 - [x] **Freccia** — fuori dalla home riporta subito al logo di legno (la carta si chiude e si riapre), senza rifare le scale; anche Esc
 - [ ] Testi definitivi (per ora segnaposto: li manda Alessia)

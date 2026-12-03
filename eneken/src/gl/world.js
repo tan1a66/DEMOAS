@@ -83,17 +83,9 @@ export function buildWorld(scene, renderer) {
   // ---------------------------------------------------------------- scale curve
   // gradini pieni senza sovrapposizioni; ai lati due muri continui (un solo nastro) con il bordo superiore
   // che segue la pendenza: niente facce complanari che tremolano
-  const stair = (S, C, E, y0, y1, width, sides, { floor = mFloor, wall = mWallD, lights = false } = {}) => {
+  const stair = (S, C, E, y0, y1, width, sides, { floor = mFloor, wall = mWallD } = {}) => {
     const N = Math.round((y1 - y0) / 0.2), rise = (y1 - y0) / N;
     const meshes = [];
-    let led = null;
-    if (lights) {
-      // le luci dei gradini: una linea calda sotto il naso di ogni gradino (si accendono quando si sceglie la strada)
-      led = new THREE.InstancedMesh(new THREE.BoxGeometry(width - 0.4, 0.06, 0.04), new THREE.MeshBasicMaterial({ color: 0xffd9a8, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }), N);
-      led.frustumCulled = false; led.visible = false;
-      group.add(led);
-    }
-    const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), yAx = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
     const bez = flatCurve(S, C, E).at;   // gradini tutti uguali lungo la curva
     const a = new THREE.Vector3(), b = new THREE.Vector3(), m = new THREE.Vector3();
     for (let k = 0; k < N; k++) {
@@ -104,10 +96,6 @@ export function buildWorld(scene, renderer) {
       const st = add(new THREE.BoxGeometry(width - 0.02, h, len + 0.002), floor);
       st.position.set(m.x, top - h / 2, m.z); st.rotation.y = ang;
       meshes.push(st);
-      if (led) {
-        const f = new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang));
-        led.setMatrixAt(k, m4.compose(new THREE.Vector3(a.x - f.x * 0.02, top - 0.06, a.z - f.z * 0.02), qq.setFromAxisAngle(yAx, ang), one));
-      }
     }
     // fianchi: muri continui campionati fitti lungo la curva (facce interna, esterna e superiore separate)
     const M = N * 3, T = 0.26, bottom = CLOUD_Y - 2;
@@ -134,19 +122,69 @@ export function buildWorld(scene, renderer) {
       g.computeVertexNormals();
       meshes.push(add(g, wall));
     }
-    return { meshes, led, floor, wall };
+    return { meshes, floor, wall };
   };
   // la grande scala d'ingresso: sale dal mare di nuvole fino alla home
   stair(ENTRY_STAIR.S, ENTRY_STAIR.C, ENTRY_STAIR.E, ENTRY_STAIR.y0, ENTRY_STAIR.y1, ENTRY_STAIR.w, [-1, 1]);
-  // le due strade che si diramano dalla home: ognuna con i suoi materiali (si illuminano da sole) e le sue luci
-  const branchStair = (D) => stair(D.S, D.C, D.E, D.y0, D.y1, D.w, [-1, 1], {
-    floor: mat('#b9714d', 'w_floor', { tri: 0.4, normal: 0.6, mottle: 0.3 }),
-    wall: Object.assign(mat('#ad6b52', 'w_wallD', { tri: 0.25, normal: 0.55, mottle: 0.34 }), { side: THREE.DoubleSide }),
-    lights: true,
+  // le due strade che si diramano dalla home: la scala resta del suo colore; intorno, un'aura di luce calda
+  // (una cupola trasparente che segue la scala: si accende sui bordi, come un alone) che pulsa e invita a toccarla
+  const auraMat = () => new THREE.ShaderMaterial({
+    uniforms: { uK: { value: 0 }, uT: { value: 0 }, uCol: { value: new THREE.Color('#ffd09a') } },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+    vertexShader: /* glsl */ `
+      attribute vec2 aUV;   // x: lungo la scala (0..1), y: di traverso (0..1)
+      varying vec3 vN; varying vec3 vV; varying vec2 vUV;
+      void main(){
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); vUV = aUV;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uK, uT; uniform vec3 uCol;
+      varying vec3 vN; varying vec3 vV; varying vec2 vUV;
+      void main(){
+        float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.25);      // più luce sui bordi dell'alone
+        float ends = smoothstep(0.0, 0.08, vUV.x) * (1.0 - smoothstep(0.82, 1.0, vUV.x));
+        float across = sin(3.14159 * vUV.y);                                   // si spegne verso terra
+        float wave = 0.7 + 0.3 * sin(vUV.x * 14.0 - uT * 2.6);                  // un'onda lenta che sale la scala
+        float a = uK * (0.2 + 0.8 * rim) * ends * (0.4 + 0.6 * across) * wave;
+        gl_FragColor = vec4(uCol, clamp(a, 0.0, 1.0));
+      }`,
   });
+  const auraFor = (D, width) => {
+    const curve = flatCurve(D.S, D.C, D.E), M = 90, K = 14, W = width / 2 + 0.8, Hh = 2.5;
+    const pos = [], uv = [], idx = [], P = new THREE.Vector3(), Q = new THREE.Vector3();
+    for (let i = 0; i <= M; i++) {
+      const u = i / M;
+      curve.at(u, P); curve.at(Math.min(1, u + 1e-3), Q); if (u >= 1) { curve.at(1 - 1e-3, Q); Q.sub(P).multiplyScalar(-1).add(P); }
+      const ang = Math.atan2(Q.x - P.x, Q.z - P.z), rx = Math.cos(ang), rz = -Math.sin(ang);
+      const y = D.y0 + u * (D.y1 - D.y0) + 0.05;
+      for (let k = 0; k <= K; k++) {
+        const t = k / K, a = Math.PI * t;            // mezza ellisse sopra i gradini, da un fianco all'altro
+        const off = -Math.cos(a) * W, up = Math.sin(a) * Hh;
+        pos.push(P.x + rx * off, y + up, P.z + rz * off);
+        uv.push(u, t);
+      }
+    }
+    for (let i = 0; i < M; i++) for (let k = 0; k < K; k++) {
+      const a0 = i * (K + 1) + k, b0 = a0 + K + 1;
+      idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('aUV', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, auraMat());
+    m.renderOrder = 6; m.frustumCulled = false; m.visible = false;
+    group.add(m);
+    return m;
+  };
+  const branchStair = (D) => {
+    const b = stair(D.S, D.C, D.E, D.y0, D.y1, D.w, [-1, 1]);
+    b.aura = auraFor(D, D.w);
+    return b;
+  };
   const branches = { hist: branchStair(HIST_STAIR), cont: branchStair(CONT_STAIR) };
-  const GLOW = new THREE.Color('#ffa266');
-  for (const b of Object.values(branches)) { b.floor.emissive.copy(GLOW); b.wall.emissive.copy(GLOW); b.floor.emissiveIntensity = b.wall.emissiveIntensity = 0; }
 
   // ---------------------------------------------------------------- home: al centro il logo di Enekén fatto con 7 lastre
   {
@@ -232,11 +270,9 @@ export function buildWorld(scene, renderer) {
   const setGlow = (k, t) => {
     for (const [name, b] of Object.entries(branches)) {
       const v = k[name] || 0;
-      const breath = 0.85 + 0.15 * Math.sin(t * 2.4);
-      b.floor.emissiveIntensity = 0.95 * v * breath;
-      b.wall.emissiveIntensity = 0.6 * v * breath;
-      b.led.visible = v > 0.01;
-      b.led.material.opacity = Math.min(1, v * 1.2);
+      b.aura.visible = v > 0.01;
+      b.aura.material.uniforms.uK.value = 1.15 * v;
+      b.aura.material.uniforms.uT.value = t;
     }
   };
   return { group, puffMat, hot, branches, setGlow, setHaze };

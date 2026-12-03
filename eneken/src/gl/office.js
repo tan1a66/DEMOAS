@@ -1,25 +1,29 @@
-// L'edificio di Enekén sul bastione della storia, ricostruito dal video della visita allo studio:
-// due piani in cemento a vista gettato in casseri di tavole verticali (grigio caldo), la scala esterna in
-// cemento con il parapetto a gradoni e la grata metallica sotto, le lampade tonde nere, la finestra d'angolo con
-// le veneziane bianche, la finestrella con il telaio blu e la grata.
-// Piano terra: il taller (tetto di lamiera con lucernari e travi d'acciaio, scaffali pieni di ceppi, pali
-// appoggiati, la parete degli attrezzi con la mola gialla, il grande ceppo con la testa scolpita, la scultura a "I"
-// di ferro arrugginito, il piano tondo di legno, segatura ovunque).
-// Piano di sopra: l'ufficio (intonaco tortora, cementine a quadri, scrivania di vetro su telaio d'alluminio davanti
-// alla finestra d'angolo, sedia bianca, disegni appesi, tavolo tondo di legno sotto la lampada di carta, l'albero
-// sottile in vaso, scaffali metallici con i plastici e le cassette verdi, la parete con i lavori).
-// Coordinate del disegno dello studio (courtyard.js → studioPoint): facciata su z = -4.65, fondo su z = -15.4,
-// x da -4 a 4. Ogni oggetto ha z < -3.36: così passa nel gruppo dello studio.
+// L'edificio di Enekén sul bastione della storia, ricostruito dal video della visita e dalle foto dello studio.
+// Fuori: due piani in cemento a vista gettato in casseri di tavole verticali, con le colature; sulla strada il
+// bovindo d'angolo con le veneziane, la finestrella, il portone grigio a listelli con le punte, l'ingresso
+// rientrato con le palme e le piante che spuntano dal parapetto. Sul fianco: il vetrocemento 4 × 5 con la finestra
+// sopra e la lampada tonda, la scala in cemento con il parapetto a gradoni (parte più indietro e sale fino alla
+// porta sotto la pensilina di lamiera), la grata grigia sotto la scala con le sue ante, la finestra con la grata
+// bianca, il finestrone a quattro vetri e una finestrella.
+// Il magazzino-taller non si vede: si entra dal retro, da un'apertura nascosta dietro la scala.
+// Dentro, piano terra: il taller (lamiera e lucernari, scaffali pieni di ceppi, pali, la parete degli attrezzi con
+// la mola gialla, il ceppo con la testa scolpita, la "I" di ferro arrugginito, segatura).
+// Dentro, piano di sopra: l'ufficio sotto il tetto a falde, con l'oblò tondo sul fondo e gli scaffali zincati pieni
+// di plastici (sui ripiani centrali, i progetti: si toccano), il lungo tavolo chiaro con le sedie bianche, le finestre
+// con le veneziane e le piante; una vetrata a capanna con i telai bianchi separa la sala davanti, con il tavolo tondo
+// di legno, la lampada di carta, la credenza scura e la scrivania di vetro accanto al bovindo.
+// Coordinate del disegno dello studio (courtyard.js → studioPoint), prima dello specchio finale (a fine file):
+// facciata su z = -4.65, fondo su z = -15.4, x da -4 a 4; la scala sta sul fianco x < -4.
+// Ogni oggetto ha z < -3.36: così passa nel gruppo dello studio.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { patch } from './core.js';
 import { OBRAS } from './obras.js';
 
-export const BLD = { zF: -4.65, zB: -15.4, x: 4, t: 0.3, y1: 3.6, yC: 7.3, yP: 7.95 };
-export const TALLER_DOOR = { x0: -1.4, x1: 3.0, h: 3.0 };
-export const EXT_STAIR = { x: -4.6, w: 1.2, z0: -4.75, z1: -10.15, n: 18 };   // fuori, lungo il muro sinistro
-export const UP_DOOR = { z0: -11.4, z1: -10.5, y1: 5.8 };
-export const WORKS = { x: 3.68, zc: -11.2, yc: 5.45, w: 0.72, h: 0.88, g: 0.15 };   // parete dei lavori (ufficio)
+export const BLD = { zF: -4.65, zB: -15.4, x: 4, t: 0.3, y1: 3.6, eave: 6.5, ridge: 8.2, yP: 8.6 };
+export const EXT_STAIR = { x: -4.6, w: 1.2, z0: -6.5, z1: -11.9, n: 18 };   // fuori, lungo il fianco
+export const UP_DOOR = { z0: -13.1, z1: -12.2, y1: 5.8 };                  // in cima alla scala
+export const BACK_DOOR = { x0: -3.7, x1: -1.6, h: 2.8 };                   // il magazzino, dal retro
 
 const canvasTex = (w, h, draw, repeat) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -28,14 +32,19 @@ const canvasTex = (w, h, draw, repeat) => {
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
   return t;
 };
+const rectPath = (P, a0, b0, a1, b1) => { P.moveTo(a0, b0); P.lineTo(a1, b0); P.lineTo(a1, b1); P.lineTo(a0, b1); P.lineTo(a0, b0); return P; };
 
 export function buildOffice({ add, group, chukum }) {
   const first = group.children.length;   // per lo specchio finale
-  const { zF, zB, x: XW, t: T, y1: Y1, yC: YC, yP: YP } = BLD;
+  const { zF, zB, x: XW, t: T, y1: Y1, eave: YE, ridge: YR, yP: YP } = BLD;
   const X0 = -XW + T, X1 = XW - T, ZF = zF - T, ZB = zB + T;   // facce interne
   const box = (w, h, d, m, x, y, z, o) => { const b = add(new THREE.BoxGeometry(w, h, d), m, o); b.position.set(x, y, z); return b; };
   const plane = (w, h, m, x, y, z, ry = 0, o = { cast: false }) => { const p = add(new THREE.PlaneGeometry(w, h), m, o); p.position.set(x, y, z); p.rotation.y = ry; return p; };
   const std = (key, o, extra = {}) => patch(new THREE.MeshStandardMaterial(o), { key, reveal: true, ...extra });
+  // le geometrie disegnate con le z assolute vanno «ancorate» dentro l'edificio (posizione con z < -3.36),
+  // altrimenti non passano nel gruppo dello studio
+  const anchor = (m) => { m.geometry.translate(0, 0, 10); m.position.z -= 10; return m; };
+  const ceilY = (x) => YE + (1 - Math.min(1, Math.abs(x) / X1)) * (YR - 0.02 - YE);   // altezza del soffitto a falde
 
   // ---------------------------------------------------------------- materiali
   // cemento a vista: tavole verticali di ~15 cm, ognuna con il suo tono, giunti appena scuri
@@ -114,279 +123,9 @@ export function buildOffice({ add, group, chukum }) {
     g.beginPath(); for (let k = 0; k < 8; k++) { g.moveTo(20, 30 + k * 26); g.lineTo(170, 30 + k * 26); } g.globalAlpha = 0.25; g.stroke(); g.globalAlpha = 1;
   });
 
-  // ---------------------------------------------------------------- l'edificio: muri, solai, tetto
-  // facciata (verso la scala d'arrivo): al piano terra il portone del taller, la porta col vetro smerigliato e
-  // il vetrocemento; sopra la finestra d'angolo e la finestrella blu
-  const D = TALLER_DOOR;
-  box(D.x0 + XW, Y1, T, mConc, (-XW + D.x0) / 2, Y1 / 2, zF - T / 2);
-  box(XW - D.x1, Y1, T, mConc, (D.x1 + XW) / 2, Y1 / 2, zF - T / 2);
-  box(D.x1 - D.x0, Y1 - D.h, T, mConc, (D.x0 + D.x1) / 2, (D.h + Y1) / 2, zF - T / 2);
-  const WC = { x0: 0.6, y0: 4.4, y1: 6.4, z1: -6.6 };   // finestra d'angolo (fronte e fianco destro)
-  const WS = { x0: -3.0, x1: -2.0, y0: 5.2, y1: 6.2 };   // finestrella blu
-  {
-    const sh = new THREE.Shape();
-    sh.moveTo(-XW, Y1); sh.lineTo(WC.x0, Y1); sh.lineTo(WC.x0, YP); sh.lineTo(-XW, YP); sh.lineTo(-XW, Y1);
-    const h = new THREE.Path(); h.moveTo(WS.x0, WS.y0); h.lineTo(WS.x1, WS.y0); h.lineTo(WS.x1, WS.y1); h.lineTo(WS.x0, WS.y1); h.lineTo(WS.x0, WS.y0);
-    sh.holes.push(h);
-    const g = add(new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: false }), mConc);
-    g.position.set(0, 0, zF - T);
-  }
-  box(XW - WC.x0, WC.y0 - Y1, T, mConc, (WC.x0 + XW) / 2, (Y1 + WC.y0) / 2, zF - T / 2);
-  box(XW - WC.x0, YP - WC.y1, T, mConc, (WC.x0 + XW) / 2, (WC.y1 + YP) / 2, zF - T / 2);
-  // fianco destro: pieno al piano terra; sopra, la finestra d'angolo poi pieno
-  box(T, Y1, zF - zB, mConc, XW - T / 2, Y1 / 2, (zF + zB) / 2);
-  box(T, YP - Y1, WC.z1 - zB, mConc, XW - T / 2, (Y1 + YP) / 2, (WC.z1 + zB) / 2);
-  box(T, WC.y0 - Y1, zF - WC.z1, mConc, XW - T / 2, (Y1 + WC.y0) / 2, (zF + WC.z1) / 2);
-  box(T, YP - WC.y1, zF - WC.z1, mConc, XW - T / 2, (WC.y1 + YP) / 2, (zF + WC.z1) / 2);
-  // fianco sinistro: la porta dell'ufficio in cima alla scala esterna
-  const U = UP_DOOR;
-  box(T, Y1, zF - zB, mConc, -XW + T / 2, Y1 / 2, (zF + zB) / 2);
-  box(T, YP - Y1, zF - U.z1, mConc, -XW + T / 2, (Y1 + YP) / 2, (zF + U.z1) / 2);
-  box(T, YP - Y1, U.z0 - zB, mConc, -XW + T / 2, (Y1 + YP) / 2, (U.z0 + zB) / 2);
-  box(T, YP - U.y1, U.z1 - U.z0, mConc, -XW + T / 2, (U.y1 + YP) / 2, (U.z0 + U.z1) / 2);
-  // fondo, solaio intermedio, tetto con parapetto
-  box(2 * XW, YP, T, mConc, 0, YP / 2, zB + T / 2);
-  box(X1 - X0, 0.25, ZF - ZB, mConc, 0, Y1 - 0.125, (ZF + ZB) / 2);
-  box(2 * XW, 0.25, zF - zB, mConc, 0, YC + 0.125, (zF + zB) / 2);
-  // cornice del cassero tra i due piani (si legge in facciata)
-  box(2 * XW + 0.02, 0.06, 0.04, mConc, 0, Y1, zF + 0.01, { cast: false });
-
-  // ---------------------------------------------------------------- facciata: dettagli del video
-  // portone del taller: telaio d'acciaio e cassonetto della serranda alzata
-  box(D.x1 - D.x0 + 0.16, 0.22, 0.34, mGrey, (D.x0 + D.x1) / 2, D.h + 0.11, zF + 0.05);
-  for (const x of [D.x0 - 0.04, D.x1 + 0.04]) box(0.08, D.h, 0.1, mSteel, x, D.h / 2, zF + 0.02);
-  // porta con il vetro smerigliato e la colonna di vetrocemento
-  box(0.92, 2.25, 0.06, mSteel, -3.0, 1.125, zF + 0.02);
-  plane(0.62, 0.9, mFrost, -3.0, 1.6, zF + 0.055);
-  plane(0.62, 0.8, mGrey, -3.0, 0.55, zF + 0.055);
-  plane(0.5, 2.0, mGlassBlock, -2.15, 1.1, zF + 0.01);
-  // lampade tonde nere
-  const lampDisc = (x, y, z, ry) => { const l = add(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 28), mSteel, { cast: false }); l.rotation.x = Math.PI / 2; l.rotation.y = ry; l.position.set(x, y, z); };
-  lampDisc(-3.0, 2.65, zF + 0.03, 0);
-  lampDisc(-XW - 0.03, 3.0, -6.4, Math.PI / 2);
-  lampDisc(-XW - 0.03, 6.25, -10.95, Math.PI / 2);
-  // finestra d'angolo: vetro, veneziane bianche mezze abbassate, telaio scuro e la cornice sporgente
-  plane(XW - WC.x0, WC.y1 - WC.y0, mBlinds, (WC.x0 + XW) / 2, WC.y0 + (WC.y1 - WC.y0) * 0.62, zF - T / 2, 0).scale.y = 0.75;
-  plane(zF - WC.z1, WC.y1 - WC.y0, mBlinds, XW - T / 2, WC.y0 + (WC.y1 - WC.y0) * 0.62, (zF + WC.z1) / 2, Math.PI / 2).scale.y = 0.75;
-  plane(XW - WC.x0, WC.y1 - WC.y0, mGlass, (WC.x0 + XW) / 2, (WC.y0 + WC.y1) / 2, zF - 0.05).renderOrder = 3;
-  plane(zF - WC.z1, WC.y1 - WC.y0, mGlass, XW - 0.05, (WC.y0 + WC.y1) / 2, (zF + WC.z1) / 2, Math.PI / 2).renderOrder = 3;
-  for (const y of [WC.y0, WC.y1]) {
-    box(XW - WC.x0 + 0.35, 0.12, 0.35, mConc, (WC.x0 + XW + 0.35) / 2, y + (y === WC.y0 ? -0.06 : 0.06), zF + 0.17);
-    box(0.35, 0.12, zF - WC.z1, mConc, XW + 0.17, y + (y === WC.y0 ? -0.06 : 0.06), (zF + WC.z1) / 2);
-  }
-  for (const x of [WC.x0 + 0.03, (WC.x0 + XW) / 2]) box(0.05, WC.y1 - WC.y0, 0.06, mSteel, x, (WC.y0 + WC.y1) / 2, zF - 0.03, { cast: false });
-  box(0.06, WC.y1 - WC.y0, 0.06, mSteel, XW - 0.03, (WC.y0 + WC.y1) / 2, zF - 0.03, { cast: false });
-  // finestrella con telaio blu e grata
-  for (const [w, h, x, y] of [[1.0, 0.06, -2.5, WS.y0], [1.0, 0.06, -2.5, WS.y1], [0.06, 1.0, WS.x0, 5.7], [0.06, 1.0, WS.x1, 5.7]]) box(w, h, 0.08, mBlue, x, y, zF - 0.02, { cast: false });
-  for (let i = 1; i < 5; i++) box(0.025, 1.0, 0.03, mBlue, WS.x0 + i * 0.2, 5.7, zF + 0.03, { cast: false });
-  for (let i = 1; i < 4; i++) box(1.0, 0.025, 0.03, mBlue, -2.5, WS.y0 + i * 0.25, zF + 0.03, { cast: false });
-  plane(1.0, 1.0, mGlass, -2.5, 5.7, zF - 0.12).renderOrder = 3;
-
-  // ---------------------------------------------------------------- la scala esterna in cemento (fianco sinistro)
-  {
-    const { x, w, z0, z1, n } = EXT_STAIR, run = (z0 - z1) / n, rise = Y1 / n;
-    const xo = x - w / 2;   // bordo esterno (verso il vuoto)
-    for (let k = 0; k < n; k++) {
-      const top = (k + 1) * rise, zc = z0 - (k + 0.5) * run;
-      box(w, 0.38, run + 0.002, mConc, x, top - 0.19, zc);                       // gradino e soletta
-      box(0.16, 1.33, run + 0.002, mConc, xo - 0.08, top - 0.38 + 0.665, zc);      // parapetto a gradoni
-    }
-    // pianerottolo davanti alla porta, col parapetto che gira
-    const LZ1 = z1, LZ0 = U.z0 - 0.2;
-    box(w, 0.38, LZ1 - LZ0, mConc, x, Y1 - 0.19, (LZ0 + LZ1) / 2);
-    box(0.16, 1.33, LZ1 - LZ0, mConc, xo - 0.08, Y1 - 0.38 + 0.665, (LZ0 + LZ1) / 2);
-    box(w + 0.16, 1.33, 0.16, mConc, x - 0.08, Y1 - 0.38 + 0.665, LZ0 - 0.08);
-    box(0.3, Y1 - 0.38, 0.3, mConc, xo + 0.15, (Y1 - 0.38) / 2, LZ0 + 0.15);   // pilastrino sotto il pianerottolo
-    // sotto la scala: la grata di lamiera grigia a listelli verticali
-    const M = 58;
-    for (let i = 0; i < M; i++) {
-      const zz = z0 - 0.05 - (i + 0.5) * ((z0 - LZ0 - 0.1) / M);
-      const under = Math.max(0.05, Math.min(Y1 - 0.38, ((z0 - zz) / (z0 - z1)) * Y1 - 0.38));
-      box(0.03, under, 0.055, mGrey, xo + 0.05, under / 2, zz, { cast: false });
-    }
-    // porta dell'ufficio: telaio blu con la grata, anta aperta verso l'interno
-    for (const zz of [U.z0, U.z1]) box(0.12, U.y1 - Y1, 0.06, mBlue, -XW - 0.02, (Y1 + U.y1) / 2, zz);
-    box(0.12, 0.06, U.z1 - U.z0, mBlue, -XW - 0.02, U.y1, (U.z0 + U.z1) / 2);
-    // anta aperta a 90° contro lo spigolo interno: non ingombra il passaggio
-    box(U.z1 - U.z0 - 0.04, U.y1 - Y1 - 0.05, 0.04, mBlue, X0 + (U.z1 - U.z0) / 2, (Y1 + U.y1) / 2, U.z0 - 0.03, { cast: false });
-  }
-
-  // ---------------------------------------------------------------- piano terra: il taller
-  plane(X1 - X0, ZF - ZB, mFloorT, 0, 0.004, (ZF + ZB) / 2).rotation.x = -Math.PI / 2;
-  {
-    const c = plane(ZF - ZB, X1 - X0, mCorrCeil, 0, Y1 - 0.26, (ZF + ZB) / 2); c.rotation.x = Math.PI / 2; c.rotation.z = Math.PI / 2;
-    for (const x of [-1.3, 1.6]) { const s = plane(0.55, ZF - ZB - 0.6, mSky, x, Y1 - 0.27, (ZF + ZB) / 2); s.rotation.x = Math.PI / 2; }
-    for (const z of [-6.8, -9.8, -12.8]) { box(X1 - X0, 0.24, 0.03, mSteel, 0, Y1 - 0.4, z, { cast: false }); box(X1 - X0, 0.025, 0.16, mSteel, 0, Y1 - 0.52, z, { cast: false }); }
-  }
-  plane(ZF - ZB, Y1 - 0.26, mCorrWall, X1 - 0.01, (Y1 - 0.26) / 2, (ZF + ZB) / 2, -Math.PI / 2);   // lamiera sul fianco destro
-  // scaffali di ferro pieni di ceppi, sul fondo
-  {
-    const levels = [0.05, 0.82, 1.59, 2.36];
-    for (const [xa, xb] of [[X0 + 0.1, -0.4], [0.0, X1 - 0.1]]) {
-      for (const xx of [xa, xb]) for (const zz of [ZB + 0.05, ZB + 0.85]) box(0.05, Y1 - 0.45, 0.05, mGalv, xx, (Y1 - 0.45) / 2, zz, { cast: false });
-      for (const y of levels) {
-        box(xb - xa, 0.03, 0.85, mGalv, (xa + xb) / 2, y, ZB + 0.45, { cast: false });
-        let xx = xa + 0.2, i = 0;
-        while (xx < xb - 0.2) {
-          const r = 0.11 + 0.08 * Math.abs(Math.sin(i * 2.3 + y * 5)), L = 0.55 + 0.25 * Math.abs(Math.sin(i * 1.3 + y));
-          const lg = add(new THREE.CylinderGeometry(r, r * 1.04, L, 14), mBark); lg.rotation.x = Math.PI / 2; lg.position.set(xx + r, y + r + 0.015, ZB + 0.08 + L / 2);
-          const cap = add(new THREE.CircleGeometry(r * 0.96, 14), mEnd, { cast: false }); cap.position.set(xx + r, y + r + 0.015, ZB + 0.08 + L + 0.002);
-          xx += 2 * r + 0.03; i++;
-        }
-      }
-    }
-    // pali lunghi appoggiati agli scaffali
-    for (let i = 0; i < 14; i++) {
-      const p = add(new THREE.CylinderGeometry(0.03, 0.03, 2.9, 8), mLight); p.position.set(-3.2 + i * 0.22, 1.42, ZB + 1.15); p.rotation.x = -0.28; p.rotation.z = (i % 3 - 1) * 0.05;
-    }
-  }
-  // la parete degli attrezzi: sgorbie con il manico di legno, mazzuoli, il compasso, la maschera, la mola gialla
-  {
-    const zc = -10.2;
-    plane(2.4, 1.5, mPly, X0 + 0.02, 1.75, zc, Math.PI / 2);
-    box(0.25, 0.03, 2.1, mWood, X0 + 0.13, 1.42, zc, { cast: false });
-    for (let i = 0; i < 9; i++) {
-      const zz = zc - 0.9 + i * 0.22;
-      const hd = add(new THREE.CylinderGeometry(0.025, 0.03, 0.16, 10), mLight, { cast: false }); hd.position.set(X0 + 0.12, 1.55, zz);
-      const bl = add(new THREE.CylinderGeometry(0.008, 0.012, 0.18, 6), mSteel, { cast: false }); bl.position.set(X0 + 0.12, 1.38, zz);
-    }
-    for (let i = 0; i < 4; i++) { const m = add(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 14), mLight, { cast: false }); m.rotation.z = Math.PI / 2; m.position.set(X0 + 0.12, 2.15, zc - 0.6 + i * 0.32); }
-    const cp = add(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 6), mSteel, { cast: false }); cp.position.set(X0 + 0.06, 2.1, zc + 0.75); cp.rotation.x = 0.35;
-    const cp2 = add(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 6), mSteel, { cast: false }); cp2.position.set(X0 + 0.06, 2.1, zc + 0.9); cp2.rotation.x = -0.35;
-    box(0.12, 0.16, 0.24, mWhite, X0 + 0.1, 2.35, zc + 0.35, { cast: false });   // la maschera
-    box(0.5, 0.06, 0.9, mWood, X0 + 0.25, 0.75, zc + 0.2);                          // mensola bassa
-    box(0.3, 0.26, 0.45, mYellow, X0 + 0.25, 0.91, zc + 0.2);                      // la mola gialla
-    for (const dz of [-0.3, 0.3]) { const w = add(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 20), mGrey); w.rotation.x = Math.PI / 2; w.position.set(X0 + 0.25, 0.95, zc + 0.2 + dz); }
-  }
-  // il grande ceppo con la testa scolpita in legno chiaro (facce di sgorbia), la scultura a "I" arrugginita
-  const STUMP = { x: 0.2, z: -10.4 };
-  {
-    const st = add(new THREE.CylinderGeometry(0.46, 0.52, 0.66, 28), mBark); st.position.set(STUMP.x, 0.33, STUMP.z);
-    const top = add(new THREE.CircleGeometry(0.455, 28), mEnd, { cast: false }); top.rotation.x = -Math.PI / 2; top.position.set(STUMP.x, 0.661, STUMP.z);
-    const hg = new THREE.IcosahedronGeometry(1, 2);
-    const p = hg.attributes.position, v = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i);
-      const f = 1 + 0.06 * Math.sin(v.x * 7.0 + v.y * 3.0) + 0.05 * Math.sin(v.z * 9.0 - v.y * 5.0);
-      v.multiplyScalar(f); if (v.y < -0.55) v.y = -0.55;   // base piatta
-      p.setXYZ(i, v.x * 0.3, v.y * 0.42, v.z * 0.33);
-    }
-    hg.computeVertexNormals();
-    const mHead = chukum('#dcb48a', 'carvedHead', { tri: 2.4, normal: 0.8, mottle: 0.3, rough: 0.75, gobo: false }); mHead.flatShading = true;
-    const head = add(hg, mHead); head.position.set(STUMP.x, 0.66 + 0.23, STUMP.z); head.rotation.y = 0.5;
-    // trucioli sul ceppo e intorno
-    const chips = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.006, 0.025), mLight, 180);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-    let s = 11; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    for (let i = 0; i < 180; i++) {
-      const a = R() * Math.PI * 2, r = i < 40 ? R() * 0.4 : 0.55 + Math.sqrt(R()) * 1.6, y = i < 40 ? 0.665 : 0.006;
-      e.set(R() * 0.6, R() * 3, R() * 0.6);
-      m4.compose(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), q.setFromEuler(e), new THREE.Vector3(1, 1, 1).multiplyScalar(0.6 + R()));
-      chips.setMatrixAt(i, m4);
-    }
-    chips.position.set(STUMP.x, 0, STUMP.z); chips.receiveShadow = true; group.add(chips);
-    // la scultura a "I" di ferro arrugginito
-    const ix = STUMP.x - 0.85, iz = STUMP.z + 0.15;
-    box(0.12, 1.4, 0.12, mRust, ix, 0.78, iz);
-    box(0.62, 0.09, 0.16, mRust, ix, 1.47, iz);
-    box(0.7, 0.07, 0.14, mRust, ix, 0.08, iz);
-    box(0.14, 0.07, 0.62, mRust, ix, 0.08, iz);
-  }
-  // il piano tondo di legno su un cavalletto, tavole accatastate, il telaio di tavole a terra
-  { const d = add(new THREE.CylinderGeometry(0.78, 0.78, 0.07, 48), mLight); d.position.set(2.0, 0.78, -12.2);
-    box(0.08, 0.74, 0.9, mWood, 1.55, 0.37, -12.2); box(0.08, 0.74, 0.9, mWood, 2.45, 0.37, -12.2); }
-  for (let i = 0; i < 9; i++) box(0.26, 0.045, 2.3, mWood, 2.75 + (i % 2) * 0.02, 0.03 + i * 0.05, -7.6);
-  for (const [w, d, x, z] of [[2.2, 0.06, -1.6, -6.7], [2.2, 0.06, -1.6, -8.3], [0.06, 1.6, -2.7, -7.5], [0.06, 1.6, -0.5, -7.5]]) box(w, 0.28, d, mPly, x, 0.14, z);
-  // luce: i lucernari e una lampada calda
-  const lt = new THREE.PointLight(0xfff1dc, 9, 11, 1.5); lt.position.set(0.4, Y1 - 0.8, -10.0); group.add(lt);
-  const lt2 = new THREE.PointLight(0xffd9b0, 4, 7, 1.6); lt2.position.set(1.0, 2.2, -6.2); group.add(lt2);
-
-  // ---------------------------------------------------------------- piano di sopra: l'ufficio
-  const YF = Y1;   // piano dell'ufficio
-  plane(X1 - X0, ZF - ZB, mTiles, 0, YF + 0.004, (ZF + ZB) / 2).rotation.x = -Math.PI / 2;
-  { const c = plane(X1 - X0, ZF - ZB, mCeil, 0, YC - 0.002, (ZF + ZB) / 2); c.rotation.x = Math.PI / 2; }
-  // intonaco tortora sulle pareti interne (tranne dove ci sono le aperture)
-  const HH = YC - YF;
-  plane(ZF - ZB, HH, mPlaster, X1 - 0.004, YF + HH / 2, (WC.z1 + ZB) / 2, -Math.PI / 2).scale.x = (WC.z1 - ZB) / (ZF - ZB);
-  plane(X1 - X0, HH, mPlaster, 0, YF + HH / 2, ZB + 0.004, 0);
-  plane(U.z0 - ZB, HH, mPlaster, X0 + 0.004, YF + HH / 2, (U.z0 + ZB) / 2, Math.PI / 2);
-  plane(ZF - U.z1, HH, mPlaster, X0 + 0.004, YF + HH / 2, (ZF + U.z1) / 2, Math.PI / 2);
-  plane(WC.x0 - X0, HH, mPlaster, (X0 + WC.x0) / 2, YF + HH / 2, ZF - 0.004, Math.PI).scale.x = 1;
-  // la scrivania di vetro su telaio d'alluminio con i giunti di legno, davanti alla finestra d'angolo
-  const DK = { x: 2.15, z: -6.95, y: YF + 0.76 };
-  plane(1.7, 0.85, mDeskGlass, DK.x, DK.y, DK.z).rotation.x = -Math.PI / 2;
-  for (const dx of [-0.8, 0.8]) for (const dz of [-0.38, 0.38]) {
-    box(0.05, 0.76, 0.05, mAlu, DK.x + dx, YF + 0.38, DK.z + dz);
-    box(0.07, 0.09, 0.07, mWood, DK.x + dx, YF + 0.62, DK.z + dz);
-  }
-  for (const dz of [-0.38, 0.38]) box(1.6, 0.04, 0.04, mAlu, DK.x, DK.y - 0.03, DK.z + dz);
-  for (let i = 0; i < 3; i++) { const p = plane(0.3, 0.42, std('sketch', { map: sketchT(i + 3), roughness: 0.9 }), DK.x - 0.45 + i * 0.42, DK.y + 0.006 + i * 0.001, DK.z); p.rotation.x = -Math.PI / 2; p.rotation.z = (i - 1) * 0.2; }
-  { const cup = add(new THREE.CylinderGeometry(0.045, 0.04, 0.12, 14), mBlack); cup.position.set(DK.x + 0.6, DK.y + 0.06, DK.z - 0.2); }
-  // la sedia bianca da ufficio (tra la scrivania e la finestra) e la poltrona di legno
-  {
-    const cx = DK.x + 0.1, cz = DK.z + 0.75;
-    box(0.5, 0.07, 0.48, mWhite, cx, YF + 0.5, cz); box(0.5, 0.55, 0.06, mWhite, cx, YF + 0.85, cz + 0.24);
-    box(0.06, 0.45, 0.06, mAlu, cx, YF + 0.25, cz);
-    for (let i = 0; i < 5; i++) { const a = i * 1.2566; box(0.32, 0.03, 0.04, mAlu, cx + Math.cos(a) * 0.16, YF + 0.04, cz + Math.sin(a) * 0.16).rotation.y = -a; }
-    const ax = 0.55, az = -8.1;
-    box(0.62, 0.06, 0.6, mWood, ax, YF + 0.38, az); box(0.62, 0.42, 0.06, mWood, ax, YF + 0.62, az - 0.3);
-    for (const dx of [-0.29, 0.29]) { box(0.05, 0.5, 0.62, mWood, ax + dx, YF + 0.3, az); }
-    box(0.56, 0.08, 0.52, mBlueSofa, ax, YF + 0.44, az + 0.02);
-  }
-  // disegni appesi accanto alla finestra
-  for (let i = 0; i < 3; i++) plane(0.42, 0.56, std('sketch', { map: sketchT(i + 9), roughness: 0.9 }), -0.25 + i * 0.0 + (i - 1) * 0.5, YF + 1.85 + (i === 1 ? 0.15 : 0), ZF - 0.006, Math.PI);
-  // il tavolo tondo di legno con le sedie nere, sotto la grande lampada di carta
-  {
-    const tx = -1.75, tz = -7.4;
-    const tp = add(new THREE.CylinderGeometry(0.72, 0.72, 0.05, 48), mWood); tp.position.set(tx, YF + 0.75, tz);
-    const ft = add(new THREE.CylinderGeometry(0.08, 0.1, 0.72, 16), mWood); ft.position.set(tx, YF + 0.37, tz);
-    for (let i = 0; i < 4; i++) {
-      const a = i * Math.PI / 2 + 0.4, cx = tx + Math.cos(a) * 0.95, cz = tz + Math.sin(a) * 0.95;
-      box(0.42, 0.04, 0.42, mBlack, cx, YF + 0.45, cz).rotation.y = -a;
-      const bk = box(0.42, 0.42, 0.04, mBlack, cx + Math.cos(a) * 0.2, YF + 0.68, cz + Math.sin(a) * 0.2); bk.rotation.y = -a + Math.PI / 2;
-      for (const s of [-1, 1]) box(0.03, 0.45, 0.03, mBlack, cx + s * 0.16 * Math.sin(a), YF + 0.22, cz - s * 0.16 * Math.cos(a));
-    }
-    const ln = add(new THREE.SphereGeometry(0.48, 32, 20), mLantern, { cast: false }); ln.position.set(tx, YC - 1.05, tz);
-    box(0.01, 0.55, 0.01, mSteel, tx, YC - 0.3, tz, { cast: false });
-  }
-  // l'albero sottile in vaso, vicino alla finestrella
-  {
-    const px = -3.1, pz = -5.75;
-    const pot = add(new THREE.CylinderGeometry(0.24, 0.18, 0.42, 20), chukum('#a65a37', 'pot', { tri: 1, normal: 0.4, mottle: 0.3, rough: 0.9, gobo: false })); pot.position.set(px, YF + 0.21, pz);
-    const mLeaf = std('leafy', { color: 0x5f8a3a, roughness: 0.7, side: THREE.DoubleSide });
-    const tr = add(new THREE.CylinderGeometry(0.012, 0.02, 2.5, 6), mWood); tr.position.set(px, YF + 1.6, pz); tr.rotation.z = 0.05;
-    for (let i = 0; i < 26; i++) {
-      const y = YF + 1.6 + (i / 26) * 1.3, a = i * 2.4;
-      const lf = add(new THREE.PlaneGeometry(0.34, 0.12), mLeaf, { cast: false });
-      lf.position.set(px + Math.cos(a) * 0.22, y, pz + Math.sin(a) * 0.22); lf.rotation.set(0.3, -a, 0.4);
-    }
-  }
-  // scaffali metallici sul fondo: plastici bianchi e di legno, le cassette verdi in basso
-  {
-    const xa = X0 + 0.15, xb = 0.6, zz = ZB + 0.25, levels = [YF + 0.08, YF + 0.62, YF + 1.16, YF + 1.7, YF + 2.24];
-    for (const xx of [xa, (xa + xb) / 2, xb]) for (const dz of [-0.2, 0.2]) box(0.04, 2.6, 0.04, mGalv, xx, YF + 1.3, zz + dz, { cast: false });
-    levels.forEach((y, li) => {
-      box(xb - xa, 0.025, 0.45, mGalv, (xa + xb) / 2, y, zz, { cast: false });
-      if (li === 0) { for (let k = 0; k < 4; k++) box(0.95, 0.38, 0.4, mGreen, xa + 0.55 + k * 1.02, y + 0.2, zz); return; }
-      let x = xa + 0.15, k = 0;
-      while (x < xb - 0.3) {
-        const w = 0.18 + 0.2 * Math.abs(Math.sin(k * 2.1 + li)), h = 0.12 + 0.22 * Math.abs(Math.sin(k * 1.7 + li * 2));
-        box(w, h, 0.26, (k + li) % 3 ? mWhite : mPly, x + w / 2, y + 0.013 + h / 2, zz);
-        x += w + 0.12; k++;
-      }
-    });
-  }
-  // la libreria bianca con le bottiglie di vetro, il divano blu
-  box(2.0, 0.9, 0.38, mWhite, 2.4, YF + 0.45, ZB + 0.22);
-  for (let i = 0; i < 3; i++) { const b = add(new THREE.CylinderGeometry(0.08, 0.08, 0.3, 16), mGlass); b.position.set(1.8 + i * 0.25, YF + 1.05, ZB + 0.22); }
-  box(1.9, 0.42, 0.85, mBlueSofa, 2.4, YF + 0.21, ZB + 1.1);
-  box(1.9, 0.45, 0.2, mBlueSofa, 2.4, YF + 0.62, ZB + 0.72);
-  // il climatizzatore
-  box(0.9, 0.3, 0.22, mWhite, X0 + 0.12, YC - 0.5, -8.4, { cast: false }).rotation.y = Math.PI / 2;
-  // luce calda dell'ufficio
-  const lo = new THREE.PointLight(0xffe0bc, 10, 11, 1.5); lo.position.set(-0.4, YC - 0.9, -8.6); group.add(lo);
-
-  // ---------------------------------------------------------------- la parete dei lavori (fianco destro dell'ufficio)
+  // materiali in più dalle foto
+  const mShade = std('shade', { color: 0x2a2420, roughness: 0.5, metalness: 0.4, side: THREE.DoubleSide });
+  const mFrame = chukum('#1c1612', 'frame', { tri: 1, normal: 0.2, mottle: 0.1, rough: 0.6, gobo: false });
   const tl = new THREE.TextureLoader();
   const photoMat = (url, aspect) => {
     const t = tl.load(url, (tx) => {
@@ -397,24 +136,449 @@ export function buildOffice({ add, group, chukum }) {
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     return std('print', { map: t, roughness: 0.85, envMapIntensity: 0.25 });
   };
-  const mFrame = chukum('#2c1d15', 'frame', { tri: 1, normal: 0.2, mottle: 0.1, rough: 0.6, gobo: false });
+  const mWhiteF = std('whiteFrame', { color: 0xe9e8e3, roughness: 0.45, metalness: 0.35 });
+  const mDarkGlass = std('darkGlass', { color: 0x2c3534, roughness: 0.08, envMapIntensity: 1.2 });
+  const mTerrazzo = chukum('#d3cbbe', 'terrazzo', { tri: 2.6, normal: 0.25, mottle: 0.25, rough: 0.45, gobo: false });
+  const mDarkWood = chukum('#3f2a1e', 'darkWood', { tri: 1.2, normal: 0.3, mottle: 0.3, rough: 0.5, gobo: false });
+  const mShelfWood = chukum('#5d3d28', 'shelfWood', { tri: 1.4, normal: 0.3, mottle: 0.3, rough: 0.6, gobo: false });
+  const mOrange = std('crateOrange', { color: 0xd4552a, roughness: 0.55 });
+  const mAcrylic = std('acrylic', { color: 0xe9f1f1, roughness: 0.05, envMapIntensity: 1.3, transparent: true, opacity: 0.18, depthWrite: false }, { grain: false });
+  const mWater = std('waterBottle', { color: 0x7fb6d6, roughness: 0.1, transparent: true, opacity: 0.55, depthWrite: false }, { grain: false });
+  const mLeaf = std('leafy', { color: 0x557f36, roughness: 0.7, side: THREE.DoubleSide });
+  const mPalm = std('palmLeaf', { color: 0x4e7a32, roughness: 0.75, side: THREE.DoubleSide });
+  const mPot = chukum('#a65a37', 'pot', { tri: 1, normal: 0.4, mottle: 0.3, rough: 0.9, gobo: false });
+  const mOcul = std('oculus', { color: 0xf4f6f4, emissive: 0xf1f3ef, emissiveIntensity: 1.3, roughness: 1 }, { grain: false });
+  const gb45 = canvasTex(64, 64, (g) => {
+    g.fillStyle = '#c9ccc6'; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = '#7f8a88'; g.fillRect(4, 4, 56, 56);
+    const gr = g.createRadialGradient(32, 32, 6, 32, 32, 26); gr.addColorStop(0, '#5b6766'); gr.addColorStop(0.75, '#93a09e'); gr.addColorStop(1, '#6c7877');
+    g.fillStyle = gr; g.beginPath(); g.arc(32, 32, 24, 0, Math.PI * 2); g.fill();
+  }, [4, 5]);
+  const mGlassBlock45 = std('glassBlock45', { map: gb45, roughness: 0.15, envMapIntensity: 0.9 });
+  // cementine chiare con il quadratino scuro (foto dell'ufficio)
+  const tilesT2 = canvasTex(64, 64, (g) => {
+    g.fillStyle = '#c6bcae'; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = '#76685b'; g.fillRect(24, 26, 16, 12);
+    g.strokeStyle = 'rgba(90,75,60,0.35)'; g.lineWidth = 2; g.strokeRect(0, 0, 64, 64);
+  }, [(X1 - X0) * 3.3, (ZF - ZB) * 3.3]);
+  const mTiles2 = std('officeTiles', { map: tilesT2, roughness: 0.45, envMapIntensity: 0.55 }, { mottle: 0.15 });
+  const artT = canvasTex(96, 120, (g) => {   // il quadro con la sedia arancio su fondo verde-azzurro
+    g.fillStyle = '#2f5d63'; g.fillRect(0, 0, 96, 120);
+    g.fillStyle = '#e08a3a'; g.fillRect(30, 50, 36, 8); g.fillRect(30, 30, 6, 64); g.fillRect(60, 30, 6, 64); g.fillRect(30, 30, 36, 6);
+  });
+  const mArt = std('artChair', { map: artT, roughness: 0.8 });
+
+  // ---------------------------------------------------------------- l'edificio: muri, solai, tetto
+  // facciata su strada: piano terra pieno; sopra il bovindo d'angolo e la finestrella
+  box(2 * XW, Y1, T, mConc, 0, Y1 / 2, zF - T / 2);
+  const WC = { x0: 0.6, y0: 4.4, y1: 6.4, z1: -6.6 };   // bovindo (fronte e fianco destro)
+  const WS = { x0: -1.6, x1: -0.8, y0: 5.2, y1: 6.0 };  // finestrella su strada
+  {
+    const sh = new THREE.Shape();
+    sh.moveTo(-XW, Y1); sh.lineTo(WC.x0, Y1); sh.lineTo(WC.x0, YP); sh.lineTo(-XW, YP); sh.lineTo(-XW, Y1);
+    sh.holes.push(rectPath(new THREE.Path(), WS.x0, WS.y0, WS.x1, WS.y1));
+    const g = add(new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: false }), mConc);
+    g.position.set(0, 0, zF - T);
+  }
+  box(XW - WC.x0, WC.y0 - Y1, T, mConc, (WC.x0 + XW) / 2, (Y1 + WC.y0) / 2, zF - T / 2);
+  box(XW - WC.x0, YP - WC.y1, T, mConc, (WC.x0 + XW) / 2, (WC.y1 + YP) / 2, zF - T / 2);
+  // fianco destro (lato del lungo tavolo): pieno, tranne il bovindo
+  box(T, Y1, zF - zB, mConc, XW - T / 2, Y1 / 2, (zF + zB) / 2);
+  box(T, YP - Y1, WC.z1 - zB, mConc, XW - T / 2, (Y1 + YP) / 2, (WC.z1 + zB) / 2);
+  box(T, WC.y0 - Y1, zF - WC.z1, mConc, XW - T / 2, (Y1 + WC.y0) / 2, (zF + WC.z1) / 2);
+  box(T, YP - WC.y1, zF - WC.z1, mConc, XW - T / 2, (WC.y1 + YP) / 2, (zF + WC.z1) / 2);
+  // fianco della scala: un'unica lastra con le aperture (vetrocemento + finestra, finestrella, finestrone,
+  // finestra con la grata, porta in cima alla scala)
+  const U = UP_DOOR;
+  const SIDE = {
+    gb: [-6.2, 0.25, -5.4, 2.2], small: [-6.8, 5.0, -6.0, 5.8], big: [-11.1, 4.3, -8.9, 6.1],
+    grille: [-11.95, 4.3, -11.3, 5.6], door: [U.z0, Y1, U.z1, U.y1],
+  };
+  const sideHoles = (sh, keys) => keys.forEach((k) => { const [a0, b0, a1, b1] = SIDE[k]; sh.holes.push(rectPath(new THREE.Path(), a0, b0, a1, b1)); });
+  {
+    const sh = new THREE.Shape();
+    sh.moveTo(zF, 0); sh.lineTo(zB, 0); sh.lineTo(zB, YP); sh.lineTo(zF, YP); sh.lineTo(zF, 0);
+    sideHoles(sh, ['gb', 'small', 'big', 'grille', 'door']);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: false }); g.rotateY(-Math.PI / 2);
+    anchor(add(g, mConc)).position.x = -XW + T;
+  }
+  // fondo: l'apertura nascosta del magazzino (piano terra) e l'oblò (in alto, nella capanna)
+  const BD = BACK_DOOR, OC = { y: 7.6, r: 0.42 };
+  {
+    const sh = new THREE.Shape();
+    sh.moveTo(-XW, 0); sh.lineTo(BD.x0, 0); sh.lineTo(BD.x0, BD.h); sh.lineTo(BD.x1, BD.h); sh.lineTo(BD.x1, 0); sh.lineTo(XW, 0); sh.lineTo(XW, YP); sh.lineTo(-XW, YP); sh.lineTo(-XW, 0);
+    const o = new THREE.Path(); o.absarc(0, OC.y, OC.r, 0, Math.PI * 2, true); sh.holes.push(o);
+    add(new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: false, curveSegments: 40 }), mConc).position.set(0, 0, zB);
+  }
+  // solaio intermedio, tetto piano (sopra il soffitto a falde), cornice del cassero
+  box(X1 - X0, 0.25, ZF - ZB, mConc, 0, Y1 - 0.125, (ZF + ZB) / 2);
+  box(2 * XW, 0.2, zF - zB, mConc, 0, YR + 0.12, (zF + zB) / 2);
+  box(2 * XW + 0.02, 0.06, 0.04, mConc, 0, Y1, zF + 0.01, { cast: false });
+
+  // ---------------------------------------------------------------- su strada
+  // bovindo: cornice sporgente, veneziane, vetro, telaio scuro
+  for (const y of [WC.y0 - 0.07, WC.y1 + 0.07]) {
+    box(XW - WC.x0 + 0.4, 0.14, 0.4, mConc, (WC.x0 + XW + 0.4) / 2, y, zF + 0.2);
+    box(0.4, 0.14, zF - WC.z1, mConc, XW + 0.2, y, (zF + WC.z1) / 2);
+  }
+  box(0.14, WC.y1 - WC.y0 + 0.28, 0.4, mConc, WC.x0 - 0.07, (WC.y0 + WC.y1) / 2, zF + 0.2);
+  box(0.4, WC.y1 - WC.y0 + 0.28, 0.14, mConc, XW + 0.2, (WC.y0 + WC.y1) / 2, WC.z1 - 0.07);
+  plane(XW - WC.x0, (WC.y1 - WC.y0) * 0.8, mBlinds, (WC.x0 + XW) / 2, WC.y1 - (WC.y1 - WC.y0) * 0.4, zF - T / 2, 0);
+  plane(zF - WC.z1, (WC.y1 - WC.y0) * 0.8, mBlinds, XW - T / 2, WC.y1 - (WC.y1 - WC.y0) * 0.4, (zF + WC.z1) / 2, Math.PI / 2);
+  plane(XW - WC.x0, WC.y1 - WC.y0, mGlass, (WC.x0 + XW) / 2, (WC.y0 + WC.y1) / 2, zF - 0.05).renderOrder = 3;
+  plane(zF - WC.z1, WC.y1 - WC.y0, mGlass, XW - 0.05, (WC.y0 + WC.y1) / 2, (zF + WC.z1) / 2, Math.PI / 2).renderOrder = 3;
+  for (const x of [WC.x0 + 0.03, (WC.x0 + XW) / 2]) box(0.05, WC.y1 - WC.y0, 0.06, mSteel, x, (WC.y0 + WC.y1) / 2, zF - 0.03, { cast: false });
+  box(0.06, WC.y1 - WC.y0, 0.06, mSteel, XW - 0.03, (WC.y0 + WC.y1) / 2, zF - 0.03, { cast: false });
+  // finestrella su strada (telaio bianco)
+  for (const [w, h, x, y] of [[0.86, 0.05, -1.2, WS.y0], [0.86, 0.05, -1.2, WS.y1], [0.05, 0.86, WS.x0, 5.6], [0.05, 0.86, WS.x1, 5.6]]) box(w, h, 0.07, mWhiteF, x, y, zF - 0.06, { cast: false });
+  plane(0.8, 0.8, mDarkGlass, -1.2, 5.6, zF - 0.12);
+  // ingresso rientrato con la porta scura, sotto il bovindo; le palme davanti
+  for (const x of [1.0, 3.4]) box(0.2, 2.75, 0.55, mConc, x, 1.375, zF + 0.27);
+  box(2.6, 0.3, 0.55, mConc, 2.2, 2.9, zF + 0.27);
+  plane(1.1, 2.3, mGrey, 2.0, 1.15, zF + 0.01);
+  for (let i = 0; i < 8; i++) box(0.02, 2.2, 0.02, mSteel, 1.5 + i * 0.14, 1.15, zF + 0.02, { cast: false });
+  // portone grigio a listelli con le punte
+  {
+    const gx0 = -3.9, gx1 = -0.3, gh = 2.55;
+    box(gx1 - gx0, gh, 0.05, mGrey, (gx0 + gx1) / 2, gh / 2, zF + 0.06);
+    for (let x = gx0 + 0.09; x < gx1; x += 0.18) box(0.03, gh, 0.03, mSteel, x, gh / 2, zF + 0.1, { cast: false });
+    for (let x = gx0 + 0.06; x < gx1; x += 0.12) { const sp = add(new THREE.ConeGeometry(0.025, 0.12, 6), mSteel, { cast: false }); sp.position.set(x, gh + 0.06, zF + 0.07); }
+  }
+  // palme e piante grasse davanti all'ingresso, e le piante che spuntano dal parapetto
+  const frond = (x, y, z, n, len, droop, seed) => {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + seed, tilt = 0.5 + 0.5 * ((i * 7) % 3) / 2;
+      const l = add(new THREE.PlaneGeometry(0.22, len), mPalm, { cast: false });
+      l.position.set(x + Math.cos(a) * len * 0.42, y + len * 0.32 * Math.cos(tilt), z + Math.sin(a) * len * 0.42);
+      l.rotation.set(0, -a + Math.PI / 2, 0); l.rotateX(droop * tilt);
+    }
+  };
+  frond(1.6, 0.35, -3.85, 11, 1.4, 0.9, 0.2); frond(2.9, 0.3, -4.05, 9, 1.2, 1.0, 1.1); frond(2.2, 0.25, -3.55, 8, 0.9, 1.1, 2.0);
+  for (let i = 0; i < 6; i++) { const b = add(new THREE.IcosahedronGeometry(0.32 + (i % 3) * 0.08, 0), mLeaf); b.position.set(1.4 + i * 0.45, YP + 0.18, -5.0 - (i % 2) * 0.35); }
+  // lampade tonde nere
+  const lampDisc = (x, y, z, ry) => { const l = add(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 28), mSteel, { cast: false }); l.rotation.x = Math.PI / 2; l.rotation.y = ry; l.position.set(x, y, z); };
+  lampDisc(0.75, 2.6, zF + 0.04, 0);
+  lampDisc(-XW - 0.04, 2.55, -4.95, Math.PI / 2);
+  lampDisc(-XW - 0.04, 5.35, -8.3, Math.PI / 2);
+
+  // ---------------------------------------------------------------- il fianco della scala: dettagli delle foto
+  // vetrocemento 4 × 5 e, sopra, la finestra col telaio bianco e il vetro scuro
+  {
+    const [a0, b0, a1, b1] = SIDE.gb, zc = (a0 + a1) / 2, w = a1 - a0;
+    plane(w, 1.0, mGlassBlock45, -XW + 0.12, b0 + 0.5, zc, -Math.PI / 2);
+    for (const [ww, hh, yy, zz] of [[0.05, b1 - b0, (b0 + b1) / 2, a0], [0.05, b1 - b0, (b0 + b1) / 2, a1], [w, 0.05, b0 + 1.05, zc], [w, 0.05, b1, zc], [w, 0.05, b0, zc]]) box(0.08, hh, ww === 0.05 ? 0.05 : ww, mWhiteF, -XW - 0.01, yy, zz, { cast: false });
+    plane(w - 0.1, 0.8, mDarkGlass, -XW + 0.1, b0 + 1.48, zc, -Math.PI / 2);
+    box(0.03, 0.14, 0.09, mSteel, -XW - 0.02, 1.35, a1 + 0.35, { cast: false });   // il citofono
+  }
+  // finestrella, finestrone a quattro vetri (con le veneziane dentro), finestra con la grata bianca
+  const winFrame = (k, cols, rows, glass) => {
+    const [a0, b0, a1, b1] = SIDE[k], zc = (a0 + a1) / 2, w = a1 - a0, h = b1 - b0;
+    for (let c = 0; c <= cols; c++) box(0.07, h, 0.05, mWhiteF, -XW - 0.02, (b0 + b1) / 2, a0 + (c / cols) * w, { cast: false });
+    for (let r = 0; r <= rows; r++) box(0.07, 0.05, w, mWhiteF, -XW - 0.02, b0 + (r / rows) * h, zc, { cast: false });
+    plane(w, h, glass, -XW + 0.08, (b0 + b1) / 2, zc, -Math.PI / 2);
+  };
+  winFrame('small', 1, 1, mDarkGlass);
+  winFrame('big', 2, 2, mGlass);
+  plane(SIDE.big[2] - SIDE.big[0], (SIDE.big[3] - SIDE.big[1]) * 0.75, mBlinds, -XW + 0.2, SIDE.big[3] - (SIDE.big[3] - SIDE.big[1]) * 0.37, (SIDE.big[0] + SIDE.big[2]) / 2, -Math.PI / 2);
+  winFrame('grille', 4, 6, mGlass);
+  // la porta dell'ufficio: telaio chiaro, anta aperta contro lo spigolo interno
+  {
+    const [a0, , a1, b1] = SIDE.door;
+    for (const zz of [a0, a1]) box(0.1, b1 - Y1, 0.06, mWhiteF, -XW - 0.02, (Y1 + b1) / 2, zz);
+    box(0.1, 0.06, a1 - a0, mWhiteF, -XW - 0.02, b1, (a0 + a1) / 2);
+    box(a1 - a0 - 0.04, b1 - Y1 - 0.05, 0.04, mWhiteF, X0 + (a1 - a0) / 2, (Y1 + b1) / 2, a0 - 0.03, { cast: false });
+  }
+  // la pensilina di lamiera sopra la porta: falda appena inclinata verso fuori, due mensole a triangolo, due luci
+  {
+    const [a0, , a1] = SIDE.door, zc = (a0 + a1) / 2, d = 1.55, L = (a1 - a0) + 1.1, yT = 6.55;
+    const roof = box(d, 0.035, L, mGrey, -XW - d / 2, yT, zc, { cast: true }); roof.rotation.z = 0.12;
+    for (let k = 0; k < 9; k++) box(d, 0.02, 0.025, mSteel, -XW - d / 2, yT + 0.03, zc - L / 2 + 0.1 + k * (L - 0.2) / 8, { cast: false }).rotation.z = 0.12;
+    for (const zz of [zc - L / 2 + 0.12, zc + L / 2 - 0.12]) {
+      box(d, 0.05, 0.05, mSteel, -XW - d / 2, yT - 0.06, zz, { cast: false }).rotation.z = 0.12;
+      const dx = d - 0.1, dy = 0.75, len = Math.hypot(dx, dy);
+      const st = box(len, 0.05, 0.05, mSteel, -XW - dx / 2, yT - 0.06 - dy / 2, zz, { cast: false });
+      st.rotation.z = Math.atan2(dy, -dx) + Math.PI;   // dal muro (in basso) al bordo esterno (in alto)
+    }
+    for (const zz of [zc - 0.35, zc + 0.35]) { const b = add(new THREE.SphereGeometry(0.05, 10, 8), mLantern, { cast: false }); b.position.set(-XW - 0.35, yT - 0.12, zz); }
+  }
+
+  // ---------------------------------------------------------------- la scala esterna in cemento
+  {
+    const { x, w, z0, z1, n } = EXT_STAIR, run = (z0 - z1) / n, rise = Y1 / n;
+    const xo = x - w / 2;   // bordo esterno (verso il vuoto)
+    for (let k = 0; k < n; k++) {
+      const top = (k + 1) * rise, zc = z0 - (k + 0.5) * run;
+      box(w, 0.38, run + 0.002, mConc, x, top - 0.19, zc);                       // gradino e soletta
+      box(0.16, 1.33, run + 0.002, mConc, xo - 0.08, top - 0.38 + 0.665, zc);      // parapetto a gradoni
+    }
+    const LZ1 = z1, LZ0 = U.z0 - 0.2;
+    box(w, 0.38, LZ1 - LZ0, mConc, x, Y1 - 0.19, (LZ0 + LZ1) / 2);
+    box(0.16, 1.33, LZ1 - LZ0, mConc, xo - 0.08, Y1 - 0.38 + 0.665, (LZ0 + LZ1) / 2);
+    box(w + 0.16, 1.33, 0.16, mConc, x - 0.08, Y1 - 0.38 + 0.665, LZ0 - 0.08);
+    box(0.3, Y1 - 0.38, 0.3, mConc, xo + 0.15, (Y1 - 0.38) / 2, LZ0 + 0.15);
+    // la grata grigia sotto la scala, con le ante (serrature e maniglie)
+    const M = 62;
+    for (let i = 0; i < M; i++) {
+      const zz = z0 - 0.05 - (i + 0.5) * ((z0 - LZ0 - 0.1) / M);
+      const under = Math.max(0.05, Math.min(Y1 - 0.38, ((z0 - zz) / (z0 - z1)) * Y1 - 0.38));
+      box(0.03, under, 0.07, mGrey, xo + 0.05, under / 2, zz, { cast: false });
+    }
+    box(0.04, Y1 - 0.4, 0.06, mSteel, xo + 0.03, (Y1 - 0.4) / 2, -10.2, { cast: false });
+    for (const zz of [-9.0, -11.3]) box(0.06, 0.12, 0.05, mSteel, xo + 0.02, 1.1, zz, { cast: false });
+  }
+
+  // ---------------------------------------------------------------- piano terra: il magazzino-taller (entrata dal retro)
+  plane(X1 - X0, ZF - ZB, mFloorT, 0, 0.004, (ZF + ZB) / 2).rotation.x = -Math.PI / 2;
+  {
+    const c = plane(ZF - ZB, X1 - X0, mCorrCeil, 0, Y1 - 0.26, (ZF + ZB) / 2); c.rotation.x = Math.PI / 2; c.rotation.z = Math.PI / 2;
+    for (const x of [-1.3, 1.6]) { const s = plane(0.55, ZF - ZB - 0.6, mSky, x, Y1 - 0.27, (ZF + ZB) / 2); s.rotation.x = Math.PI / 2; }
+    for (const z of [-6.8, -9.8, -12.8]) { box(X1 - X0, 0.24, 0.03, mSteel, 0, Y1 - 0.4, z, { cast: false }); box(X1 - X0, 0.025, 0.16, mSteel, 0, Y1 - 0.52, z, { cast: false }); }
+  }
+  plane(ZF - ZB, Y1 - 0.26, mCorrWall, X0 + 0.01, (Y1 - 0.26) / 2, (ZF + ZB) / 2, Math.PI / 2);   // lamiera sul fianco
+  // scaffali di ferro pieni di ceppi, contro la facciata (si vedono entrando dal retro)
+  {
+    const levels = [0.05, 0.82, 1.59, 2.36];
+    for (const [xa, xb] of [[X0 + 0.1, -0.4], [0.0, X1 - 0.1]]) {
+      for (const xx of [xa, xb]) for (const zz of [ZF - 0.05, ZF - 0.85]) box(0.05, Y1 - 0.45, 0.05, mGalv, xx, (Y1 - 0.45) / 2, zz, { cast: false });
+      for (const y of levels) {
+        box(xb - xa, 0.03, 0.85, mGalv, (xa + xb) / 2, y, ZF - 0.45, { cast: false });
+        let xx = xa + 0.2, i = 0;
+        while (xx < xb - 0.2) {
+          const r = 0.11 + 0.08 * Math.abs(Math.sin(i * 2.3 + y * 5)), L = 0.55 + 0.25 * Math.abs(Math.sin(i * 1.3 + y));
+          const lg = add(new THREE.CylinderGeometry(r, r * 1.04, L, 14), mBark); lg.rotation.x = Math.PI / 2; lg.position.set(xx + r, y + r + 0.015, ZF - 0.08 - L / 2);
+          const cap = add(new THREE.CircleGeometry(r * 0.96, 14), mEnd, { cast: false }); cap.rotation.y = Math.PI; cap.position.set(xx + r, y + r + 0.015, ZF - 0.08 - L - 0.002);
+          xx += 2 * r + 0.03; i++;
+        }
+      }
+    }
+    for (let i = 0; i < 14; i++) {
+      const p = add(new THREE.CylinderGeometry(0.03, 0.03, 2.9, 8), mLight); p.position.set(-3.2 + i * 0.22, 1.42, ZF - 1.15); p.rotation.x = 0.28; p.rotation.z = (i % 3 - 1) * 0.05;
+    }
+  }
+  // la parete degli attrezzi sul fianco opposto
+  {
+    const zc = -10.4, xw = X1;
+    plane(2.4, 1.5, mPly, xw - 0.02, 1.75, zc, -Math.PI / 2);
+    box(0.25, 0.03, 2.1, mWood, xw - 0.13, 1.42, zc, { cast: false });
+    for (let i = 0; i < 9; i++) {
+      const zz = zc - 0.9 + i * 0.22;
+      const hd = add(new THREE.CylinderGeometry(0.025, 0.03, 0.16, 10), mLight, { cast: false }); hd.position.set(xw - 0.12, 1.55, zz);
+      const bl = add(new THREE.CylinderGeometry(0.008, 0.012, 0.18, 6), mSteel, { cast: false }); bl.position.set(xw - 0.12, 1.38, zz);
+    }
+    for (let i = 0; i < 4; i++) { const m = add(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 14), mLight, { cast: false }); m.rotation.z = Math.PI / 2; m.position.set(xw - 0.12, 2.15, zc - 0.6 + i * 0.32); }
+    const cp = add(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 6), mSteel, { cast: false }); cp.position.set(xw - 0.06, 2.1, zc + 0.75); cp.rotation.x = 0.35;
+    const cp2 = add(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 6), mSteel, { cast: false }); cp2.position.set(xw - 0.06, 2.1, zc + 0.9); cp2.rotation.x = -0.35;
+    box(0.12, 0.16, 0.24, mWhite, xw - 0.1, 2.35, zc + 0.35, { cast: false });
+    box(0.5, 0.06, 0.9, mWood, xw - 0.25, 0.75, zc + 0.2);
+    box(0.3, 0.26, 0.45, mYellow, xw - 0.25, 0.91, zc + 0.2);
+    for (const dz of [-0.3, 0.3]) { const wd = add(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 20), mGrey); wd.rotation.x = Math.PI / 2; wd.position.set(xw - 0.25, 0.95, zc + 0.2 + dz); }
+  }
+  // il ceppo con la testa scolpita, la "I" arrugginita
+  const STUMP = { x: 0.4, z: -9.4 };
+  {
+    const st = add(new THREE.CylinderGeometry(0.46, 0.52, 0.66, 28), mBark); st.position.set(STUMP.x, 0.33, STUMP.z);
+    const top = add(new THREE.CircleGeometry(0.455, 28), mEnd, { cast: false }); top.rotation.x = -Math.PI / 2; top.position.set(STUMP.x, 0.661, STUMP.z);
+    const hg = new THREE.IcosahedronGeometry(1, 2);
+    const p = hg.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const fct = 1 + 0.06 * Math.sin(v.x * 7.0 + v.y * 3.0) + 0.05 * Math.sin(v.z * 9.0 - v.y * 5.0);
+      v.multiplyScalar(fct); if (v.y < -0.55) v.y = -0.55;
+      p.setXYZ(i, v.x * 0.3, v.y * 0.42, v.z * 0.33);
+    }
+    hg.computeVertexNormals();
+    const mHead = chukum('#dcb48a', 'carvedHead', { tri: 2.4, normal: 0.8, mottle: 0.3, rough: 0.75, gobo: false }); mHead.flatShading = true;
+    const head = add(hg, mHead); head.position.set(STUMP.x, 0.89, STUMP.z); head.rotation.y = 2.6;
+    const chips = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.006, 0.025), mLight, 180);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    let sd = 11; const R = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 180; i++) {
+      const a = R() * Math.PI * 2, r = i < 40 ? R() * 0.4 : 0.55 + Math.sqrt(R()) * 1.6, y = i < 40 ? 0.665 : 0.006;
+      e.set(R() * 0.6, R() * 3, R() * 0.6);
+      m4.compose(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), q.setFromEuler(e), new THREE.Vector3(1, 1, 1).multiplyScalar(0.6 + R()));
+      chips.setMatrixAt(i, m4);
+    }
+    chips.position.set(STUMP.x, 0, STUMP.z); chips.receiveShadow = true; group.add(chips);
+    const ix = STUMP.x - 0.9, iz = STUMP.z - 0.1;
+    box(0.12, 1.4, 0.12, mRust, ix, 0.78, iz);
+    box(0.62, 0.09, 0.16, mRust, ix, 1.47, iz);
+    box(0.7, 0.07, 0.14, mRust, ix, 0.08, iz);
+    box(0.14, 0.07, 0.62, mRust, ix, 0.08, iz);
+  }
+  { const d = add(new THREE.CylinderGeometry(0.78, 0.78, 0.07, 48), mLight); d.position.set(2.2, 0.78, -12.6);
+    box(0.08, 0.74, 0.9, mWood, 1.75, 0.37, -12.6); box(0.08, 0.74, 0.9, mWood, 2.65, 0.37, -12.6); }
+  for (let i = 0; i < 9; i++) box(0.26, 0.045, 2.3, mWood, 2.95 + (i % 2) * 0.02, 0.03 + i * 0.05, -7.8);
+  for (const [w, d, x, z] of [[2.2, 0.06, -1.6, -7.0], [2.2, 0.06, -1.6, -8.6], [0.06, 1.6, -2.7, -7.8], [0.06, 1.6, -0.5, -7.8]]) box(w, 0.28, d, mPly, x, 0.14, z);
+  const lt = new THREE.PointLight(0xfff1dc, 9, 11, 1.5); lt.position.set(0.4, Y1 - 0.8, -10.0); group.add(lt);
+  const lt2 = new THREE.PointLight(0xffd9b0, 4, 7, 1.6); lt2.position.set(-2.4, 2.2, -13.6); group.add(lt2);
+
+  // ---------------------------------------------------------------- piano di sopra: l'ufficio sotto il tetto a falde
+  const YF = Y1, PZ = -8.6;   // pavimento; la vetrata che divide la sala davanti dalla stanza lunga
+  plane(X1 - X0, ZF - ZB, mTiles2, 0, YF + 0.004, (ZF + ZB) / 2).rotation.x = -Math.PI / 2;
+  // soffitto a falde (due piani dal filo della gronda al colmo)
+  {
+    const g = new THREE.BufferGeometry();
+    const P = [X0, YE, ZF, 0, YR - 0.02, ZF, 0, YR - 0.02, ZB, X0, YE, ZB, 0, YR - 0.02, ZF, X1, YE, ZF, X1, YE, ZB, 0, YR - 0.02, ZB];
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+    g.computeVertexNormals();
+    mCeil.side = THREE.DoubleSide;
+    anchor(add(g, mCeil, { cast: false }));
+    box(0.12, 0.12, ZF - ZB, mPlaster, 0, YR - 0.07, (ZF + ZB) / 2, { cast: false });   // il colmo
+  }
+  // intonaco sulle pareti: le testate a capanna (con l'oblò sul fondo, il bovindo e la finestrella davanti) e i fianchi
+  {
+    const gable = (holes) => { const sh = new THREE.Shape(); sh.moveTo(X0, YF); sh.lineTo(X1, YF); sh.lineTo(X1, YE); sh.lineTo(0, YR - 0.02); sh.lineTo(X0, YE); sh.lineTo(X0, YF); holes.forEach((h) => sh.holes.push(h)); return sh; };
+    const o = new THREE.Path(); o.absarc(0, OC.y, OC.r, 0, Math.PI * 2, true);
+    add(new THREE.ShapeGeometry(gable([o]), 40), mPlaster, { cast: false }).position.set(0, 0, ZB + 0.004);
+    const back = new THREE.ShapeGeometry(gable([rectPath(new THREE.Path(), WS.x0, WS.y0, WS.x1, WS.y1)]));
+    const fr = add(back, mPlaster, { cast: false }); fr.position.set(0, 0, ZF - 0.004); fr.rotation.y = Math.PI; fr.scale.x = -1;
+    // fianco della scala (con finestre e porta) e fianco del tavolo (pieno dopo il bovindo)
+    // (forma disegnata in (-z, y) e girata di +90°: guarda verso l'interno, +x)
+    const sh = new THREE.Shape(); sh.moveTo(-ZF, YF); sh.lineTo(-ZB, YF); sh.lineTo(-ZB, YE); sh.lineTo(-ZF, YE); sh.lineTo(-ZF, YF);
+    for (const k of ['small', 'big', 'grille', 'door']) { const [a0, b0, a1, b1] = SIDE[k]; sh.holes.push(rectPath(new THREE.Path(), -a1, b0, -a0, b1)); }
+    anchor(add(new THREE.ShapeGeometry(sh).rotateY(Math.PI / 2), mPlaster, { cast: false })).position.x = X0 + 0.004;
+    plane(WC.z1 - ZB, YE - YF, mPlaster, X1 - 0.004, (YF + YE) / 2, (WC.z1 + ZB) / 2, -Math.PI / 2);
+  }
+  // la vetrata a capanna con i telai bianchi
+  {
+    const xs = [X0, -2.4, -1.2, 0, 1.2, 2.4, X1];
+    for (const x of xs) { const h = ceilY(x) - YF; box(0.06, h, 0.07, mWhiteF, x, YF + h / 2, PZ, { cast: false }); }
+    box(X1 - X0, 0.06, 0.07, mWhiteF, 0, 6.3, PZ, { cast: false });
+    box(X1 - X0, 0.06, 0.07, mWhiteF, 0, YF + 0.03, PZ, { cast: false });
+    const gl = new THREE.Shape(); gl.moveTo(X0, YF); gl.lineTo(X1, YF); gl.lineTo(X1, YE); gl.lineTo(0, YR - 0.03); gl.lineTo(X0, YE); gl.lineTo(X0, YF);
+    const gm = add(new THREE.ShapeGeometry(gl), mGlass, { cast: false }); gm.position.set(0, 0, PZ - 0.01); gm.renderOrder = 3;
+    // due falde vetrate seguono il soffitto (telai inclinati)
+    for (const sgn of [-1, 1]) { const len = Math.hypot(X1, YR - YE); const r = box(len, 0.06, 0.07, mWhiteF, sgn * X1 / 2, (YE + YR) / 2 - 0.03, PZ, { cast: false }); r.rotation.z = -sgn * Math.atan2(YR - YE, X1); }
+  }
+  // sala davanti: tavolo tondo di legno, sedie nere, la grande lampada di carta, la credenza scura, il quadro con la sedia,
+  // la scrivania di vetro accanto al bovindo, il climatizzatore e il totem di perle di legno appeso
+  {
+    const tx = -0.9, tz = -6.7;
+    const tp = add(new THREE.CylinderGeometry(0.76, 0.76, 0.05, 48), mWood); tp.position.set(tx, YF + 0.75, tz);
+    const ft = add(new THREE.CylinderGeometry(0.09, 0.12, 0.72, 16), mWood); ft.position.set(tx, YF + 0.37, tz);
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + 0.4, cx = tx + Math.cos(a) * 0.98, cz = tz + Math.sin(a) * 0.98;
+      box(0.42, 0.04, 0.42, mBlack, cx, YF + 0.45, cz).rotation.y = -a;
+      const bk = box(0.42, 0.4, 0.04, mBlack, cx + Math.cos(a) * 0.2, YF + 0.67, cz + Math.sin(a) * 0.2); bk.rotation.y = -a + Math.PI / 2;
+      for (const sg of [-1, 1]) box(0.025, 0.45, 0.025, mAlu, cx + sg * 0.16 * Math.sin(a), YF + 0.22, cz - sg * 0.16 * Math.cos(a));
+    }
+    const ln = add(new THREE.SphereGeometry(0.5, 32, 20), mLantern, { cast: false }); ln.position.set(tx, YF + 3.25, tz);
+    box(0.01, ceilY(tx) - (YF + 3.75), 0.01, mSteel, tx, (YF + 3.75 + ceilY(tx)) / 2, tz, { cast: false });
+    box(2.2, 0.78, 0.45, mDarkWood, -2.3, YF + 0.39, ZF - 0.25);
+    plane(0.6, 0.75, mArt, -2.6, YF + 1.75, ZF - 0.006, Math.PI);
+    box(0.68, 0.83, 0.03, mFrame, -2.6, YF + 1.75, ZF - 0.02, { cast: false });
+    for (let i = 0; i < 6; i++) box(0.04, 0.28, 0.2, i % 2 ? mWhite : mDarkWood, -1.6 + i * 0.07, YF + 0.92, ZF - 0.25, { cast: false });
+    plane(1.6, 0.85, mDeskGlass, 2.45, YF + 0.76, -5.85).rotation.x = -Math.PI / 2;
+    for (const dx of [-0.75, 0.75]) for (const dz of [-0.38, 0.38]) box(0.045, 0.76, 0.045, mAlu, 2.45 + dx, YF + 0.38, -5.85 + dz);
+    box(0.5, 0.07, 0.48, mWhite, 2.45, YF + 0.5, -6.75); box(0.5, 0.55, 0.06, mWhite, 2.45, YF + 0.85, -6.98);
+    box(0.9, 0.3, 0.22, mWhite, X1 - 0.12, YE - 0.45, -7.7, { cast: false }).rotation.y = Math.PI / 2;
+    for (let i = 0; i < 14; i++) { const b = add(new THREE.SphereGeometry(0.055, 10, 8), mDarkWood, { cast: false }); b.position.set(-3.1, YF + 1.2 + i * 0.13, -7.9); }
+  }
+  // stanza lunga: il lungo tavolo chiaro sul fianco, le sedie bianche, i monitor; lo sgabello di listelli
+  {
+    const tx = X1 - 0.47, z0 = -9.3, z1 = -14.3, zc = (z0 + z1) / 2;
+    add(new RoundedBoxGeometry(0.92, 0.07, z0 - z1, 2, 0.01), mTerrazzo).position.set(tx, YF + 0.76, zc);
+    for (const zz of [z0 - 0.2, zc, z1 + 0.2]) box(0.7, 0.72, 0.06, mSteel, tx, YF + 0.36, zz);
+    for (const zz of [-10.3, -12.7]) {
+      box(0.04, 0.36, 0.6, mBlack, tx + 0.22, YF + 1.05, zz);
+      box(0.15, 0.2, 0.04, mBlack, tx + 0.25, YF + 0.88, zz);
+      box(0.18, 0.015, 0.45, mWhite, tx - 0.15, YF + 0.805, zz, { cast: false });
+    }
+    for (const zz of [-9.9, -11.1, -12.3, -13.5]) {
+      const cx = tx - 0.78;
+      box(0.5, 0.07, 0.48, mWhite, cx, YF + 0.5, zz); box(0.06, 0.55, 0.48, mWhite, cx - 0.24, YF + 0.86, zz);
+      box(0.06, 0.45, 0.06, mAlu, cx, YF + 0.25, zz);
+      for (let i = 0; i < 5; i++) { const a = i * 1.2566; box(0.32, 0.03, 0.04, mAlu, cx + Math.cos(a) * 0.16, YF + 0.04, zz + Math.sin(a) * 0.16).rotation.y = -a; }
+    }
+    for (let i = 0; i < 5; i++) box(0.4, 0.03, 0.06, mWood, 1.6, YF + 0.45, -9.15 - i * 0.08);
+    for (const sx of [-0.17, 0.17]) { const lg = box(0.04, 0.5, 0.04, mWood, 1.6 + sx, YF + 0.22, -9.3); lg.rotation.x = sx * 1.2; }
+    // lampade a sospensione sopra il tavolo
+    for (const zz of [-10.6, -13.0]) {
+      const lx = tx - 0.1, cy = ceilY(lx);
+      box(0.01, cy - (YF + 2.75), 0.01, mSteel, lx, (YF + 2.75 + cy) / 2, zz, { cast: false });
+      const sh = add(new THREE.ConeGeometry(0.2, 0.18, 24, 1, true), mShade, { cast: false }); sh.position.set(lx, YF + 2.66, zz);
+    }
+  }
+  // finestre con le piante: l'albero sottile e il filodendro in vasi di terracotta
+  {
+    const px = X0 + 0.45, pz = -8.95;
+    const pot = add(new THREE.CylinderGeometry(0.26, 0.2, 0.48, 20), mPot); pot.position.set(px, YF + 0.24, pz);
+    const tr = add(new THREE.CylinderGeometry(0.014, 0.022, 2.7, 6), mWood); tr.position.set(px + 0.05, YF + 1.75, pz); tr.rotation.z = -0.05;
+    for (let i = 0; i < 30; i++) {
+      const y = YF + 1.5 + (i / 30) * 1.6, a = i * 2.4;
+      const lf = add(new THREE.PlaneGeometry(0.36, 0.12), mLeaf, { cast: false });
+      lf.position.set(px + Math.cos(a) * 0.24, y, pz + Math.sin(a) * 0.24); lf.rotation.set(0.3, -a, 0.4);
+    }
+    const p2 = add(new THREE.CylinderGeometry(0.3, 0.24, 0.42, 20), mPot); p2.position.set(X0 + 0.4, YF + 0.21, -11.6);
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.7, lf = add(new THREE.CircleGeometry(0.22, 10), mLeaf, { cast: false });
+      lf.scale.set(0.7, 1.2, 1); lf.position.set(X0 + 0.4 + Math.cos(a) * 0.22, YF + 0.7 + (i % 3) * 0.18, -11.6 + Math.sin(a) * 0.22); lf.rotation.set(-0.6, a, 0);
+    }
+    plane(0.62, 0.62, mBlinds, X0 + 0.1, 4.95, (SIDE.grille[0] + SIDE.grille[2]) / 2, Math.PI / 2).scale.x = 0.95;
+  }
+  // il ventilatore al colmo
+  {
+    const fz = -11.6;
+    box(0.03, 0.45, 0.03, mSteel, 0, YR - 0.32, fz, { cast: false });
+    const hub = add(new THREE.CylinderGeometry(0.09, 0.09, 0.1, 16), mSteel, { cast: false }); hub.position.set(0, YR - 0.58, fz);
+    for (let i = 0; i < 3; i++) { const bl = box(0.6, 0.012, 0.12, mDarkWood, 0, YR - 0.6, fz, { cast: false }); bl.rotation.y = i * 2.094; bl.translateX(0.36); }
+  }
+  // l'oblò tondo nella capanna di fondo
+  {
+    const g = add(new THREE.CircleGeometry(OC.r, 40), mOcul, { cast: false }); g.position.set(0, OC.y, zB + 0.1);
+    const ring = add(new THREE.TorusGeometry(OC.r + 0.02, 0.04, 10, 48), mWhiteF, { cast: false }); ring.position.set(0, OC.y, ZB + 0.03);
+  }
+  // gli scaffali zincati con i ripiani di legno: plastici nelle teche, cassette in basso, la stampante 3D accanto;
+  // sui tre ripiani centrali, un progetto per vano (si toccano)
   const works = [];
   {
-    const { x, zc, yc, w, h, g } = WORKS;
+    const BW = 0.95, D = 0.42, z = ZB + 0.01 + D / 2, levels = [YF + 0.04, 4.45, 5.33, 6.21];
+    const bays = [-2, -1, 0, 1, 2].map((k) => k * BW);   // centri dei vani: due di lato, tre al centro
+    const xs = [bays[0] - BW / 2, ...bays.map((c) => c + BW / 2)];
+    xs.forEach((x, i) => { const tall = i >= 1 && i <= 4 ? 7.05 : 6.6; const h = tall - YF; for (const dz of [-D / 2, D / 2]) box(0.035, h, 0.035, mGalv, x, YF + h / 2, z + dz, { cast: false }); });
+    const x0 = xs[0], x1 = xs[xs.length - 1];
+    const board = (xa, xb, y) => {
+      box(xb - xa, 0.03, D, mShelfWood, (xa + xb) / 2, y, z, { cast: false });
+      for (const dz of [-D / 2, D / 2]) box(xb - xa, 0.04, 0.02, mGalv, (xa + xb) / 2, y + 0.02, z + dz, { cast: false });
+    };
+    for (const y of levels) board(x0, x1, y);
+    board(x0, xs[1], 6.6); board(xs[4], x1, 6.6);   // il ripiano alto solo sui vani laterali (più bassi)
+    box(BW * 3, 0.03, D, mShelfWood, 0, 7.05, z, { cast: false });
+    // cassette verdi (e una arancio) sul ripiano più basso
+    bays.forEach((c, i) => box(BW - 0.12, 0.34, D - 0.06, i === 2 ? mOrange : mGreen, c, YF + 0.04 + 0.19, z));
+    // plastici bianchi nelle teche di plexiglas sui vani laterali
+    const model = (cx, y, w, h, d) => {
+      box(w, h, d, mWhite, cx, y + 0.06 + h / 2, z);
+      box(w + 0.12, 0.04, d + 0.1, mDarkWood, cx, y + 0.04, z);
+      box(w + 0.1, h + 0.12, d + 0.08, mAcrylic, cx, y + 0.06 + (h + 0.12) / 2, z, { cast: false });
+    };
+    for (const c of [bays[0], bays[4]]) { model(c, 4.45, 0.6, 0.28, 0.3); model(c, 5.33, 0.5, 0.22, 0.28); model(c, 6.21, 0.45, 0.2, 0.26); }
+    // la stampante 3D
+    box(0.5, 0.72, 0.5, mBlack, X0 + 0.55, YF + 0.36, ZB + 0.35);
+    box(0.42, 0.42, 0.04, mSteel, X0 + 0.55, YF + 0.95, ZB + 0.15);
+    const spool = add(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 20), mBlack, { cast: false }); spool.rotation.x = Math.PI / 2; spool.position.set(X0 + 0.55, YF + 1.25, ZB + 0.15);
+    box(0.32, 0.03, 0.3, mSteel, X0 + 0.55, YF + 0.78, ZB + 0.35);
+    // il bidone dell'acqua
+    const wb = add(new THREE.CylinderGeometry(0.15, 0.15, 0.5, 20), mWater); wb.position.set(X1 - 0.5, YF + 0.25, ZB + 0.45);
+    // i progetti: 3 × 3 sui vani centrali (si leggono da sinistra a destra dopo lo specchio)
+    const fw = 0.62, fh = 0.76;
     OBRAS.slice(0, 9).forEach((o, i) => {
       const c = i % 3, r = Math.floor(i / 3);
-      const z = zc + (1 - c) * (w + g), y = yc + (1 - r) * (h + g);   // (dopo lo specchio si legge da sinistra a destra)
-      box(0.03, h + 0.06, w + 0.06, mFrame, x - 0.005, y, z, { cast: false });
-      const ph = plane(w, h, photoMat(o.photos[0], w / h), x - 0.025, y, z, -Math.PI / 2);
+      const x = (1 - c) * BW, y = levels[3 - r] + 0.03 + fh / 2 + 0.03;
+      const fr = box(fw + 0.06, fh + 0.06, 0.03, mFrame, x, y, z + 0.02, { cast: false }); fr.rotation.x = -0.07;
+      const ph = plane(fw, fh, photoMat(o.photos[0], fw / fh), x, y, z + 0.04, 0); ph.rotation.x = -0.07;
       ph.userData.obra = i;
       works.push(ph);
     });
   }
-  // come nella realtà (video): la scala esterna sta sul fianco destro e sale verso il fondo, la porta col vetrocemento
-  // accanto al suo piede, la finestra d'angolo in alto a sinistra. Il disegno qui sopra è speculare: lo si specchia in x.
+  const lo = new THREE.PointLight(0xffe0bc, 10, 12, 1.5); lo.position.set(0.6, 6.9, -11.6); group.add(lo);
+
+  // come nella realtà (video e foto): la scala esterna sta sul fianco destro e sale verso il fondo, il bovindo in alto a
+  // sinistra su strada. Il disegno qui sopra è speculare: lo si specchia in x.
   for (const o of group.children.slice(first)) {
     o.position.x *= -1; o.rotation.y *= -1; o.rotation.z *= -1;
-    if (o.geometry && o.geometry.type === 'ExtrudeGeometry') o.scale.x *= -1;   // forme disegnate in coordinate assolute
+    if (o.geometry && (o.geometry.type === 'ExtrudeGeometry' || o.geometry.type === 'ShapeGeometry' || o.geometry.type === 'BufferGeometry')) o.scale.x *= -1;
   }
-  return { works };
+  return { works, objects: group.children.slice(first) };
 }
