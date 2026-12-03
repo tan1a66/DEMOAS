@@ -34,6 +34,7 @@
 
     <div class="stage" id="stage" aria-hidden="true">
       <canvas class="paint" id="paint"></canvas>
+      <div class="paper-bg" id="paper-bg"></div>
 
       <!-- Primera pantalla: su pantalla de inicio (vino, monograma dorado, "Casa Näwi").
            El monograma lo inserta vite.config.js desde src/art/monogram.json -->
@@ -48,9 +49,147 @@
     <div class="hint" id="hint" aria-hidden="true"><span>Desliza</span><i></i></div>
     <button class="skip" id="skip" type="button">Saltar intro</button>
 
+    <!-- La fachada es el menú: aparece dibujada al final de la apertura (la coloca main.js) -->
+    <nav class="facade" id="facade" aria-label="Menú principal">
+      <div class="facade__box" id="facade-box">
+        <p class="facade__soon" aria-hidden="true">Muy pronto</p>
+        <div class="facade__art" id="facade-art" aria-hidden="true"></div>
+        <a class="arch" href="#/historia" data-arch="historia"><span class="arch__label">Nuestra historia</span></a>
+        <a class="arch" href="#/servicios" data-arch="servicios"><span class="arch__label">Servicios</span></a>
+        <a class="arch arch--main" href="#/reserva" data-arch="reserva"><span class="arch__label">Reserva</span></a>
+        <a class="arch" href="#/contacto" data-arch="contacto"><span class="arch__label">Contacto</span></a>
+        <p class="facade__place">Cuauhtémoc, Chihuahua</p>
+      </div>
+    </nav>
+
+    <!-- Menú pequeño, siempre a mano en las páginas -->
+    <nav class="mini" id="mini" aria-label="Menú">
+      <a class="mini__home" href="#/" aria-label="Volver a la fachada"><svg class="mark" viewBox="0 0 224.74 183.51" aria-hidden="true"><use href="#m-mark" /></svg></a>
+      <a href="#/historia" data-page="historia">Historia</a>
+      <a href="#/servicios" data-page="servicios">Servicios</a>
+      <a href="#/reserva" data-page="reserva">Reserva</a>
+      <a href="#/contacto" data-page="contacto">Contacto</a>
+    </nav>
+
+    <a class="wa" id="wa" href="https://wa.me/5210000000000?text=Hola%20Casa%20N%C3%A4wi%2C%20quiero%20reservar%20un%20ritual." target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4.5A11.4 11.4 0 0 0 6.1 21.6L4.6 27.4l5.9-1.5A11.4 11.4 0 1 0 16 4.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12.2 10.6c.3-.6.6-.6.9-.6h.7c.2 0 .5.1.7.6l.9 2.2c.1.2.1.5 0 .7l-.6.8c-.2.2-.2.5 0 .8a8.6 8.6 0 0 0 3.8 3.3c.3.1.5.1.7-.1l.8-1c.2-.2.5-.3.8-.2l2.1 1c.3.1.5.3.5.6 0 .9-.5 2-1.6 2.3-1 .3-2.6.2-5-1-2.6-1.3-4.4-3.9-4.9-5-.6-1.2-.6-2.4-.2-3.3Z" fill="currentColor"/></svg>
+    </a>
+
+    <div class="veil" id="veil" aria-hidden="true"></div>
+
     <main id="main">
       <!-- Espacio de scroll de la apertura: el escenario de arriba está fijo -->
-      <section class="intro" id="intro" aria-label="Apertura: el logo de Casa Näwi se pinta sobre la pared"></section>
+      <section class="intro" id="intro" aria-label="Apertura: el logo de Casa Näwi se pinta sobre la pared y se vuelve la fachada"></section>
+
+      <!-- Las cuatro puertas. Se muestran de una en una (#/historia, #/servicios, #/reserva, #/contacto) -->
+      <div class="pages" id="pages">
+        <article class="page" id="p-historia" data-page="historia" aria-labelledby="h-historia">
+          <header class="page__head">
+            <p class="eyebrow">Nuestra historia</p>
+            <h1 id="h-historia" class="title">¿Y por qué <em>Casa</em>?</h1>
+            <p class="lead">No queríamos crear solo un spa. Queríamos un lugar que se sintiera como un hogar: <em>cálido, cercano y lleno de pequeños detalles.</em></p>
+          </header>
+          <blockquote class="claim">Casa Näwi es más que un spa, <em>es una forma de vivir.</em></blockquote>
+
+          <section class="block block--center" aria-labelledby="h-nawi">
+            <h2 id="h-nawi" class="title title--m">¿Y por qué Näwi?</h2>
+            <p class="lead">Nace del náhuatl y significa</p>
+            <p class="script" lang="es">cuatro</p>
+            <p class="lead">Representa los cuatro elementos.</p>
+            <ul class="elements">
+              <li>
+                <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 38 17 16l7 11 6-8 14 19Z" /><path d="m17 16 4 7m9-4 3 4" /></svg>
+                <h3>Tierra</h3><p>Nuestras raíces y estabilidad.</p>
+              </li>
+              <li>
+                <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 18c5-4 9-4 13 0s9 4 13 0 9-4 14 0M4 27c5-4 9-4 13 0s9 4 13 0 9-4 14 0M4 36c5-4 9-4 13 0s9 4 13 0 9-4 14 0" /></svg>
+                <h3>Agua</h3><p>La calma y la fluidez.</p>
+              </li>
+              <li>
+                <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 18h23a6 6 0 1 0-6-6M5 26h33a5 5 0 1 1-5 5M5 34h15" /></svg>
+                <h3>Aire</h3><p>La inspiración y la libertad.</p>
+              </li>
+              <li>
+                <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 44c-8 0-13-5-13-12 0-8 7-11 8-20 5 4 7 8 7 12 2-2 3-4 3-6 4 4 8 9 8 15 0 6-5 11-13 11Z" /><path d="M24 44c-3 0-5-2-5-5 0-4 4-6 5-10 3 3 5 6 5 10 0 3-2 5-5 5Z" /></svg>
+                <h3>Fuego</h3><p>La energía y la transformación.</p>
+              </li>
+            </ul>
+          </section>
+
+          <section class="block founder" aria-labelledby="h-founder">
+            <figure class="founder__photo">
+              <img src="/src/img/jaqueline.jpg" width="480" height="640" alt="Jaqueline, fundadora de Casa Näwi, sentada en una escalera dentro del local en obra" loading="lazy" decoding="async" />
+            </figure>
+            <div class="founder__text">
+              <p class="eyebrow">Fundadora</p>
+              <h2 id="h-founder" class="title title--m">Jaqueline</h2>
+              <p>Aquí creemos en los rituales del día a día, en la importancia de darte tiempo, en crear momentos para ti y en sentirte bien <em>por dentro y por fuera.</em></p>
+              <p class="values">“Sé la razón por la que otra mujer cree que también puede.”</p>
+            </div>
+          </section>
+        </article>
+
+        <article class="page" id="p-servicios" data-page="servicios" aria-labelledby="h-servicios">
+          <header class="page__head">
+            <p class="eyebrow">Servicios</p>
+            <h1 id="h-servicios" class="title">Rituales para <em>ti</em></h1>
+            <p class="lead">Cada servicio es un momento para darte tiempo. Empezamos por la mirada.</p>
+          </header>
+          <div class="cards">
+            <article class="card card--real">
+              <img src="/src/img/pestanas.jpg" width="924" height="684" alt="Antes y después: extensiones naturales con curva C y efecto cat eye" loading="lazy" decoding="async" />
+              <div class="card__body">
+                <h2>Extensiones naturales</h2>
+                <p>Curva C y efecto cat eye, diseñadas para definir, alargar y resaltar la mirada sin perder su esencia.</p>
+                <a class="btn btn--line" href="#/reserva">Reservar</a>
+              </div>
+            </article>
+            <article class="card card--soon"><h2>Cejas</h2><p class="soon">Muy pronto</p></article>
+            <article class="card card--soon"><h2>Faciales</h2><p class="soon">Muy pronto</p></article>
+            <article class="card card--soon"><h2>Uñas</h2><p class="soon">Muy pronto</p></article>
+            <article class="card card--soon"><h2>Spa</h2><p class="soon">Muy pronto</p></article>
+            <article class="card card--soon card--cafe">
+              <img src="/src/img/cafe.jpg" width="720" height="771" alt="Dos bebidas frías con la funda color vino y el monograma de Casa Näwi" loading="lazy" decoding="async" />
+              <div class="card__body"><h2>Barra de café</h2><p>Café + self care.</p><p class="soon">Muy pronto</p></div>
+            </article>
+          </div>
+        </article>
+
+        <article class="page page--center" id="p-reserva" data-page="reserva" aria-labelledby="h-reserva">
+          <header class="page__head">
+            <p class="eyebrow">Reserva</p>
+            <h1 id="h-reserva" class="title">Reserva tu <em>ritual</em></h1>
+            <p class="lead">Escríbenos y elegimos juntas tu momento.</p>
+          </header>
+          <a class="btn btn--big js-wa" href="https://wa.me/5210000000000?text=Hola%20Casa%20N%C3%A4wi%2C%20quiero%20reservar%20un%20ritual." target="_blank" rel="noopener">Reserva tu ritual</a>
+          <p class="note">Te respondemos por WhatsApp.</p>
+          <form class="notify" id="notify">
+            <h2 class="title title--s">Avísame cuando abramos</h2>
+            <label class="sr-only" for="notify-name">Tu nombre</label>
+            <input id="notify-name" name="nombre" type="text" autocomplete="given-name" placeholder="Tu nombre" required />
+            <button class="btn btn--line" type="submit">Avísame</button>
+            <p class="note">Te mandamos un mensaje en cuanto abramos las puertas.</p>
+          </form>
+        </article>
+
+        <article class="page page--center" id="p-contacto" data-page="contacto" aria-labelledby="h-contacto">
+          <header class="page__head">
+            <p class="eyebrow">Contacto</p>
+            <h1 id="h-contacto" class="title">Ven a <em>casa</em></h1>
+          </header>
+          <dl class="contact">
+            <div><dt>Dónde</dt><dd>Cuauhtémoc, Chihuahua<br /><span class="addr">Dirección exacta:</span> <span class="soon">Muy pronto</span></dd></div>
+            <div><dt>Instagram</dt><dd><a href="https://www.instagram.com/casanawi.mx/" target="_blank" rel="noopener">@casanawi.mx</a></dd></div>
+            <div><dt>WhatsApp</dt><dd><a class="js-wa" href="https://wa.me/5210000000000" target="_blank" rel="noopener">Escríbenos</a></dd></div>
+          </dl>
+        </article>
+
+        <footer class="foot">
+          <a class="foot__mark" href="#/" aria-label="Volver a la fachada"><svg class="mark" viewBox="0 0 224.74 183.51" aria-hidden="true"><use href="#m-mark" /></svg></a>
+          <a class="foot__ig" href="https://www.instagram.com/casanawi.mx/" target="_blank" rel="noopener">@casanawi.mx</a>
+          <p class="foot__credit">Demo por Alessia Studio</p>
+        </footer>
+      </div>
     </main>
 
     <noscript><p style="position:relative;z-index:9;padding:24px;text-align:center">Casa Näwi · Muy pronto en Cuauhtémoc, Chihuahua · Instagram @casanawi.mx</p></noscript>

@@ -12,11 +12,11 @@ npm run build          # sito in dist/ (per Vercel)
 npm run build:preview  # UN solo file: dist-preview/index.html (si apre con doppio clic)
 ```
 
-## Stato: passo 2 di 4 (in revisione su iPhone)
+## Stato: passi 3 e 4 fatti (in revisione)
 1. ~~Riepilogo delle demo precedenti~~
-2. **Prima schermata + logo dipinto** ← fatto, da provare sul telefono
-3. Facciata vettorializzata da `facade.png` che diventa il menù
-4. Pagine segnaposto (Nuestra historia, Servicios, Reserva, Contacto) e footer
+2. ~~Prima schermata + logo dipinto~~
+3. **Facciata vettorializzata che diventa il menù** ← fatto
+4. **Pagine segnaposto (Nuestra historia, Servicios, Reserva, Contacto) e footer** ← fatto
 
 ## Apertura
 1. **Splash = la loro schermata del telefono**: vino, monogramma dorato, "Casa Näwi". È
@@ -39,6 +39,59 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
      gocce, niente pennello visibile.
    - Tutto dipende solo dalla posizione dello scroll: veloce, indietro o a scatti, il
      risultato è lo stesso.
+3. **La camera si allontana e il logo diventa l'insegna dell'edificio.** Il muro vino diventa
+   carta crema: il papel si apre dal centro con un bordo sfrangiato. Davanti al bordo il vino si
+   diluisce verso terracotta, come pigmento che l'acqua schiarisce; il logo dorato passa a
+   inchiostro seppia poco prima che arrivi la carta.
+4. **La facciata si disegna in inchiostro seppia**, dalla porta verso l'esterno: finestre, muri,
+   fioriere, marciapiede. Alla fine crescono i cactus, dal basso. Ogni pixel ha il suo momento
+   (`facade-field.png`) e il fronte dell'inchiostro è un po' più scuro, ancora bagnato. Sopra
+   compare "Muy pronto" (corsivo), sotto "Cuauhtémoc, Chihuahua" (maiuscoletto).
+   - L'ultimo tratto lo disegna lo shader. Poi subentra lo stesso disegno in SVG (più nitido)
+     con una dissolvenza esatta: lo shader lascia solo l'inchiostro che manca, così la somma
+     delle due immagini non si scurisce e non si schiarisce.
+
+## La facciata come menù
+- È **il disegno originale vettorializzato** (`src/art/facade.svg`, non ridisegnato a mano), in
+  gruppi separati: muri e cornici, insegna, porta con lunetta, finestre con tende, fioriere,
+  cactus e agavi, marciapiede. Gli script stanno in `tools/facade/` (vedi il README lì).
+- Le destinazioni:
+
+  | Elemento della facciata | Pagina |
+  |---|---|
+  | Insegna | NUESTRA HISTORIA |
+  | Finestra sinistra | SERVICIOS |
+  | Porta centrale | RESERVA (un po' più in evidenza, in terracotta) |
+  | Finestra destra | CONTACTO |
+
+  Le etichette sono in maiuscoletto spaziato, sempre visibili anche su telefono.
+- **Hover / focus**:
+  - l'arco si accende di una luce calda da dentro;
+  - le linee del suo gruppo si ingrossano appena;
+  - sotto l'etichetta si disegna una linea sottile.
+- **Clic**: la camera vola dentro l'arco e passa un velo di carta. Si arriva alla pagina
+  (`#/historia`, `#/servicios`, `#/reserva`, `#/contacto`, link diretti compresi). Tornando, la
+  camera esce dall'arco fino a vedere tutta la facciata.
+- Nelle pagine c'è un piccolo menù fisso: monogramma (torna alla facciata) + le 4 voci. Il
+  pulsante WhatsApp flottante compare dopo l'apertura.
+
+## Pagine
+- **Nuestra historia**:
+  - "¿Y por qué Casa?" e "Casa Näwi es más que un spa…";
+  - "¿Y por qué Näwi?" con *cuatro* in corsivo;
+  - i quattro elementi con icone a filo;
+  - Jaqueline in bianco e nero dentro un arco, con la frase dei valori.
+- **Servicios**:
+  - la card reale "Extensiones naturales" (foto prima/dopo), con un pulsante che porta a Reserva;
+  - le card *Muy pronto*: Cejas, Faciales, Uñas, Spa, Barra de café (con la foto delle bevande).
+- **Reserva**:
+  - il pulsante grande "Reserva tu ritual" apre WhatsApp;
+  - "Avísame cuando abramos" chiede il nome e lo manda per WhatsApp (non c'è un server).
+- **Contacto**:
+  - Cuauhtémoc, Chihuahua (dirección: *Muy pronto*);
+  - Instagram @casanawi.mx;
+  - WhatsApp.
+- **Footer**: monogramma, Instagram, "Demo por Alessia Studio".
 
 ## Struttura
 - `index.html`: splash (nome come tracciato), testo per i lettori di schermo.
@@ -48,6 +101,12 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
 - `src/critical.css`: stile e animazione della prima schermata, incorporati nell'HTML dallo stesso plugin.
 - `src/main.js`: linea del tempo dello scroll (GSAP ScrollTrigger; Lenis solo con mouse o
   trackpad, sul telefono lo scroll nativo), camera, "Saltar intro", versione statica.
+- `src/art/facade.js`: misure della facciata, posizione dell'insegna e i quattro archi (zona
+  cliccabile, etichetta, luce, punto verso cui vola la camera).
+- `src/ui/facade-nav.js`: la facciata-menù (SVG in linea, luce, volo).
+- `src/ui/pages.js`: le pagine, il velo tra una e l'altra, i link diretti, il modulo "Avísame".
+- `src/img/`: le foto (ritagliate dagli screenshot ricevuti).
+- `tools/facade/`: vettorializzazione della facciata.
 - `src/art/logo.js`: geometria del logo e ordine dei tratti (`ARCH_STROKES`, `LETTER_STROKES`).
 - `src/paint/field.js`: calcola sulla CPU, una volta sola, in che momento il pennello passa
   su ogni pixel (≈ 0,2–0,4 s, dopo lo splash).
@@ -68,19 +127,22 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
 
 ## Movimento e accessibilità
 - Easing lenti (`power3`, `expo`, `sine`), mai elastici; una sola cosa intensa per volta.
-- `prefers-reduced-motion` (o `?static`): splash fermo e, scorrendo, logo già dipinto e asciutto.
+- `prefers-reduced-motion` (o `?static`): splash fermo e, scorrendo, prima il logo già dipinto e
+  asciutto, poi la facciata già disegnata. Niente volo: le pagine si aprono con un velo breve.
+- Senza WebGL: logo in SVG, la carta arriva con una dissolvenza e la facciata compare sfumando.
 - Chi torna vede "Saltar intro" prima (`localStorage`).
 - Cursore: piccolo cerchio dorato solo con il mouse.
 - Su iPhone: `svh`/`lvh`, nessun salto quando appare o sparisce la barra di Safari, DPR limitato a 2.
 
 ## Da fare / da confermare
-- **File originali**: il monogramma è ricalcato dalla foto del telefono; il logo ad arco è ancora
-  una ricostruzione vettoriale dagli screenshot ricevuti in chat. Con i file veri (`splash.png`,
-  `monogram.png`, `logo-embossed.png`, `facade.png`, `jaqueline.jpg`, `lashes-before-after.jpg`,
-  `drinks.jpg`) in `casanawi/assets/`: si ricalcano di nuovo a piena risoluzione, si prende il vino
-  esatto da `splash.png` e si vettorializza la facciata (passo 3).
-- WhatsApp: numero segnaposto finché non arriva quello vero.
-- Indirizzo: "muy pronto".
+- **File originali**: il monogramma è ricalcato dalla foto del telefono. Il logo ad arco è una
+  ricostruzione vettoriale dagli screenshot. La facciata è vettorializzata dal post "Coming soon"
+  (≈ 900 px di larghezza): con `facade.png` originale il tratto verrebbe molto più nitido (vedi
+  `tools/facade/README.md`). Anche le foto (Jaqueline, ciglia, bevande) sono ritagliate da
+  screenshot: con gli originali si sostituiscono in `src/img/` con lo stesso nome.
+- **WhatsApp**: numero segnaposto (`5210000000000`) finché non arriva quello vero. Va cambiato in
+  `index.html` (pulsante flottante, Reserva, Contacto) e in `src/ui/pages.js`.
+- **Indirizzo**: "muy pronto".
 
 ## Anteprima del link
 `public/og.jpg` (1200×630, il logo dipinto), `favicon.svg`, `favicon-32.png` e

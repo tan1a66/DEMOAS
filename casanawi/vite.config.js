@@ -19,6 +19,7 @@ const monogramSvg = (m) => {
     '<linearGradient id="m-sweep-g" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#FFF4E2" stop-opacity="0"/>',
     '<stop offset="0.5" stop-color="#FFF4E2" stop-opacity="0.9"/><stop offset="1" stop-color="#FFF4E2" stop-opacity="0"/></linearGradient>',
     `<mask id="m-mask" maskUnits="userSpaceOnUse" x="-20" y="-20" width="${W + 40}" height="${H + 40}"><use href="#m-art" style="color:#fff"/></mask>`,
+    `<symbol id="m-mark" viewBox="0 0 ${W} ${H}"><use href="#m-body"/>${m.dots.map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}"/>`).join('')}</symbol>`,
     '</defs><g id="m-art" fill="currentColor">',
     ...m.dots.map(([cx, cy, r], i) => `<circle class="m-dot${i ? ' m-dot--2' : ''}" cx="${cx}" cy="${cy}" r="${r}"/>`),
     '<use class="m-n" href="#m-body" clip-path="url(#m-c-n)"/>',

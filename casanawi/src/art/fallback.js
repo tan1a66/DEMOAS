@@ -21,6 +21,10 @@ export const mountFallback = (stage, getState) => {
   stage.appendChild(el);
   gsap.ticker.add(() => {
     const s = getState();
-    el.style.opacity = String(Math.min(1, Math.max(0, (1 - s.splash) * 1.4 - 0.2)));
+    // al llegar el papel, el logo se vuelve tinta y cede al letrero de la fachada
+    el.style.opacity = String(Math.min(1, Math.max(0, (1 - s.splash) * 1.4 - 0.2)) * (1 - s.sign));
+    el.style.color = s.paper > 0.5 ? 'var(--ink)' : '';
+    const k = 1 - 0.82 * s.pull;
+    el.style.transform = `translate(-50%, -50%) scale(${k.toFixed(4)})`;
   });
 };

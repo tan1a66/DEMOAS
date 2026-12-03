@@ -43,13 +43,15 @@ export const createPaint = (canvas, { fields, mobile, wine, adaptive = true }) =
   }
 
   let unit = 0;
+  // data: bytes RGBA (w×h) o una imagen / lienzo (entonces w y h se ignoran)
   const texture = (name, w, h, data, { filter = 'linear', mip = false, repeat = false } = {}) => {
     const u = unit++;
     const tex = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + u);
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    if (data && data.width !== undefined && !(data instanceof Uint8Array)) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
     const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
@@ -80,6 +82,32 @@ export const createPaint = (canvas, { fields, mobile, wine, adaptive = true }) =
   gl.uniform2f(U.uUvT, ...text.uv);
   gl.uniform3f(U.uWine, ...wine);
   gl.uniform1f(U.uAA, 0.00045);
+  // la fachada llega después (se carga mientras se pinta el logo): hasta entonces, texturas vacías
+  let facadeReady = false;
+  const canFacade = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) >= 9;
+  const fInk = texture('uFacade', 1, 1, new Uint8Array(4));
+  const fField = texture('uFacadeT', 1, 1, new Uint8Array([255, 255, 255, 255]));
+  const upload = ({ tex, u }, img, mip) => {
+    gl.activeTexture(gl.TEXTURE0 + u);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if (mip) {
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    } else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  };
+  // ink: lienzo cuadrado potencia de 2 (para los mipmaps) · field: imagen del momento de cada píxel
+  const setFacade = ({ ink, field, rect, signUv }) => {
+    if (!canFacade) return false;
+    upload(fInk, ink, true);
+    upload(fField, field, false);
+    gl.uniform4f(U.uFRect, ...rect);
+    gl.uniform4f(U.uSignUv, ...signUv);
+    facadeReady = true;
+    dirty = true;
+    return true;
+  };
 
   // ——— Tamaño y calidad ———
   const dprCap = mobile ? 2 : 1.75;
@@ -139,7 +167,7 @@ export const createPaint = (canvas, { fields, mobile, wine, adaptive = true }) =
   };
 
   // ——— Estado que llega desde la línea de tiempo ———
-  const state = { brush: 0, focusX: 0, focusY: 0, scale: 1, centerX: 0, centerY: 0, fade: 0, visible: true };
+  const state = { brush: 0, focusX: 0, focusY: 0, scale: 1, centerX: 0, centerY: 0, fade: 0, visible: true, paper: 0, signMix: 0, draw: 0, facadeOn: 1, svgOver: 0 };
   let dirty = true;
   let last = 0;
   let lastKey = '';
@@ -147,10 +175,11 @@ export const createPaint = (canvas, { fields, mobile, wine, adaptive = true }) =
 
   const render = (time) => {
     const now = time;
-    const key = `${state.brush.toFixed(5)}|${state.focusX.toFixed(2)}|${state.focusY.toFixed(2)}|${state.scale.toFixed(4)}|${state.fade.toFixed(3)}|${state.centerX}|${state.centerY}`;
+    const key = `${state.brush.toFixed(5)}|${state.focusX.toFixed(2)}|${state.focusY.toFixed(2)}|${state.scale.toFixed(5)}|${state.fade.toFixed(3)}|${state.centerX}|${state.centerY}|${state.paper.toFixed(4)}|${state.signMix.toFixed(4)}|${state.draw.toFixed(5)}|${state.facadeOn}|${state.svgOver.toFixed(3)}|${facadeReady}`;
     const moving = key !== lastKey;
-    // quieto: la luz se mueve igual, pero basta con 30 fps
-    if (!dirty && !moving && !drying && now - last < 1 / 30) return;
+    // quieto: la luz se mueve igual, pero basta con 30 fps; sobre el papel ya no hay luz que mover
+    const still = state.paper >= 1 && !drying;
+    if (!dirty && !moving && (still || (!drying && now - last < 1 / 30))) return;
     if (!state.visible) return;
     lastKey = key;
     dirty = false;
@@ -174,6 +203,11 @@ export const createPaint = (canvas, { fields, mobile, wine, adaptive = true }) =
     gl.uniform1f(U.uBrush, state.brush);
     gl.uniform1f(U.uTime, now);
     gl.uniform1f(U.uFade, state.fade);
+    gl.uniform1f(U.uPaper, state.paper);
+    gl.uniform1f(U.uSignMix, state.signMix);
+    gl.uniform1f(U.uDraw, state.draw);
+    gl.uniform1f(U.uFacadeOn, facadeReady ? state.facadeOn : 0);
+    if (U.uSvgOver) gl.uniform1f(U.uSvgOver, state.svgOver);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
@@ -201,6 +235,7 @@ export const createPaint = (canvas, { fields, mobile, wine, adaptive = true }) =
     state,
     resize,
     dryAll,
+    setFacade,
     get lost() {
       return lost;
     },

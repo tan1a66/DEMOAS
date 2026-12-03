@@ -190,6 +190,80 @@ body {
   }
 }
 
+/* ——— Después de la apertura: papel, fachada-menú, páginas (lo mínimo para que nada aparezca antes de tiempo) ——— */
+.paper-bg {
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  opacity: 0;
+}
+.facade {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 100vh;
+  height: 100lvh;
+  z-index: 2;
+  pointer-events: none;
+  visibility: hidden;
+  color: var(--ink);
+}
+.facade.is-on {
+  visibility: visible;
+}
+.facade__box {
+  position: absolute;
+}
+.facade__art {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.facade__art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.arch,
+.facade__soon,
+.facade__place {
+  opacity: 0;
+}
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: var(--paper);
+  opacity: 0;
+  pointer-events: none;
+}
+.pages,
+.mini,
+.wa {
+  display: none;
+}
+html.on-page,
+.on-page body {
+  background: var(--paper);
+  color: var(--ink);
+}
+.on-page .pages {
+  display: block;
+}
+.on-page .intro,
+.on-page .hint,
+.on-page .skip {
+  display: none;
+}
+.on-page .facade,
+.on-page .stage {
+  visibility: hidden;
+}
+.intro-done .skip {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* ——— Indicaciones ——— */
 .hint {
   position: fixed;
@@ -255,6 +329,13 @@ body {
 .skip:hover,
 .skip:focus-visible {
   color: var(--gold);
+}
+.on-paper .skip {
+  color: rgba(74, 51, 40, 0.62);
+}
+.on-paper .skip:hover,
+.on-paper .skip:focus-visible {
+  color: var(--ink);
 }
 .skip.is-back {
   animation-delay: 0.3s;
