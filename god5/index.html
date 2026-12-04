@@ -11,20 +11,38 @@
     <meta property="og:site_name" content="GOD5" />
     <meta property="og:title" content="{{attr:meta.title}}" />
     <meta property="og:description" content="{{attr:meta.description}}" />
-    <meta property="og:image" content="./og.jpg" />
+    <meta property="og:image" content="%SITE%/og.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="{{attr:meta.ogAlt}}" />
     <meta property="og:locale" content="it_IT" />
     <meta property="og:locale:alternate" content="en_GB" />
     <meta property="og:locale:alternate" content="es_ES" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="{{attr:meta.title}}" />
+    <meta name="twitter:description" content="{{attr:meta.description}}" />
+    <meta name="twitter:image" content="%SITE%/og.jpg" />
+    <meta name="twitter:image:alt" content="{{attr:meta.ogAlt}}" />
+    <!--site-->
+    <meta property="og:url" content="%SITE%/" />
+    <meta property="og:image:secure_url" content="%SITE%/og.jpg" />
+    <link rel="canonical" href="%SITE%/" />
+    <link rel="alternate" hreflang="it" href="%SITE%/?lang=it" />
+    <link rel="alternate" hreflang="en" href="%SITE%/?lang=en" />
+    <link rel="alternate" hreflang="es" href="%SITE%/?lang=es" />
+    <link rel="alternate" hreflang="x-default" href="%SITE%/" />
+    <!--/site-->
     <link rel="icon" type="image/svg+xml" href="%FAVICON%" />
+    <link rel="apple-touch-icon" href="%SITE%/apple-touch-icon.png" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "Organization",
         "name": "GOD5",
         "slogan": "Ogni grande cosa è iniziata da un sogno.",
+        "email": "%EMAIL%",
+        "image": "%SITE%/og.jpg",
         "description": "Ti ascoltiamo, studiamo la tua realtà e camminiamo con te mentre il tuo progetto cresce."
       }
     </script>

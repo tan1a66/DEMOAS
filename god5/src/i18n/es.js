@@ -3,6 +3,7 @@ export default {
     title: 'GOD5 — ¿Cuál es tu sueño?',
     description:
       'Todo lo grande empezó con un sueño. GOD5 te escucha, estudia tu realidad y camina contigo mientras tu proyecto crece.',
+    ogAlt: 'Una gran mano blanca acoge una pequeña mano negra, como en el logo de GOD5.',
     locale: 'es_ES',
   },
   skip: 'Saltar a la invitación',

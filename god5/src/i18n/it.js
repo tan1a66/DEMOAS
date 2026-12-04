@@ -5,6 +5,7 @@ export default {
     title: 'GOD5 — Qual è il tuo sogno?',
     description:
       'Ogni grande cosa è iniziata da un sogno. GOD5 ti ascolta, studia la tua realtà e cammina con te mentre il tuo progetto cresce.',
+    ogAlt: 'Una grande mano bianca accoglie una piccola mano nera, come nel logo di GOD5.',
     locale: 'it_IT',
   },
   skip: "Salta all'invito",

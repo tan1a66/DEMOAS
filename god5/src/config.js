@@ -1,5 +1,9 @@
 // Impostazioni da completare prima della pubblicazione.
 export const CONFIG = {
+  // Indirizzo pubblico del sito: serve all'anteprima dei link (WhatsApp, iMessage, social),
+  // che vuole l'immagine con l'indirizzo completo. Su Vercel con build da Git vale quello del progetto.
+  siteUrl: 'https://god5.vercel.app',
+
   // Indirizzo di contatto di GOD5 (modulo, link "Scrivici", footer).
   email: 'god.unlimited.5s@gmail.com',
 

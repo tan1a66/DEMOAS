@@ -3,6 +3,7 @@ export default {
     title: 'GOD5 — What is your dream?',
     description:
       'Every great thing began with a dream. GOD5 listens to you, studies your reality and walks beside you as your project grows.',
+    ogAlt: 'A large white hand holds a small black hand, as in the GOD5 logo.',
     locale: 'en_GB',
   },
   skip: 'Skip to the invitation',

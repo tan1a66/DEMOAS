@@ -39,6 +39,18 @@ python3 scripts/process-hand.py percorso/female_hand.glb   # richiede numpy e Pi
 Per pubblicare il sito di GOD5 serve il permesso dell'autore o una licenza commerciale; in alternativa
 `realHand: false` in `src/config.js` torna alla mano scolpita procedurale (senza vincoli). Prova: `?procedural`.
 
+## Pubblicare su Vercel (con anteprima dei link)
+L'anteprima su WhatsApp, iMessage e social (immagine `og.jpg`, titolo, descrizione) richiede l'indirizzo
+completo del sito: è `siteUrl` in `src/config.js` (ora `https://god5.vercel.app`).
+
+- **Caricando i file:** `npm run build:preview` e pubblicare **tutto** il contenuto di `dist-preview/`
+  (`index.html`, `og.jpg`, `apple-touch-icon.png`, `logo.svg`, `robots.txt`, `sitemap.xml`), non solo l'HTML.
+- **Collegando il repository GitHub:** Root Directory `god5`; `vercel.json` fa il resto (build Vite in `dist/`)
+  e l'indirizzo del progetto viene preso da Vercel in automatico.
+
+Se l'indirizzo cambia (dominio proprio), aggiornare `siteUrl`, `public/robots.txt` e `public/sitemap.xml`.
+WhatsApp tiene in memoria le anteprime: per vedere quella nuova si può provare il link con `?v=2` in fondo.
+
 ## Da completare prima della pubblicazione
 - **Licenza del modello della mano** (vedi sopra).
 - `src/config.js`: link social reali ed eventuale `formEndpoint` (l'email è già quella di GOD5: god.unlimited.5s@gmail.com)

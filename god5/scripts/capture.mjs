@@ -4,7 +4,7 @@
 import { createServer } from 'vite';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 
 // Playwright non è una dipendenza del progetto: si usa quello installato nel sistema (npx playwright).
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -34,30 +34,47 @@ for (const s of shots) {
   console.log('ok', s.file);
 }
 
-// anteprima social 1200x630: le mani, la domanda, il nome
+// anteprima dei link 1200x630 (WhatsApp, iMessage, social): logo, la domanda, le mani
 {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
-  await page.goto(`${base}?dpr=1.4&a=1&yaw=0.05&x=0.55&y=0.05`);
+  await page.goto(`${base}?dpr=1.5&a=1&yaw=0.08&x=0.62&y=0.02&dist=5.6`);
   await page.waitForSelector('body[data-ready]', { timeout: 60000 });
   await page.addStyleTag({
     content: `
       @font-face { font-family: 'IS'; src: url('/src/assets/fonts/instrument-serif-latin-400-italic.woff2'); font-style: italic; }
+      @font-face { font-family: 'ISR'; src: url('/src/assets/fonts/instrument-serif-latin-400-normal.woff2'); }
       @font-face { font-family: 'IT'; src: url('/src/assets/fonts/inter-tight-latin-wght-normal.woff2'); }
-      .og { position: fixed; inset: 0; padding: 64px 72px; display: flex; flex-direction: column; justify-content: space-between; color: #f2f2f2; }
-      .og b { font: 600 18px/1 'IT'; letter-spacing: .2em; }
-      .og h1 { margin: 0; font: italic 400 96px/0.95 'IS'; max-width: 7ch; }
-      .og p { margin: 0; font: 400 16px/1.4 'IT'; color: #9d9d9d; letter-spacing: .02em; }`,
+      .og { position: fixed; inset: 0; padding: 58px 68px; display: flex; flex-direction: column; justify-content: space-between; color: #f2f2f2; }
+      .og .brand { display: flex; align-items: center; gap: 16px; font: 600 20px/1 'IT'; letter-spacing: .22em; }
+      .og .brand img { width: 46px; height: 46px; filter: invert(1); }
+      .og h1 { margin: 0; font: 400 104px/0.92 'ISR'; letter-spacing: -0.01em; max-width: 6.6ch; }
+      .og h1 em { font-family: 'IS'; font-style: italic; }
+      .og p { margin: 0; font: 400 19px/1.4 'IT'; color: #a8a8a8; letter-spacing: .01em; }
+      .og p span { color: #6b6b6b; margin-left: 14px; }`,
   });
   await page.evaluate(() => {
     const d = document.createElement('div');
     d.className = 'og';
-    d.innerHTML = '<b>GOD5</b><h1>Qual è il tuo sogno?</h1><p>Ogni grande cosa è iniziata da un sogno.</p>';
+    d.innerHTML =
+      '<div class="brand"><img src="/public/logo.svg" alt=""><span>GOD5</span></div>' +
+      '<h1>Qual è il tuo <em>sogno</em>?</h1>' +
+      '<p>Ogni grande cosa è iniziata da un sogno.<span>god5.vercel.app</span></p>';
     document.body.appendChild(d);
-    return document.fonts.ready;
+    return Promise.all([document.fonts.ready, d.querySelector('img').decode()]);
   });
   await page.waitForTimeout(300);
-  await page.screenshot({ path: out('public/og.jpg'), type: 'jpeg', quality: 82 });
+  await page.screenshot({ path: out('public/og.jpg'), type: 'jpeg', quality: 84 });
   console.log('ok public/og.jpg');
+}
+
+// icona per iPhone (schermata Home, iMessage): il logo su fondo chiaro
+{
+  const page = await browser.newPage({ viewport: { width: 180, height: 180 }, deviceScaleFactor: 1 });
+  const svg = 'data:image/svg+xml,' + encodeURIComponent(readFileSync(out('public/logo.svg'), 'utf8'));
+  await page.setContent(`<body style="margin:0;width:180px;height:180px;background:#f2f2f2;display:grid;place-items:center"><img src="${svg}" width="150" height="150"></body>`);
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: out('public/apple-touch-icon.png') });
+  console.log('ok public/apple-touch-icon.png');
 }
 
 await browser.close();
