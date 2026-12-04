@@ -1,11 +1,11 @@
 # Rebuilds <div class="wheel">…</div> in index.html: textured wedges (grain, shading, engraved rim,
-# dotted inner arc), a tick ring and a soft shadow for the zoomed wedge. Icons are taken from the
+# dotted inner arc), a tick ring, a soft shadow for the zoomed wedge and the wax seal in the centre. Icons are taken from the
 # current markup (the traced drawings of Casa Näwi).
 import re, sys, math
 path = sys.argv[1]
 html = open(path, encoding='utf-8').read()
 a = html.index('<div class="wheel" aria-hidden="true">')
-b = html.index('</svg></div>', a) + len('</svg></div>')
+b = html.index('</div>', a) + len('</div>')
 old = html[a:b]
 icons = re.findall(r'<svg x="[^"]+" y="[^"]+" width="[^"]+" height="[^"]+" viewBox="([^"]+)" overflow="visible">(.*?)</svg></g></g></g>', old, re.S)
 assert len(icons) == 4, len(icons)
@@ -37,10 +37,10 @@ defs = (
     '<defs>'
     f'<path id="sp-arc" d="{arc(79, 40)}"/>'
     f'<path id="sp-wedge" d="{wedge}"/>'
-    f'<pattern id="sp-grain-d" patternUnits="userSpaceOnUse" width="54" height="54"><image href="{grain((.23,.07,.08), .5, .9)}" width="54" height="54"/></pattern>'
-    f'<pattern id="sp-grain-l" patternUnits="userSpaceOnUse" width="54" height="54"><image href="{grain((.95,.86,.74), .42, .9)}" width="54" height="54"/></pattern>'
+    f'<pattern id="sp-grain-d" patternUnits="userSpaceOnUse" width="54" height="54"><image href="{grain((.29,.2,.157), .2, .9)}" width="54" height="54"/></pattern>'
+    f'<pattern id="sp-grain-l" patternUnits="userSpaceOnUse" width="54" height="54"><image href="{grain((.95,.86,.74), .2, .9)}" width="54" height="54"/></pattern>'
     '<radialGradient id="sp-shade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="100">'
-    '<stop offset=".3" stop-color="#3a1214" stop-opacity="0"/><stop offset="1" stop-color="#3a1214" stop-opacity=".2"/></radialGradient>'
+    '<stop offset=".3" stop-color="#3a1214" stop-opacity="0"/><stop offset="1" stop-color="#3a1214" stop-opacity=".1"/></radialGradient>'
     '<filter id="sp-blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>'
     '</defs>'
 )
@@ -67,9 +67,11 @@ wheel = (
     '<svg class="wheel__svg" viewBox="-131 -131 262 262">' + defs +
     f'<g class="wheel__ticks"><circle r="110"/><circle r="121"/><path d="{ticks}"/></g>'
     '<g class="wheel__rot">' + ''.join(sp) + '</g>'
-    '<circle class="wheel__hub" r="20"/><circle class="wheel__hub2" r="15.5"/>'
-    '<g class="wheel__dots"><circle cx="0" cy="-7" r="1.8"/><circle cx="7" cy="0" r="1.8"/><circle cx="0" cy="7" r="1.8"/><circle cx="-7" cy="0" r="1.8"/></g>'
-    '</svg></div>'
+    '<circle class="wheel__hub" r="22"/>'
+    '</svg>'
+    # el centro: un sello de lacre (símbolo #seal del sprite), fuera del SVG para no repintarlo al girar
+    '<svg class="seal seal--hub"><use href="#seal"/></svg>'
+    '</div>'
 )
 html = html[:a] + wheel + html[b:]
 open(path, 'w', encoding='utf-8').write(html)

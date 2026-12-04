@@ -81,7 +81,8 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
   - "¿Y por qué Näwi?": si conta in náhuatl (*ce, ome, eyi, näwi*) e *cuatro* è in corsivo.
     Una ruota con quattro spicchi (Tierra, Agua, Aire, Fuego) gira mentre si scorre: lo spicchio
     che arriva in alto si ingrandisce, si colora di vino e il suo disegno si traccia. Alla fine i
-    quattro si uniscono ("Cuando los cuatro están en equilibrio, tú también."). I disegni sono
+    quattro si uniscono ("Cuando los cuatro están en equilibrio, tú también.") e il sigillo di
+    ceralacca al centro si preme di nuovo. I disegni sono
     quelli di Casa Näwi, ricalcati dal loro post (`tools/elements/`). Senza movimento la ruota è
     ferma e i quattro testi stanno in una griglia;
   - Jaqueline in bianco e nero dentro un arco, con la frase dei valori.
@@ -93,7 +94,9 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
 - **Reserva** ("Agenda tu cita"):
   - uno o più servizi (per Pestañas anche lo stile), il giorno nelle prossime tre settimane
     (domenica chiusa), l'ora tra quelle libere, il nome;
-  - il messaggio si compone mentre si sceglie e si vede com'è; "Enviar por WhatsApp" lo apre
+  - il messaggio si compone mentre si sceglie e si vede com'è, come una lettera. Quando ha
+    servizio, giorno, ora e nome, ci si imprime sopra un sigillo di ceralacca rossa con la Ñ;
+    "Enviar por WhatsApp" lo apre
     in WhatsApp. È una richiesta: Casa Näwi conferma per WhatsApp (non c'è un sistema di appuntamenti);
   - "Avísame cuando abramos" chiede il nome e lo manda per WhatsApp (non c'è un server).
 - **Contacto**:
@@ -121,7 +124,8 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
 - `src/ui/wa.js`: **il numero di WhatsApp**.
 - `src/img/`: le foto (ritagliate dagli screenshot ricevuti).
 - `tools/facade/`: vettorializzazione della facciata.
-- `tools/elements/`: ricalco dei quattro elementi dal loro post.
+- `tools/elements/`: ricalco dei quattro elementi dal loro post, la ruota e il sigillo di
+  ceralacca (`seal.py`, che usa il monogramma).
 - `src/art/logo.js`: geometria del logo e ordine dei tratti (`ARCH_STROKES`, `LETTER_STROKES`).
 - `src/paint/field.js`: calcola sulla CPU, una volta sola, in che momento il pennello passa
   su ogni pixel (≈ 0,2–0,4 s, dopo lo splash).

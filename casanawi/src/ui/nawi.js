@@ -28,6 +28,7 @@ export const initNawi = ({ reduced }) => {
     current = i;
     els.forEach((el, k) => el.classList.toggle('is-on', k === i));
     coda.classList.toggle('is-on', i === 4);
+    root.classList.toggle('is-balanced', i === 4);
     counts.forEach((c, k) => {
       c.classList.toggle('is-on', k === i || i === 4);
       c.classList.toggle('is-past', k < i);

@@ -24,3 +24,16 @@ python3 wheel.py ../../index.html
 ```
 Ricostruisce `<div class="wheel">` in `index.html`: i quattro spicchi con grana, bordo inciso e
 corona di tacche. Prende le icone dal markup attuale.
+
+## Sigillo di ceralacca
+```bash
+python3 seal.py ../../src/art/monogram.json > sprite.svg
+```
+Stampa lo sprite (`<svg class="sprite">` con il simbolo `#seal`) che sta in fondo a `index.html`.
+Il sigillo ha:
+- il bordo irregolare della cera;
+- un rilievo fatto con le luci SVG;
+- un anello di puntini;
+- la Ñ del monogramma in rilievo.
+
+Si usa con `<svg class="seal"><use href="#seal"/></svg>`.

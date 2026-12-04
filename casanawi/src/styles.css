@@ -618,20 +618,102 @@
 .nawi:not(.is-story) .sp__name {
   display: none;
 }
+.wheel {
+  position: relative;
+}
 .wheel__hub {
   fill: var(--paper);
-  stroke: rgba(74, 51, 40, 0.3);
-  stroke-width: 0.6;
 }
-.wheel__hub2 {
-  fill: none;
-  stroke: rgba(74, 51, 40, 0.3);
-  stroke-width: 0.4;
-  stroke-dasharray: 0.3 1.6;
-  stroke-linecap: round;
+
+/* ——— lacre rojo: el sello de Casa Näwi (símbolo #seal, tools/elements/seal.py) ——— */
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
-.wheel__dots {
-  fill: var(--terracotta);
+.seal {
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+/* en el centro de la rueda; cuando los cuatro se juntan, se vuelve a sellar */
+.seal--hub {
+  position: absolute;
+  left: 37%;
+  top: 37%;
+  width: 26%;
+  height: 26%;
+  filter: drop-shadow(0 3px 4px rgba(58, 18, 20, 0.35));
+  transform: rotate(-8deg);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nawi.is-balanced .seal--hub {
+  transform: rotate(-16deg) scale(1.32);
+  animation: seal-press 1s cubic-bezier(0.3, 0, 0.2, 1);
+}
+@keyframes seal-press {
+  0% {
+    transform: rotate(-8deg) scale(1);
+  }
+  45% {
+    transform: rotate(-22deg) scale(1.62);
+    filter: drop-shadow(0 16px 14px rgba(58, 18, 20, 0.28));
+  }
+  72% {
+    transform: rotate(-15deg) scale(1.26);
+    filter: drop-shadow(0 1px 2px rgba(58, 18, 20, 0.5));
+  }
+  100% {
+    transform: rotate(-16deg) scale(1.32);
+    filter: drop-shadow(0 3px 4px rgba(58, 18, 20, 0.35));
+  }
+}
+/* en la Reserva: el mensaje es una carta y, cuando ya tiene ritual, día, hora y nombre, se sella */
+.letter {
+  position: relative;
+}
+.seal--letter {
+  position: absolute;
+  right: -10px;
+  bottom: -34px;
+  width: 92px;
+  height: 92px;
+  opacity: 0;
+  transform: rotate(-12deg) scale(1.5);
+  filter: drop-shadow(0 4px 5px rgba(58, 18, 20, 0.35));
+  transition: opacity 0.35s ease, transform 0s linear 0.35s;
+}
+.preview.is-sealed .seal--letter {
+  opacity: 1;
+  transform: rotate(-12deg);
+  transition: none;
+  animation: seal-stamp 0.8s cubic-bezier(0.3, 0, 0.2, 1);
+}
+@keyframes seal-stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(-30deg) scale(2);
+    filter: drop-shadow(0 26px 18px rgba(58, 18, 20, 0.22));
+  }
+  58% {
+    opacity: 1;
+    transform: rotate(-10deg) scale(0.93);
+    filter: drop-shadow(0 1px 2px rgba(58, 18, 20, 0.5));
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-12deg);
+    filter: drop-shadow(0 4px 5px rgba(58, 18, 20, 0.35));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seal--hub,
+  .nawi.is-balanced .seal--hub,
+  .preview.is-sealed .seal--letter {
+    animation: none;
+    transition: none;
+  }
 }
 
 .nawi__els {
@@ -1084,14 +1166,16 @@
 .bubble {
   position: relative;
   margin: 0;
-  padding: 14px 16px 16px;
-  border: 1px solid rgba(74, 51, 40, 0.12);
-  border-radius: 18px 18px 18px 4px;
-  background: #f9f2e8;
-  box-shadow: 0 14px 34px -22px rgba(58, 18, 20, 0.45);
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--ink);
+  padding: 24px 24px 44px;
+  border: 1px solid rgba(74, 51, 40, 0.14);
+  border-radius: 3px;
+  background-color: #f8efe2;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .29 0 0 0 0 .2 0 0 0 0 .157 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  box-shadow: 0 18px 36px -26px rgba(58, 18, 20, 0.55);
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 20px;
+  line-height: 1.4;
+  color: var(--garnet);
 }
 
 /* ——— Servicios: la carta, como su "Agenda tu cita" (tinta sepia, letras crema) ——— */

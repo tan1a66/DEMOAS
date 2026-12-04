@@ -62,6 +62,7 @@ const initAgenda = (form) => {
   const daysEl = form.querySelector('[data-days]');
   const timesEl = form.querySelector('[data-times]');
   const preview = form.querySelector('[data-preview]');
+  const sealed = form.querySelector('.preview');
   const sub = form.querySelector('[data-sub="pestanas"]');
   const hint = form.querySelector('[data-hours]');
   if (hint) hint.textContent = `${hoursLines().join(' · ')}.`;
@@ -112,6 +113,8 @@ const initAgenda = (form) => {
     if (data.servicios.length) form.classList.remove('is-missing');
     markChecked(form);
     preview.textContent = bookingMessage(data);
+    // con ritual, día, hora y nombre la carta queda lista: se sella con lacre
+    sealed.classList.toggle('is-sealed', Boolean(data.servicios.length && data.dia && data.hora && data.nombre));
   };
 
   form.addEventListener('change', sync);
