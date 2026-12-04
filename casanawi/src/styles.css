@@ -1265,37 +1265,78 @@
   margin: 0 auto 6px;
   color: var(--ink);
 }
+/* tinta a mano: el papel se come algo de tinta (grano) y la presión no es pareja (manchas
+   suaves más claras); las letras sueltas las tuerce src/ui/hand.js */
+.menu__eyebrow,
+.menu__title,
+.menu__name,
+.menu__soon,
+.menu__go,
+.menu__desc,
+.menu__note,
+.cafe figcaption {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.1 0 0 0 1.38'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .045' numOctaves='1' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.4 0 0 0 1.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-mask-size: 140px 140px, 420px 160px;
+  -webkit-mask-composite: source-in;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.1 0 0 0 1.38'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .045' numOctaves='1' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.4 0 0 0 1.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mask-size: 140px 140px, 420px 160px;
+  mask-composite: intersect;
+  mix-blend-mode: multiply;
+}
+/* la máscara recorta lo que sale de la caja: un poco de aire para cursivas y colas */
+.menu__name,
+.menu__soon,
+.menu__desc {
+  padding: 0.12em 0.14em;
+  margin-inline: -0.14em;
+}
+.menu__go {
+  padding: 4px 2px 6px;
+  -webkit-mask-size: 140px 140px, 120px 60px;
+  mask-size: 140px 140px, 120px 60px;
+}
+.hand__w {
+  display: inline-block;
+  white-space: nowrap;
+  text-indent: 0;
+}
+.hand__w > span {
+  display: inline-block;
+  text-indent: 0;
+  transform: translateY(var(--y)) rotate(var(--r)) scale(var(--s));
+}
 .menu__eyebrow {
   margin: 0;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.34em;
-  text-indent: 0.34em;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
   text-transform: uppercase;
-  color: var(--terracotta);
+  color: #a8634f;
 }
 .menu__title {
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   font-family: 'Cormorant Garamond', Georgia, serif;
   font-weight: 500;
   line-height: 1;
-  color: var(--garnet);
+  color: #44181a;
 }
-.menu__title span {
+.menu__title > span {
   display: block;
   font-size: clamp(40px, 11vw, 60px);
-  letter-spacing: 0.16em;
-  text-indent: 0.16em;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
   text-transform: uppercase;
 }
 .menu__title em {
   display: block;
-  margin-top: -0.12em;
+  margin-top: -0.1em;
   font-family: 'Allura', cursive;
   font-size: clamp(44px, 12vw, 64px);
   font-style: normal;
   font-weight: 400;
-  color: var(--wine);
+  color: #651a1f;
 }
 .menu__rule {
   display: block;
@@ -1320,7 +1361,7 @@
 }
 .menu__item {
   display: block;
-  padding: 14px 0 12px;
+  padding: 8px 0 6px;
   color: inherit;
   text-decoration: none;
 }
@@ -1334,46 +1375,50 @@
   font-style: italic;
   font-weight: 500;
   line-height: 1.1;
-  color: var(--garnet);
+  color: #4a1a1b;
   transition: color 0.4s;
 }
-/* puntos guía, como en las cartas de bistró */
+/* puntos guía hechos a mano: ni iguales ni en fila perfecta */
 .menu__dots {
   flex: 1;
   min-width: 18px;
-  height: 2px;
-  margin: 0 10px;
-  background: radial-gradient(circle, rgba(74, 51, 40, 0.55) 0.8px, transparent 1.2px) 0 0 / 7px 2px repeat-x;
+  height: 5px;
+  margin: 0 8px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='5'%3E%3Cg fill='%234a3328'%3E%3Ccircle cx='2.5' cy='2.7' r='.85'/%3E%3Ccircle cx='9.4' cy='2.2' r='.7'/%3E%3Ccircle cx='16.6' cy='3' r='.95'/%3E%3Ccircle cx='23.6' cy='2.4' r='.65'/%3E%3Ccircle cx='30.7' cy='2.8' r='.85'/%3E%3Ccircle cx='37.8' cy='2.1' r='.75'/%3E%3C/g%3E%3C/svg%3E") 0 50% / 44px 5px repeat-x;
+  opacity: 0.62;
 }
 .menu__go {
   position: relative;
   flex: none;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.3em;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   text-decoration: none;
-  color: var(--terracotta);
+  color: #a8634f;
   transition: color 0.4s;
 }
 .menu__go::after {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0.3em;
-  bottom: -5px;
+  left: 2px;
+  right: calc(0.2em + 2px);
+  bottom: 2px;
   height: 1px;
   background: currentColor;
-  transform: scaleX(0.35);
+  transform: scaleX(0.35) rotate(-0.6deg);
   transform-origin: left;
   transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
 }
 .menu__desc {
   display: block;
-  margin-top: 4px;
-  font-size: 13px;
-  line-height: 1.5;
-  color: rgba(74, 51, 40, 0.72);
+  margin-top: -4px;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 17px;
+  font-style: italic;
+  line-height: 1.35;
+  color: rgba(74, 51, 40, 0.86);
 }
 .menu__item:hover .menu__name,
 .menu__item:focus-visible .menu__name {
@@ -1389,40 +1434,42 @@
 .menu__item:focus-visible .menu__go::after,
 .menu__go:hover::after,
 .menu__go:focus-visible::after {
-  transform: scaleX(1);
+  transform: scaleX(1) rotate(-0.6deg);
 }
 .menu__note {
   margin: 14px 0 0;
   font-family: 'Cormorant Garamond', Georgia, serif;
   font-size: 17px;
+  line-height: 1.4;
+  text-wrap: balance;
   font-style: italic;
   color: rgba(74, 51, 40, 0.8);
 }
 .menu__note + .menu__rule {
   margin-top: 30px;
 }
-/* muy pronto: la misma carta, en lápiz más suave */
+/* muy pronto: la misma carta, en tinta más suave */
 .menu__soon {
   margin: 4px 0 0;
   font-family: 'Allura', cursive;
   font-size: clamp(42px, 11vw, 54px);
   font-weight: 400;
   line-height: 1.1;
-  color: var(--terracotta);
+  color: #ad6a55;
 }
 .menu__list--soon .menu__item {
-  padding: 10px 0 8px;
+  padding: 4px 0 2px;
 }
 .menu__list--soon .menu__name {
   font-size: clamp(25px, 6.6vw, 29px);
-  color: rgba(58, 18, 20, 0.72);
+  color: rgba(58, 18, 20, 0.7);
 }
 .menu__vig {
   display: block;
   width: calc(100% + 2 * var(--px) - 38px);
   height: auto;
   margin: 10px calc(19px - var(--px)) 0;
-  color: rgba(74, 51, 40, 0.9);
+  color: rgba(74, 51, 40, 0.8);
 }
 
 /* la barra de café: una foto prendida bajo la carta (en escritorio, a su lado) */

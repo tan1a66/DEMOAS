@@ -97,6 +97,12 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
 - **Servicios**: **una carta da bistrot francese disegnata a matita**, su carta crema con grana:
   doppia cornice a grafite, angoli a ricciolo, in testa l'insegna della facciata (CASA NÄWI con
   l'arco), "La carta de la casa", AGENDA *tu cita*.
+  - **scritta "a mano"**: stesso carattere (Cormorant), ma ogni lettera è appena girata,
+    spostata e ridimensionata (`src/ui/hand.js`, sempre uguale, non a caso a ogni visita) e
+    l'inchiostro non è pieno: una maschera di grana e di "pressione" fa sì che la carta se ne
+    mangi un po' (`mix-blend-mode: multiply`). È una maschera e non un filtro SVG perché su
+    Safari i filtri sul testo HTML possono venire sfocati. Il testo vero resta per i lettori di
+    schermo;
   - Pedicure, Manicure, Cejas, Pestañas, Maquillaje, con puntini guida e "Agendar": ognuno porta
     alla Reserva con quel servizio già scelto;
   - più in basso, nella stessa carta, *Muy pronto*: Faciales, Spa, Barra de café, ognuno con
@@ -131,6 +137,7 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
 - `src/ui/pages.js`: le pagine, il velo tra una e l'altra, i link diretti.
 - `src/ui/nawi.js`: la Historia orizzontale (striscia, parallasse) e la ruota dei quattro elementi.
 - `src/ui/booking.js`: "Agenda tu cita" (calendario, ore, messaggio) e i link "Agendar" della carta.
+- `src/ui/hand.js`: le lettere "a mano" della carta (`data-hand`).
 - `src/ui/schedule.js`: **l'orario** (vale per la Reserva e per Contacto).
 - `src/ui/wa.js`: **il numero di WhatsApp**.
 - `src/img/`: le foto (ritagliate dagli screenshot ricevuti). `pestanas.jpg` (prima/dopo) per ora

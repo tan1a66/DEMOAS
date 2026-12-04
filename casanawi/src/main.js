@@ -9,6 +9,7 @@ import { FACADE_IN_LOGO, loadFacadeTextures } from './art/facade.js';
 import { createFacadeNav } from './ui/facade-nav.js';
 import { createPages } from './ui/pages.js';
 import { initBooking } from './ui/booking.js';
+import { initHand } from './ui/hand.js';
 import { initNawi } from './ui/nawi.js';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -158,6 +159,7 @@ const camera = () => {
 // ——— Las páginas y la fachada-menú ———
 const nawi = initNawi({ reduced });
 initBooking();
+initHand(document.querySelector('.carta'));
 const pages = createPages({
   reduced,
   lenis,
