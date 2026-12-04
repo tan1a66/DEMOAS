@@ -189,12 +189,22 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
 - **Descrizioni della carta** (una riga sotto ogni servizio): scritte da noi, da far rivedere.
 
 ## Anteprima del link
-`public/og.jpg` (1200×630, il logo dipinto), `favicon.svg`, `favicon-32.png` e
-`apple-touch-icon.png` (monogramma oro su vino). I tag in `index.html` puntano a
-`https://casanawi-alessiastudio.vercel.app/`: se il progetto Vercel ha un altro nome, cambiare
-l'indirizzo lì.
+- `public/og-fachada.jpg` (1200×630): la facciata in inchiostro seppia su carta crema, "Te
+  esperamos" in corsivo, "Cuauhtémoc, Chihuahua", doppia cornice a matita come la carta di
+  Servicios, una luce calda dietro la porta. Si rifà con `npm run og` (`scripts/og.cjs`, tutto
+  vettoriale da `src/art/facade.svg`, senza WebGL).
+- `favicon.svg`, `favicon-32.png` e `apple-touch-icon.png` (monogramma oro su vino, `npm run icons`).
+  Nel file unico (`build:preview`) le due favicon sono incorporate.
+- I tag in `index.html` puntano a `https://casanawi-alessiastudio.vercel.app/`: se il progetto
+  Vercel ha un altro nome, cambiare l'indirizzo lì.
 
-**Per pubblicare su Vercel**: importare il repository con *Root Directory* = `casanawi` e nome
-progetto `casanawi-alessiastudio` (`vercel.json` fa già la build), oppure caricare la cartella
-`dist/` dopo `npm run build`. Se si carica solo il file di `dist-preview/`, il link arriva senza
-anteprima.
+**Per pubblicare su Vercel** (perché l'anteprima abbia l'immagine, `og-fachada.jpg` deve stare
+sul sito accanto a `index.html`):
+- meglio: importare il repository con *Root Directory* = `casanawi` (`vercel.json` fa già la
+  build e pubblica `dist/`, immagine e icone comprese);
+- oppure caricare **tutta la cartella** `dist/` (dopo `npm run build`) o `dist-preview/` (dopo
+  `npm run build:preview`), non solo il file `index.html`.
+
+WhatsApp, Facebook e gli altri ricordano a lungo l'anteprima di un indirizzo: dopo aver
+pubblicato, per vederla subito si può condividere `…vercel.app/?v=2` oppure chiedere a Facebook
+di rileggerla dal suo *Sharing Debugger*.

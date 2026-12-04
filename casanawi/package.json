@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "build:preview": "vite build --config vite.preview.config.js",
     "glyphs": "node scripts/glyphs.mjs",
-    "icons": "node scripts/icons.cjs"
+    "icons": "node scripts/icons.cjs",
+    "og": "node scripts/og.cjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.1.0",

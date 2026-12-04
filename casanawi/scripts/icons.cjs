@@ -1,8 +1,6 @@
 // Iconos (favicon.svg, favicon-32.png, apple-touch-icon.png) a partir del monograma calcado
-// (src/art/monogram.json) y, con --og, la imagen de vista previa del enlace (og.jpg, 1200×630)
-// con el logo pintado y seco.
-// Uso: node scripts/icons.cjs            → solo los iconos
-//      node scripts/icons.cjs --og [url] → también og.jpg (con `npm run dev` en marcha)
+// (src/art/monogram.json). La vista previa del enlace la hace scripts/og.cjs.
+// Uso: node scripts/icons.cjs
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -42,26 +40,6 @@ fs.writeFileSync(path.join(pub, 'favicon.svg'), icon(0.12));
   await shot(icon(0.1), 32, 'favicon-32.png', false);
   await shot(icon(0.16), 180, 'apple-touch-icon.png', true); // iOS redondea las esquinas
 
-  if (!process.argv.includes('--og')) {
-    await b.close();
-    console.log('ok: favicon.svg, favicon-32.png, apple-touch-icon.png');
-    return;
-  }
-  // Vista previa del enlace: el logo ya pintado sobre la pared
-  const url = process.argv.slice(2).find((a) => /^https?:/.test(a)) || 'http://127.0.0.1:5190/';
-  const p = await b.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
-  await p.goto(url + '?hq', { waitUntil: 'load' });
-  await p.waitForFunction(() => window.__nawi?.paint, null, { timeout: 20000 });
-  await p.addStyleTag({ content: '.skip,.hint,.cursor{display:none!important}' });
-  await p.evaluate(() => {
-    const { introTL, paint } = window.__nawi;
-    window.scrollTo(0, introTL.scrollTrigger.end);
-    introTL.scrollTrigger.getTween()?.progress(1);
-    introTL.progress(1);
-    paint.dryAll(1);
-  });
-  await p.waitForTimeout(3500);
-  await p.screenshot({ path: path.join(pub, 'og.jpg'), type: 'jpeg', quality: 88 });
   await b.close();
-  console.log('ok: favicon.svg, favicon-32.png, apple-touch-icon.png, og.jpg');
+  console.log('ok: favicon.svg, favicon-32.png, apple-touch-icon.png');
 })();
