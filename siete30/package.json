@@ -1,0 +1,28 @@
+{
+  "name": "siete30-demo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Siete 30 Salón Boutique — demo web (CDMX · Mérida). Propuesta de Alessia Studio.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "build:preview": "vite build --config vite.preview.config.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/bodoni-moda": "^5.3.0",
+    "@fontsource-variable/manrope": "^5.3.0",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.30",
+    "maplibre-gl": "^5.6.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^7.1.0",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "overrides": {
+    "rollup": "4.69.3"
+  }
+}

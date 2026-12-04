@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Siete 30 · herramientas 3D (desarrollo)</title>
+    <style>html,body{margin:0;background:#0b0b0c;height:100%}canvas{display:block;width:100vw;height:100vh}</style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <script type="module">
+      import * as THREE from 'three';
+      import { createMaterials, createStudioEnv } from '/src/three/materials.js';
+      import { TOOL_BUILDERS } from '/src/three/tools.js';
+      const q = new URLSearchParams(location.search);
+      const canvas = document.getElementById('c');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+      renderer.setSize(innerWidth, innerHeight, false);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = +(q.get('exp') || 1.0);
+      renderer.setClearColor('#0b0b0c');
+      const scene = new THREE.Scene();
+      scene.environment = createStudioEnv(renderer);
+      const key = new THREE.DirectionalLight('#ffe8c8', 2.2); key.position.set(-4, 6, 6); scene.add(key);
+      const rim = new THREE.DirectionalLight('#e8cb8e', 2.0); rim.position.set(5, 2, -5); scene.add(rim);
+      const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 100);
+      cam.position.set(0, 0, 14);
+      const M = createMaterials({ mobile: q.has('mobile') });
+      const ids = (q.get('only') || Object.keys(TOOL_BUILDERS).join(',')).split(',');
+      const cols = Math.min(4, ids.length);
+      ids.forEach((id, i) => {
+        const t = TOOL_BUILDERS[id](M, { mobile: q.has('mobile') });
+        const s = 2.4 / t.length;
+        t.group.scale.setScalar(s);
+        const r = new THREE.Group(); r.add(t.group);
+        const c = i % cols, row = Math.floor(i / cols);
+        const rows = Math.ceil(ids.length / cols);
+        r.position.set((c - (cols - 1) / 2) * 3.3, ((rows - 1) / 2 - row) * 3.2, 0);
+        r.rotation.set(+(q.get('rx') || 0.25), +(q.get('ry') || 0.5), +(q.get('rz') || 0));
+        if (id === 'dryer') r.rotation.set(0.2, 0.5, 0);
+        scene.add(r);
+      });
+      renderer.render(scene, cam);
+      requestAnimationFrame(() => { renderer.render(scene, cam); document.title += ' ✓'; });
+    </script>
+  </body>
+</html>
