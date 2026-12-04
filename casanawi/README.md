@@ -1,7 +1,7 @@
 # CASA NÄWI — demo (proposta Alessia Studio)
 
-Demo del sito di Casa Näwi, salón de belleza, spa e barra de café che apre **muy pronto** a
-Cuauhtémoc, Chihuahua. **Non è il sito ufficiale** (`noindex`). Testi in spagnolo del Messico,
+Demo del sito di Casa Näwi, salón de belleza a Cuauhtémoc, Chihuahua, **già aperto** (spa e
+barra de café arrivano più avanti). **Non è il sito ufficiale** (`noindex`). Testi in spagnolo del Messico,
 registro "tú". Pensata prima per iPhone, curata allo stesso modo su desktop.
 
 ```bash
@@ -46,7 +46,7 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
 4. **La facciata si disegna in inchiostro seppia**, dalla porta verso l'esterno: finestre, muri,
    fioriere, marciapiede. Alla fine crescono i cactus, dal basso. Ogni pixel ha il suo momento
    (`facade-field.png`) e il fronte dell'inchiostro è un po' più scuro, ancora bagnato. Sopra
-   compare "Muy pronto" (corsivo), sotto "Cuauhtémoc, Chihuahua" (maiuscoletto).
+   compare "Te esperamos" (corsivo), sotto "Cuauhtémoc, Chihuahua" (maiuscoletto).
    - L'ultimo tratto lo disegna lo shader. Poi subentra lo stesso disegno in SVG (più nitido)
      con una dissolvenza esatta: lo shader lascia solo l'inchiostro che manca, così la somma
      delle due immagini non si scurisce e non si schiarisce.
@@ -64,7 +64,9 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
   | Porta centrale | RESERVA (un po' più in evidenza, in terracotta) |
   | Finestra destra | CONTACTO |
 
-  Le etichette sono in maiuscoletto spaziato, sempre visibili anche su telefono.
+  Le etichette sono in maiuscoletto spaziato, sempre visibili anche su telefono, su una
+  pastiglia crema con un'**aura che pulsa piano** (una dopo l'altra) per invitare al clic;
+  senza movimento l'aura resta ferma.
 - **Hover / focus**:
   - l'arco si accende di una luce calda da dentro;
   - le linee del suo gruppo si ingrossano appena;
@@ -76,31 +78,40 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
   pulsante WhatsApp flottante compare dopo l'apertura.
 
 ## Pagine
-- **Nuestra historia**:
-  - "¿Y por qué Casa?" e "Casa Näwi es más que un spa…";
-  - "¿Y por qué Näwi?": si conta in náhuatl (*ce, ome, eyi, näwi*) e *cuatro* è in corsivo.
-    Una ruota con quattro spicchi (Tierra, Agua, Aire, Fuego) gira mentre si scorre: lo spicchio
-    che arriva in alto si ingrandisce, si colora di vino e il suo disegno si traccia. Alla fine i
-    quattro si uniscono ("Cuando los cuatro están en equilibrio, tú también.") e il sigillo di
-    ceralacca al centro si preme di nuovo. I disegni sono
-    quelli di Casa Näwi, ricalcati dal loro post (`tools/elements/`). Senza movimento la ruota è
-    ferma e i quattro testi stanno in una griglia;
-  - Jaqueline in bianco e nero dentro un arco, con la frase dei valori.
-- **Servicios**:
-  - "Agenda tu cita" come nel loro post: Pedicure, Uñas, Cejas, Pestañas, Maquillaje. Ognuno
-    porta alla Reserva con quel servizio già scelto;
-  - Pestañas in evidenza (foto prima/dopo), con la scelta curva C / cat eye che passa alla Reserva;
-  - *Muy pronto*: Faciales, Spa, Barra de café (con la foto delle bevande), ognuno con "Avísame".
+- **Nuestra historia**: si scorre in verticale, normale, ma **la pagina corre in orizzontale**
+  (una striscia fissa che scorre di lato, con una piccola sosta su ogni pannello per leggere e
+  una linea di avanzamento in basso). I pannelli:
+  1. "¿Y por qué Casa?": un **arco di casa disegnato a matita** (doppia linea, tratteggio, soglia,
+     lampada che si accende) con dentro il titolo; intorno *cálido*, *cercano*, *detalles* e la
+     frase "Casa Näwi es más que un spa…" scorrono a velocità diverse (parallasse);
+  2. "¿Y por qué Näwi?": si conta in náhuatl (*ce, ome, eyi, näwi*) e *cuatro* è in corsivo;
+  3. la **ruota dei quattro elementi** entra rotolando da destra e si ferma; a ogni pannello
+     (Tierra, Agua, Aire, Fuego) gira di un quarto, lo spicchio in alto si ingrandisce, si colora
+     di vino e il suo disegno si traccia;
+  4. alla fine i quattro si uniscono ("Cuando los cuatro están en equilibrio, tú también.") e il
+     sigillo di ceralacca al centro si preme di nuovo.
+
+  I disegni degli elementi sono quelli di Casa Näwi, ricalcati dal loro post (`tools/elements/`).
+  Senza movimento (o senza JavaScript) tutto sta in colonna e la ruota è ferma. Dopo la striscia:
+  Jaqueline in bianco e nero dentro un arco, con la frase dei valori.
+- **Servicios**: **una carta da bistrot francese disegnata a matita**, su carta crema con grana:
+  doppia cornice a grafite, angoli a ricciolo, in testa l'insegna della facciata (CASA NÄWI con
+  l'arco), "La carta de la casa", AGENDA *tu cita*.
+  - Pedicure, Manicure, Cejas, Pestañas, Maquillaje, con puntini guida e "Agendar": ognuno porta
+    alla Reserva con quel servizio già scelto;
+  - più in basso, nella stessa carta, *Muy pronto*: Faciales, Spa, Barra de café, ognuno con
+    "Avísame" (messaggio WhatsApp);
+  - in fondo alla carta i cactus e l'agave della facciata (ricalcati dal disegno, a matita);
+  - la foto delle bevande come una polaroid sotto la carta (su desktop accanto).
 - **Reserva** ("Agenda tu cita"):
-  - uno o più servizi (per Pestañas anche lo stile), il giorno nelle prossime tre settimane
+  - uno o più servizi (per Pestañas anche lo stile: curva C, cat eye o "ayúdame a elegir"), il giorno nelle prossime tre settimane
     (domenica chiusa), l'ora tra quelle libere, il nome;
   - il messaggio si compone mentre si sceglie e si vede com'è, come una lettera. Quando ha
     servizio, giorno, ora e nome, ci si imprime sopra un sigillo di ceralacca rossa con la Ñ;
     "Enviar por WhatsApp" lo apre
-    in WhatsApp. È una richiesta: Casa Näwi conferma per WhatsApp (non c'è un sistema di appuntamenti);
-  - "Avísame cuando abramos" chiede il nome e lo manda per WhatsApp (non c'è un server).
+    in WhatsApp. È una richiesta: Casa Näwi conferma per WhatsApp (non c'è un sistema di appuntamenti).
 - **Contacto**:
-  - Cuauhtémoc, Chihuahua (dirección: *Muy pronto*);
+  - Cuauhtémoc, Chihuahua ("Escríbenos y te mandamos la ubicación");
   - orario (lo stesso della Reserva);
   - Instagram @casanawi.mx;
   - WhatsApp.
@@ -118,14 +129,15 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
   cliccabile, etichetta, luce, punto verso cui vola la camera).
 - `src/ui/facade-nav.js`: la facciata-menù (SVG in linea, luce, volo).
 - `src/ui/pages.js`: le pagine, il velo tra una e l'altra, i link diretti.
-- `src/ui/nawi.js`: la ruota dei quattro elementi.
-- `src/ui/booking.js`: "Agenda tu cita" (calendario, ore, messaggio) e "Avísame".
+- `src/ui/nawi.js`: la Historia orizzontale (striscia, parallasse) e la ruota dei quattro elementi.
+- `src/ui/booking.js`: "Agenda tu cita" (calendario, ore, messaggio) e i link "Agendar" della carta.
 - `src/ui/schedule.js`: **l'orario** (vale per la Reserva e per Contacto).
 - `src/ui/wa.js`: **il numero di WhatsApp**.
-- `src/img/`: le foto (ritagliate dagli screenshot ricevuti).
+- `src/img/`: le foto (ritagliate dagli screenshot ricevuti). `pestanas.jpg` (prima/dopo) per ora
+  non è usata.
 - `tools/facade/`: vettorializzazione della facciata.
 - `tools/elements/`: ricalco dei quattro elementi dal loro post, la ruota e il sigillo di
-  ceralacca (`seal.py`, che usa il monogramma).
+  ceralacca (`seal.py`, che usa il monogramma); come è fatta la vignetta di cactus della carta.
 - `src/art/logo.js`: geometria del logo e ordine dei tratti (`ARCH_STROKES`, `LETTER_STROKES`).
 - `src/paint/field.js`: calcola sulla CPU, una volta sola, in che momento il pennello passa
   su ogni pixel (≈ 0,2–0,4 s, dopo lo splash).
@@ -142,7 +154,7 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
   terracotta `#B8735E`, sabbia `#D8C5AE`, carta crema `#F2E8DA`, inchiostro seppia `#4A3328`.
   Niente bianco né nero puri.
 - **Cormorant Garamond** per titoli e logo, **Manrope** per i testi, **Allura** (corsivo
-  calligrafico) solo per parole singole ("cuatro", "Muy pronto"). Tutti OFL, serviti dal sito.
+  calligrafico) solo per parole singole ("cuatro", "tu cita", "Muy pronto"). Tutti OFL, serviti dal sito.
 
 ## Movimento e accessibilità
 - Easing lenti (`power3`, `expo`, `sine`), mai elastici; una sola cosa intensa per volta.
@@ -165,7 +177,9 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
   ogni ora). Si cambia solo in `src/ui/schedule.js`.
 - **Náhuatl**: "ce, ome, eyi, näwi" (uno, due, tre, quattro) e i significati degli elementi
   sono da confermare con loro.
-- **Indirizzo**: "muy pronto".
+- **Indirizzo**: per ora "Escríbenos y te mandamos la ubicación"; con l'indirizzo vero si mette
+  in Contacto (con un link a Maps).
+- **Descrizioni della carta** (una riga sotto ogni servizio): scritte da noi, da far rivedere.
 
 ## Anteprima del link
 `public/og.jpg` (1200×630, il logo dipinto), `favicon.svg`, `favicon-32.png` e

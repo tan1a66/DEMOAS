@@ -64,7 +64,7 @@ const T = {
   paper: [10.2, 11.7], // la pared vino se vuelve papel crema, como tinta que se expande
   sign: [11.5, 12.1], // el logo pintado cede al letrero del dibujo
   draw: [11.7, 15.2], // la fachada se dibuja desde la puerta hacia afuera; al final crecen los cactus
-  ui: [14.9, 16], // "Muy pronto", "Cuauhtémoc, Chihuahua" y las cuatro etiquetas
+  ui: [14.9, 16], // "Te esperamos", "Cuauhtémoc, Chihuahua" y las cuatro etiquetas
 };
 
 let introTL = null;

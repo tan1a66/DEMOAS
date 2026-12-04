@@ -7,7 +7,7 @@ const WEEKDAY = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes'
 const WEEKDAY_SHORT = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const MONTH = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const MONTH_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const SERVICE = { pedicure: 'pedicure', unas: 'uñas', cejas: 'cejas', pestanas: 'pestañas', maquillaje: 'maquillaje' };
+const SERVICE = { pedicure: 'pedicure', manicure: 'manicure', cejas: 'cejas', pestanas: 'pestañas', maquillaje: 'maquillaje' };
 
 const pad = (n) => String(n).padStart(2, '0');
 const toIso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -133,13 +133,9 @@ const initAgenda = (form) => {
   sync();
 
   return {
-    // desde Servicios: llega con ese ritual (y, para pestañas, el estilo) ya elegido
-    preselect(service, estilo) {
+    // desde la carta de Servicios: llega con ese ritual ya elegido
+    preselect(service) {
       for (const c of form.querySelectorAll('input[name="servicio"]')) c.checked = c.value === service;
-      if (estilo) {
-        const r = form.querySelector(`input[name="estilo"][value="${estilo}"]`);
-        if (r) r.checked = true;
-      }
       // al volver otro día, la agenda empieza en hoy
       if (!form.querySelector('input[name="dia"]:checked')) renderDays();
       sync();
@@ -153,26 +149,9 @@ export const initBooking = () => {
   const list = document.querySelector('[data-hours-list]');
   if (list) list.innerHTML = hoursLines().join('<br />');
 
-  const quick = document.getElementById('styles-quick');
-  if (quick) {
-    quick.addEventListener('change', () => markChecked(quick));
-    markChecked(quick);
-  }
-
   const form = document.getElementById('booking');
   const agenda = form ? initAgenda(form) : null;
   for (const a of document.querySelectorAll('[data-book]')) {
-    a.addEventListener('click', () => {
-      const service = a.dataset.book;
-      const estilo = service === 'pestanas' ? quick?.querySelector('input:checked')?.value : null;
-      agenda?.preselect(service, estilo);
-    });
+    a.addEventListener('click', () => agenda?.preselect(a.dataset.book));
   }
-
-  // "Avísame cuando abramos": sin servidor, se manda por WhatsApp con su nombre
-  document.getElementById('notify')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const name = new FormData(e.target).get('nombre')?.toString().trim();
-    openWa(`Hola Casa Näwi, soy ${name || 'yo'}. Avísenme cuando abran, por favor.`);
-  });
 };

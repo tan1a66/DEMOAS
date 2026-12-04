@@ -37,3 +37,14 @@ Il sigillo ha:
 - la Ñ del monogramma in rilievo.
 
 Si usa con `<svg class="seal"><use href="#seal"/></svg>`.
+
+## Vignetta della carta (Servicios)
+```bash
+python3 vignette.py piante.png > vignette.svgfrag
+```
+I cactus e l'agave in fondo alla carta di Servicios vengono dalla facciata: `piante.png` è il
+gruppo `#f-plants` di `src/art/facade.svg` disegnato in nero su bianco, viewBox `140 436 150 196`,
+a 1200×1568 px. Lo script toglie la linea del davanzale che attraversa le piante, ritaglia il
+cactus alto e il muro, arrotonda la cima del cactus piccolo e ricalca con potrace. Il risultato
+(`<svg class="menu__vig">`) va al suo posto in `index.html`. La grana a matita la dà il filtro
+`#pencil-fill`.
