@@ -1,7 +1,7 @@
 // Impostazioni da completare prima della pubblicazione.
 export const CONFIG = {
-  // SEGNAPOSTO: sostituire con l'indirizzo reale di GOD5.
-  email: 'ciao@god5.example',
+  // Indirizzo di contatto di GOD5 (modulo, link "Scrivici", footer).
+  email: 'god.unlimited.5s@gmail.com',
 
   // Se vuoto, il modulo apre la posta del visitatore (mailto) con il messaggio pronto.
   // Per ricevere i messaggi senza mailto: inserire l'URL di un servizio che accetta POST JSON

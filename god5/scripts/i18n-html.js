@@ -3,9 +3,11 @@
 //   {{chiave}}       -> testo con parole chiave (<em class="kw">)
 //   {{attr:chiave}}  -> testo semplice, sicuro dentro un attributo
 //   %FAVICON%        -> logo come data URI (funziona anche nel file unico di anteprima)
+//   %EMAIL%          -> indirizzo di contatto (src/config.js)
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import it from '../src/i18n/it.js';
+import { CONFIG } from '../src/config.js';
 import { escapeHtml, lookup, plain, rich } from '../src/i18n/format.js';
 
 const logoPath = fileURLToPath(new URL('../public/logo.svg', import.meta.url));
@@ -18,7 +20,8 @@ export function i18nHtml() {
       return html
         .replace(/\{\{attr:([\w.]+)\}\}/g, (_, key) => escapeHtml(plain(required(key))))
         .replace(/\{\{([\w.]+)\}\}/g, (_, key) => rich(required(key)))
-        .replace(/%FAVICON%/g, favicon);
+        .replace(/%FAVICON%/g, favicon)
+        .replace(/%EMAIL%/g, escapeHtml(CONFIG.email));
     },
   };
 }

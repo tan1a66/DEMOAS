@@ -41,7 +41,7 @@ Per pubblicare il sito di GOD5 serve il permesso dell'autore o una licenza comme
 
 ## Da completare prima della pubblicazione
 - **Licenza del modello della mano** (vedi sopra).
-- `src/config.js`: **email reale** (ora `ciao@god5.example`), link social, eventuale `formEndpoint`
+- `src/config.js`: link social reali ed eventuale `formEndpoint` (l'email è già quella di GOD5: god.unlimited.5s@gmail.com)
   (senza endpoint il modulo apre la posta del visitatore con il messaggio pronto).
 - Logo: `public/logo.svg` e il simbolo `#mark-hands` in `index.html` sono ridisegnati a mano dall'immagine ricevuta:
   sostituirli con il file vettoriale ufficiale.
