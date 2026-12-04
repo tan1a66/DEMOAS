@@ -71,7 +71,7 @@
       <a href="#/contacto" data-page="contacto">Contacto</a>
     </nav>
 
-    <a class="wa" id="wa" href="https://wa.me/5210000000000?text=Hola%20Casa%20N%C3%A4wi%2C%20quiero%20reservar%20un%20ritual." target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
+    <a class="wa" id="wa" data-wa="Hola Casa Näwi, quiero reservar un ritual." href="https://wa.me/5210000000000?text=Hola%20Casa%20N%C3%A4wi%2C%20quiero%20reservar%20un%20ritual." target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4.5A11.4 11.4 0 0 0 6.1 21.6L4.6 27.4l5.9-1.5A11.4 11.4 0 1 0 16 4.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12.2 10.6c.3-.6.6-.6.9-.6h.7c.2 0 .5.1.7.6l.9 2.2c.1.2.1.5 0 .7l-.6.8c-.2.2-.2.5 0 .8a8.6 8.6 0 0 0 3.8 3.3c.3.1.5.1.7-.1l.8-1c.2-.2.5-.3.8-.2l2.1 1c.3.1.5.3.5.6 0 .9-.5 2-1.6 2.3-1 .3-2.6.2-5-1-2.6-1.3-4.4-3.9-4.9-5-.6-1.2-.6-2.4-.2-3.3Z" fill="currentColor"/></svg>
     </a>
 
@@ -91,29 +91,180 @@
           </header>
           <blockquote class="claim">Casa Näwi es más que un spa, <em>es una forma de vivir.</em></blockquote>
 
-          <section class="block block--center" aria-labelledby="h-nawi">
-            <h2 id="h-nawi" class="title title--m">¿Y por qué Näwi?</h2>
-            <p class="lead">Nace del náhuatl y significa</p>
-            <p class="script" lang="es">cuatro</p>
-            <p class="lead">Representa los cuatro elementos.</p>
-            <ul class="elements">
-              <li>
-                <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 38 17 16l7 11 6-8 14 19Z" /><path d="m17 16 4 7m9-4 3 4" /></svg>
-                <h3>Tierra</h3><p>Nuestras raíces y estabilidad.</p>
-              </li>
-              <li>
-                <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 18c5-4 9-4 13 0s9 4 13 0 9-4 14 0M4 27c5-4 9-4 13 0s9 4 13 0 9-4 14 0M4 36c5-4 9-4 13 0s9 4 13 0 9-4 14 0" /></svg>
-                <h3>Agua</h3><p>La calma y la fluidez.</p>
-              </li>
-              <li>
-                <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 18h23a6 6 0 1 0-6-6M5 26h33a5 5 0 1 1-5 5M5 34h15" /></svg>
-                <h3>Aire</h3><p>La inspiración y la libertad.</p>
-              </li>
-              <li>
-                <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 44c-8 0-13-5-13-12 0-8 7-11 8-20 5 4 7 8 7 12 2-2 3-4 3-6 4 4 8 9 8 15 0 6-5 11-13 11Z" /><path d="M24 44c-3 0-5-2-5-5 0-4 4-6 5-10 3 3 5 6 5 10 0 3-2 5-5 5Z" /></svg>
-                <h3>Fuego</h3><p>La energía y la transformación.</p>
-              </li>
-            </ul>
+          <section class="nawi" id="nawi" aria-labelledby="h-nawi">
+            <header class="nawi__head">
+              <p class="eyebrow">El nombre</p>
+              <h2 id="h-nawi" class="title title--m">¿Y por qué <em>Näwi</em>?</h2>
+              <p class="lead">En náhuatl se cuenta así: <span class="nawi__say" lang="nah">ce, ome, eyi…</span> y al llegar al cuatro se dice <em>näwi</em>.</p>
+              <p class="script">cuatro</p>
+              <p class="lead">Cuatro elementos que nos sostienen. Cuatro formas de cuidarte.</p>
+            </header>
+            <div class="nawi__track">
+              <div class="nawi__stage">
+                <ol class="nawi__count" aria-hidden="true" lang="nah"><li>ce</li><li>ome</li><li>eyi</li><li>näwi</li></ol>
+                <div class="wheel" aria-hidden="true"><svg class="wheel__svg" viewBox="-131 -131 262 262"><defs><path id="sp-arc" d="M-50.78 -60.52A79 79 0 0 1 50.78 -60.52"/><path id="sp-wedge" d="M-17.85 -20.26L-69.5 -71.9A100 100 0 0 1 69.5 -71.9L17.85 -20.26A27 27 0 0 0 -17.85 -20.26Z"/><pattern id="sp-grain-d" patternUnits="userSpaceOnUse" width="54" height="54"><image href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.29 0 0 0 0 0.2 0 0 0 0 0.157 0 0 0 0.2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E" width="54" height="54"/></pattern><pattern id="sp-grain-l" patternUnits="userSpaceOnUse" width="54" height="54"><image href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.95 0 0 0 0 0.86 0 0 0 0 0.74 0 0 0 0.2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E" width="54" height="54"/></pattern><radialGradient id="sp-shade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="100"><stop offset=".3" stop-color="#3a1214" stop-opacity="0"/><stop offset="1" stop-color="#3a1214" stop-opacity=".1"/></radialGradient><filter id="sp-blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5"/></filter></defs><g class="wheel__ticks"><circle r="110"/><circle r="121"/><path d="M0 -110L0 -117M9.59 -109.58L9.89 -113.07M19.1 -108.33L19.71 -111.78M28.47 -106.25L29.38 -109.63M37.62 -103.37L38.82 -106.66M46.49 -99.69L47.97 -102.87M55 -95.26L56.75 -98.29M63.09 -90.11L65.1 -92.97M70.71 -84.26L72.96 -86.95M77.78 -77.78L82.73 -82.73M84.26 -70.71L86.95 -72.96M90.11 -63.09L92.97 -65.1M95.26 -55L98.29 -56.75M99.69 -46.49L102.87 -47.97M103.37 -37.62L106.66 -38.82M106.25 -28.47L109.63 -29.38M108.33 -19.1L111.78 -19.71M109.58 -9.59L113.07 -9.89M110 -0L117 -0M109.58 9.59L113.07 9.89M108.33 19.1L111.78 19.71M106.25 28.47L109.63 29.38M103.37 37.62L106.66 38.82M99.69 46.49L102.87 47.97M95.26 55L98.29 56.75M90.11 63.09L92.97 65.1M84.26 70.71L86.95 72.96M77.78 77.78L82.73 82.73M70.71 84.26L72.96 86.95M63.09 90.11L65.1 92.97M55 95.26L56.75 98.29M46.49 99.69L47.97 102.87M37.62 103.37L38.82 106.66M28.47 106.25L29.38 109.63M19.1 108.33L19.71 111.78M9.59 109.58L9.89 113.07M0 110L0 117M-9.59 109.58L-9.89 113.07M-19.1 108.33L-19.71 111.78M-28.47 106.25L-29.38 109.63M-37.62 103.37L-38.82 106.66M-46.49 99.69L-47.97 102.87M-55 95.26L-56.75 98.29M-63.09 90.11L-65.1 92.97M-70.71 84.26L-72.96 86.95M-77.78 77.78L-82.73 82.73M-84.26 70.71L-86.95 72.96M-90.11 63.09L-92.97 65.1M-95.26 55L-98.29 56.75M-99.69 46.49L-102.87 47.97M-103.37 37.62L-106.66 38.82M-106.25 28.47L-109.63 29.38M-108.33 19.1L-111.78 19.71M-109.58 9.59L-113.07 9.89M-110 0L-117 0M-109.58 -9.59L-113.07 -9.89M-108.33 -19.1L-111.78 -19.71M-106.25 -28.47L-109.63 -29.38M-103.37 -37.62L-106.66 -38.82M-99.69 -46.49L-102.87 -47.97M-95.26 -55L-98.29 -56.75M-90.11 -63.09L-92.97 -65.1M-84.26 -70.71L-86.95 -72.96M-77.78 -77.78L-82.73 -82.73M-70.71 -84.26L-72.96 -86.95M-63.09 -90.11L-65.1 -92.97M-55 -95.26L-56.75 -98.29M-46.49 -99.69L-47.97 -102.87M-37.62 -103.37L-38.82 -106.66M-28.47 -106.25L-29.38 -109.63M-19.1 -108.33L-19.71 -111.78M-9.59 -109.58L-9.89 -113.07"/></g><g class="wheel__rot"><g class="sp" style="--a:0deg" transform="rotate(0)"><g class="sp__zoom"><use class="sp__shadow" href="#sp-wedge" filter="url(#sp-blur)"/><use class="sp__shape" href="#sp-wedge"/><use class="sp__tex sp__tex--shade" href="#sp-wedge" fill="url(#sp-shade)"/><use class="sp__tex sp__tex--d" href="#sp-wedge" fill="url(#sp-grain-d)"/><use class="sp__tex sp__tex--l" href="#sp-wedge" fill="url(#sp-grain-l)"/><path class="sp__rim" d="M-59.2 -67.12A89.5 89.5 0 0 1 59.2 -67.12M-61.83 -68.8A92.5 92.5 0 0 1 61.83 -68.8M-63.23 -70.23L-65.57 -72.83M-59.47 -73.44L-61.67 -76.16M-55.55 -76.45L-57.6 -79.28M-51.47 -79.25L-53.37 -82.19M-47.25 -81.84L-49 -84.87M-42.9 -84.2L-44.49 -87.32M-38.44 -86.33L-39.86 -89.53M-33.87 -88.22L-35.12 -91.49M-29.2 -89.87L-30.28 -93.2M-24.46 -91.28L-25.36 -94.66M-19.65 -92.43L-20.38 -95.86M-14.78 -93.34L-15.33 -96.79M-9.88 -93.98L-10.24 -97.46M-4.95 -94.37L-5.13 -97.87M0 -94.5L0 -98M4.95 -94.37L5.13 -97.87M9.88 -93.98L10.24 -97.46M14.78 -93.34L15.33 -96.79M19.65 -92.43L20.38 -95.86M24.46 -91.28L25.36 -94.66M29.2 -89.87L30.28 -93.2M33.87 -88.22L35.12 -91.49M38.44 -86.33L39.86 -89.53M42.9 -84.2L44.49 -87.32M47.25 -81.84L49 -84.87M51.47 -79.25L53.37 -82.19M55.55 -76.45L57.6 -79.28M59.47 -73.44L61.67 -76.16M63.23 -70.23L65.57 -72.83"/><path class="sp__dots" d="M-19.68 -25.23A32 32 0 0 1 19.68 -25.23"/><text class="sp__name"><textPath href="#sp-arc" startOffset="50%" text-anchor="middle">TIERRA</textPath></text><g class="sp__up"><svg x="-33.0" y="-74.0" width="66" height="42" viewBox="0 0 190 72" overflow="visible"><mask id="em-tierra" maskUnits="userSpaceOnUse" x="-4" y="-4" width="198" height="80"><g class="el__mask" fill="none" stroke="#fff" stroke-width="8.0" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" style="--d:0.00s" d="M16.0 57.6 21.6 55.2 28.2 51.1 33.6 47.0 44.1 37.4 50.2 33.5 52.5 33.0 55.1 33.4 58.6 35.2 65.2 40.5"/><path pathLength="1" style="--d:0.10s" d="M40.8 58.4 48.0 55.8 55.6 50.9 64.5 42.9 65.2 40.6"/><path pathLength="1" style="--d:0.21s" d="M65.4 40.5 67.6 39.6 74.4 32.8 77.4 30.5"/><path pathLength="1" style="--d:0.31s" d="M77.5 30.5 83.6 31.1 87.4 33.0 92.0 37.4 101.2 47.9 108.6 53.6 112.8 55.8 118.8 57.9 125.6 58.5"/><path pathLength="1" style="--d:0.41s" d="M77.5 30.4 78.5 27.5 88.8 16.1 92.8 13.6 97.4 13.0 100.8 14.2 103.2 16.1 119.9 35.5 122.1 37.8 123.6 38.4"/><path pathLength="1" style="--d:0.51s" d="M123.8 38.5 124.5 40.5 130.6 46.8 137.5 52.2 143.8 56.0"/><path pathLength="1" style="--d:0.62s" d="M123.9 38.4 131.2 33.6 133.4 33.0 137.1 33.2 141.9 36.2 150.6 44.4 159.0 50.9 166.1 55.2 172.2 57.6"/></g></mask><g mask="url(#em-tierra)"><path class="el__ink" transform="matrix(0.125 0 0 -0.125 0 72)" d="M751 479 c-19 -5 -38 -17 -60 -37 -10 -10 -16 -17 -35 -39 -13 -15
+-15 -16 -19 -21 -6 -9 -22 -27 -30 -36 -12 -13 -16 -18 -22 -24 -11 -14 -50
+-54 -54 -55 -5 -2 -13 3 -30 16 -22 16 -30 21 -56 35 -4 2 -6 3 -21 3 -17 0
+-17 0 -28 -5 -26 -13 -48 -29 -83 -63 -15 -14 -35 -32 -44 -39 -5 -4 -12 -11
+-17 -15 -8 -7 -21 -17 -28 -22 -3 -2 -8 -5 -11 -8 -13 -9 -24 -17 -34 -22 -5
+-3 -11 -6 -12 -8 -4 -2 -35 -18 -38 -19 -3 -2 -5 -4 -4 -7 8 -9 73 20 119 54
+9 8 21 16 26 19 2 1 9 8 17 14 32 30 42 39 57 53 38 37 65 51 88 47 10 -2 26
+-11 42 -23 8 -7 17 -13 20 -16 9 -6 14 -12 14 -16 0 -5 -42 -47 -62 -62 -6 -4
+-13 -10 -17 -13 -7 -5 -21 -15 -31 -21 -32 -19 -39 -23 -56 -29 -8 -3 -18 -8
+-19 -10 -4 -6 9 -8 19 -4 3 1 9 3 14 4 5 1 13 4 17 6 5 2 11 4 12 5 3 1 17 7
+25 12 12 7 30 19 34 22 2 1 5 3 6 4 2 1 8 6 19 16 3 3 8 6 11 9 5 4 18 15 25
+21 2 2 7 7 11 10 7 6 26 26 35 36 13 15 42 44 46 47 18 13 31 20 40 21 36 6
+66 -15 134 -97 48 -59 98 -94 153 -111 6 -2 12 -4 13 -5 9 -4 62 -7 69 -3 9 4
+4 8 -14 10 -10 2 -37 8 -53 14 -13 3 -50 21 -67 31 -6 3 -20 13 -34 25 -17 12
+-60 57 -72 73 -2 2 -7 9 -11 14 -5 5 -11 12 -13 16 -27 33 -61 51 -95 51 -15
+0 -17 4 -8 14 8 10 19 23 28 32 4 6 14 16 20 24 35 39 48 49 72 53 34 6 62
+-14 113 -79 1 -2 6 -8 11 -14 5 -6 10 -13 13 -16 7 -9 29 -34 34 -39 2 -2 11
+-12 18 -20 36 -43 86 -94 111 -111 5 -4 13 -10 17 -13 20 -18 59 -41 70 -42 6
+0 7 0 5 4 -1 2 -14 12 -18 14 -12 6 -58 42 -74 57 -12 11 -46 45 -50 51 -9 11
+-8 12 16 28 25 16 37 21 56 21 20 0 35 -9 73 -45 11 -11 21 -21 23 -23 2 -1 8
+-6 13 -11 4 -5 12 -11 16 -14 4 -4 11 -10 16 -13 6 -7 13 -12 27 -22 29 -21
+74 -46 97 -55 5 -2 11 -4 13 -5 12 -4 23 -4 23 1 0 3 -1 4 -6 6 -9 3 -36 17
+-46 23 -7 4 -14 8 -16 10 -3 1 -8 4 -10 5 -10 7 -32 23 -42 31 -7 5 -15 12
+-19 15 -8 5 -25 20 -38 31 -4 3 -12 10 -18 16 -11 11 -17 16 -29 27 -3 2 -8 6
+-10 9 -11 10 -23 18 -39 27 -30 17 -57 11 -104 -24 -11 -8 -15 -10 -19 -9 -8
+3 -32 29 -60 65 -16 20 -23 29 -38 45 -8 9 -21 24 -31 37 -21 24 -42 41 -60
+49 -12 4 -34 5 -46 2z"/></g></svg></g></g></g><g class="sp" style="--a:90deg" transform="rotate(90)"><g class="sp__zoom"><use class="sp__shadow" href="#sp-wedge" filter="url(#sp-blur)"/><use class="sp__shape" href="#sp-wedge"/><use class="sp__tex sp__tex--shade" href="#sp-wedge" fill="url(#sp-shade)"/><use class="sp__tex sp__tex--d" href="#sp-wedge" fill="url(#sp-grain-d)"/><use class="sp__tex sp__tex--l" href="#sp-wedge" fill="url(#sp-grain-l)"/><path class="sp__rim" d="M-59.2 -67.12A89.5 89.5 0 0 1 59.2 -67.12M-61.83 -68.8A92.5 92.5 0 0 1 61.83 -68.8M-63.23 -70.23L-65.57 -72.83M-59.47 -73.44L-61.67 -76.16M-55.55 -76.45L-57.6 -79.28M-51.47 -79.25L-53.37 -82.19M-47.25 -81.84L-49 -84.87M-42.9 -84.2L-44.49 -87.32M-38.44 -86.33L-39.86 -89.53M-33.87 -88.22L-35.12 -91.49M-29.2 -89.87L-30.28 -93.2M-24.46 -91.28L-25.36 -94.66M-19.65 -92.43L-20.38 -95.86M-14.78 -93.34L-15.33 -96.79M-9.88 -93.98L-10.24 -97.46M-4.95 -94.37L-5.13 -97.87M0 -94.5L0 -98M4.95 -94.37L5.13 -97.87M9.88 -93.98L10.24 -97.46M14.78 -93.34L15.33 -96.79M19.65 -92.43L20.38 -95.86M24.46 -91.28L25.36 -94.66M29.2 -89.87L30.28 -93.2M33.87 -88.22L35.12 -91.49M38.44 -86.33L39.86 -89.53M42.9 -84.2L44.49 -87.32M47.25 -81.84L49 -84.87M51.47 -79.25L53.37 -82.19M55.55 -76.45L57.6 -79.28M59.47 -73.44L61.67 -76.16M63.23 -70.23L65.57 -72.83"/><path class="sp__dots" d="M-19.68 -25.23A32 32 0 0 1 19.68 -25.23"/><text class="sp__name"><textPath href="#sp-arc" startOffset="50%" text-anchor="middle">AGUA</textPath></text><g class="sp__up"><svg x="-33.0" y="-74.0" width="66" height="42" viewBox="0 0 176 92" overflow="visible"><mask id="em-agua" maskUnits="userSpaceOnUse" x="-4" y="-4" width="184" height="100"><g class="el__mask" fill="none" stroke="#fff" stroke-width="7.0" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" style="--d:0.00s" d="M15.6 24.4 25.2 29.4 34.5 33.0 43.4 35.0 50.8 35.2 60.0 33.9 66.4 31.9 88.9 21.1 97.6 17.9 105.4 16.2 115.0 15.8 123.9 17.0 133.1 19.8 141.6 23.4 161.9 33.8"/><path pathLength="1" style="--d:0.12s" d="M15.6 46.6 26.9 52.6 35.8 56.2 45.4 58.5 53.2 58.9 60.5 58.1 69.8 55.6 76.2 53.0 95.0 43.9 101.9 41.5 109.5 40.0 120.1 39.8 128.5 41.4 136.4 44.0 150.5 50.5 161.8 56.5"/><path pathLength="1" style="--d:0.24s" d="M15.5 69.2 28.2 75.2 39.2 79.6 50.0 82.1 59.2 82.6 66.6 81.6 74.0 79.5 83.2 75.5 95.8 69.1 103.6 66.1 112.5 64.1 123.2 63.9 131.1 65.2 140.6 68.4 155.2 75.6 161.5 79.4"/></g></mask><g mask="url(#em-agua)"><path class="el__ink" transform="matrix(0.125 0 0 -0.125 0 92)" d="M875 620 c-53 -5 -87 -13 -125 -27 -9 -4 -18 -7 -22 -8 -7 -2 -20 -8
+-32 -14 -9 -4 -58 -28 -74 -37 -7 -3 -17 -8 -23 -11 -6 -2 -14 -6 -18 -8 -24
+-11 -39 -18 -42 -19 -3 -1 -7 -2 -9 -4 -6 -2 -27 -10 -38 -13 -5 -1 -12 -3
+-15 -4 -3 -1 -10 -3 -16 -4 -5 0 -11 -2 -13 -2 -35 -9 -110 -6 -149 6 -5 2
+-12 4 -16 4 -8 2 -28 9 -41 14 -6 2 -14 5 -18 7 -9 3 -23 10 -35 15 -3 2 -8 4
+-10 5 -2 0 -6 2 -9 3 -2 2 -6 4 -9 5 -2 1 -7 3 -9 5 -2 2 -6 4 -8 4 -2 1 -6 3
+-8 5 -8 5 -19 3 -17 -2 1 -3 15 -12 45 -26 4 -2 9 -5 10 -6 9 -6 49 -25 61
+-29 2 -1 6 -2 9 -4 2 -2 9 -4 14 -7 10 -3 15 -5 37 -11 5 -1 12 -3 16 -4 16
+-5 52 -10 79 -10 14 0 61 5 73 7 31 7 64 17 93 29 7 4 17 8 22 10 5 1 25 11
+43 20 19 10 36 18 37 18 1 1 5 3 8 4 5 3 10 5 30 14 6 3 14 7 19 9 38 19 84
+33 117 38 6 0 13 1 15 2 47 8 118 3 172 -13 4 -1 13 -3 20 -5 13 -4 28 -9 46
+-16 25 -10 35 -14 39 -16 2 -1 7 -2 9 -4 2 -2 7 -4 10 -4 3 -1 6 -3 7 -4 2 -1
+6 -3 9 -5 5 -2 12 -5 29 -13 5 -2 13 -7 18 -9 12 -7 27 -15 34 -17 3 -1 6 -3
+8 -4 2 -1 5 -3 8 -4 3 -1 8 -3 10 -5 4 -3 24 -11 28 -11 4 0 4 4 -1 6 -2 1 -5
+3 -7 5 -3 2 -6 5 -8 6 -3 0 -6 2 -7 3 -2 2 -9 6 -16 9 -8 4 -17 9 -21 11 -4 2
+-11 6 -15 8 -5 3 -9 5 -10 6 -2 0 -6 2 -10 4 -17 8 -21 10 -29 15 -31 17 -84
+42 -106 50 -26 9 -33 11 -39 13 -4 1 -11 3 -16 5 -38 12 -100 19 -134 15z
+M897 428 c-34 -3 -54 -6 -63 -8 -5 -2 -12 -4 -16 -4 -18 -4 -53 -17 -75 -28
+-7 -3 -15 -7 -19 -9 -4 -1 -11 -5 -16 -7 -6 -3 -10 -5 -10 -5 -1 0 -51 -25
+-65 -32 -6 -3 -12 -6 -14 -7 -2 -1 -5 -3 -8 -4 -2 -2 -7 -4 -10 -5 -4 -1 -7
+-3 -8 -3 0 -1 -4 -2 -9 -4 -4 -2 -12 -5 -18 -7 -6 -2 -15 -5 -19 -7 -5 -2 -12
+-4 -15 -5 -4 -2 -10 -3 -13 -4 -4 -1 -14 -3 -22 -5 -14 -3 -32 -5 -67 -8 -21
+-2 -77 2 -102 8 -22 5 -38 9 -48 13 -7 2 -16 5 -21 7 -5 2 -14 6 -20 9 -6 2
+-14 5 -18 7 -4 1 -8 4 -10 5 -1 1 -5 3 -8 4 -2 1 -7 3 -10 5 -2 2 -5 3 -5 3
+-1 0 -29 13 -34 16 -4 2 -12 6 -21 10 -15 7 -16 -3 -2 -10 3 -2 9 -5 12 -7 3
+-2 11 -6 17 -9 5 -3 13 -7 17 -9 4 -2 8 -4 8 -5 4 -3 28 -15 59 -29 14 -6 35
+-14 53 -20 8 -3 19 -6 23 -7 40 -15 118 -17 171 -6 29 6 80 22 102 32 4 1 14
+6 23 10 35 16 40 18 42 20 7 5 74 37 90 43 5 2 10 4 12 5 4 2 22 8 48 17 54
+17 115 23 172 15 22 -3 58 -11 68 -14 4 -2 11 -4 16 -6 17 -6 29 -10 40 -15 6
+-2 14 -5 17 -6 2 -1 10 -5 16 -7 6 -3 18 -9 27 -12 16 -8 36 -18 39 -20 3 -2
+42 -20 44 -20 0 0 1 -1 3 -2 4 -3 23 -13 27 -13 1 -1 5 -2 7 -4 6 -4 8 -4 11
+-3 4 2 2 5 -8 11 -6 3 -11 6 -13 8 -1 1 -9 5 -17 9 -23 12 -25 13 -30 17 -2 1
+-5 3 -6 4 -2 0 -4 2 -7 3 -2 2 -6 4 -9 5 -6 3 -34 16 -39 19 -4 3 -40 20 -41
+20 -1 0 -8 3 -17 8 -24 11 -56 23 -83 30 -7 2 -14 4 -15 5 -21 8 -75 12 -113
+8z M935 236 c-3 0 -10 -1 -16 -1 -6 -1 -17 -2 -23 -3 -6 -1 -14 -2 -17 -2 -3
+-1 -12 -3 -20 -5 -34 -7 -90 -28 -129 -48 -5 -3 -19 -10 -30 -15 -12 -6 -26
+-13 -31 -16 -6 -4 -13 -7 -16 -9 -6 -2 -25 -10 -31 -14 -33 -17 -100 -34 -145
+-37 -41 -3 -93 3 -132 13 -5 2 -14 4 -19 5 -13 4 -29 9 -48 16 -8 4 -17 7 -20
+9 -4 1 -10 3 -14 5 -5 2 -9 4 -10 4 0 0 -4 2 -8 3 -17 8 -49 22 -59 25 -3 2
+-8 4 -10 6 -2 2 -6 4 -9 5 -3 1 -8 3 -11 5 -6 3 -13 4 -15 1 -4 -3 -2 -5 6 -7
+2 -1 6 -3 7 -5 1 -1 5 -3 8 -4 4 -1 46 -21 59 -28 1 -1 7 -4 13 -7 6 -3 14 -7
+19 -9 5 -2 9 -4 10 -4 0 0 21 -10 26 -12 7 -4 32 -13 49 -18 5 -2 12 -4 14 -5
+14 -6 54 -13 90 -17 48 -5 93 -2 129 9 5 1 12 3 16 4 5 1 10 3 13 4 2 2 7 4
+11 5 3 0 12 4 21 7 9 3 17 7 19 7 2 1 13 7 26 12 12 6 27 14 34 17 7 3 14 7
+17 8 31 17 39 20 53 27 5 1 9 4 11 5 1 1 5 3 8 4 3 1 8 3 11 5 19 9 83 26 115
+31 25 3 77 3 92 0 2 -1 11 -2 21 -3 16 -3 36 -8 69 -18 7 -2 16 -5 21 -7 8 -2
+16 -5 33 -13 10 -5 26 -12 33 -15 2 -1 16 -7 29 -14 13 -7 27 -13 30 -14 3 -1
+6 -3 7 -4 2 -1 5 -3 8 -4 2 -1 6 -3 7 -4 2 -2 8 -5 15 -8 6 -3 12 -6 14 -8 4
+-2 8 -3 9 0 0 1 -3 5 -11 10 -3 2 -6 5 -7 6 -2 1 -5 3 -7 5 -3 1 -5 2 -5 3 -1
+0 -7 4 -15 8 -7 3 -19 10 -26 14 -12 7 -42 23 -43 23 -1 0 -3 1 -6 3 -13 9
+-60 31 -89 41 -47 16 -114 26 -151 23z"/></g></svg></g></g></g><g class="sp" style="--a:180deg" transform="rotate(180)"><g class="sp__zoom"><use class="sp__shadow" href="#sp-wedge" filter="url(#sp-blur)"/><use class="sp__shape" href="#sp-wedge"/><use class="sp__tex sp__tex--shade" href="#sp-wedge" fill="url(#sp-shade)"/><use class="sp__tex sp__tex--d" href="#sp-wedge" fill="url(#sp-grain-d)"/><use class="sp__tex sp__tex--l" href="#sp-wedge" fill="url(#sp-grain-l)"/><path class="sp__rim" d="M-59.2 -67.12A89.5 89.5 0 0 1 59.2 -67.12M-61.83 -68.8A92.5 92.5 0 0 1 61.83 -68.8M-63.23 -70.23L-65.57 -72.83M-59.47 -73.44L-61.67 -76.16M-55.55 -76.45L-57.6 -79.28M-51.47 -79.25L-53.37 -82.19M-47.25 -81.84L-49 -84.87M-42.9 -84.2L-44.49 -87.32M-38.44 -86.33L-39.86 -89.53M-33.87 -88.22L-35.12 -91.49M-29.2 -89.87L-30.28 -93.2M-24.46 -91.28L-25.36 -94.66M-19.65 -92.43L-20.38 -95.86M-14.78 -93.34L-15.33 -96.79M-9.88 -93.98L-10.24 -97.46M-4.95 -94.37L-5.13 -97.87M0 -94.5L0 -98M4.95 -94.37L5.13 -97.87M9.88 -93.98L10.24 -97.46M14.78 -93.34L15.33 -96.79M19.65 -92.43L20.38 -95.86M24.46 -91.28L25.36 -94.66M29.2 -89.87L30.28 -93.2M33.87 -88.22L35.12 -91.49M38.44 -86.33L39.86 -89.53M42.9 -84.2L44.49 -87.32M47.25 -81.84L49 -84.87M51.47 -79.25L53.37 -82.19M55.55 -76.45L57.6 -79.28M59.47 -73.44L61.67 -76.16M63.23 -70.23L65.57 -72.83"/><path class="sp__dots" d="M-19.68 -25.23A32 32 0 0 1 19.68 -25.23"/><text class="sp__name"><textPath href="#sp-arc" startOffset="50%" text-anchor="middle">AIRE</textPath></text><g class="sp__up"><svg x="-33.0" y="-74.0" width="66" height="42" viewBox="0 0 186 96" overflow="visible"><mask id="em-aire" maskUnits="userSpaceOnUse" x="-4" y="-4" width="194" height="104"><g class="el__mask" fill="none" stroke="#fff" stroke-width="8.0" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" style="--d:0.00s" d="M14.6 86.1 22.2 79.1 30.6 74.0 40.8 70.1 53.5 67.6 68.1 67.4 79.1 68.4 92.2 70.5 115.5 75.4 124.1 76.4 136.1 76.2 144.9 74.6 150.2 72.6 155.4 69.8 158.5 67.5 163.1 62.8 166.6 57.2 168.6 52.5 170.1 46.2 170.4 41.4"/><path pathLength="1" style="--d:0.12s" d="M53.1 75.5 59.4 74.8 67.8 74.6 73.5 75.1 79.2 76.5"/><path pathLength="1" style="--d:0.24s" d="M74.8 55.8 80.9 54.6 93.1 54.6 113.1 58.2 123.9 59.4 133.1 58.9 139.8 57.2 144.5 55.1 147.9 52.9 151.6 49.5 153.8 46.6 156.4 40.2 156.8 33.4 156.1 30.1 154.5 26.1 150.5 21.2 144.8 18.0 139.6 17.0 133.4 18.1 129.0 20.8 125.4 25.2 124.1 30.5 124.2 34.0 126.0 38.1 128.5 40.4 132.2 41.9 136.8 41.4 139.8 39.1 140.9 35.6 140.0 33.1 139.0 32.4"/><path pathLength="1" style="--d:0.36s" d="M86.5 79.4 105.6 86.1"/></g></mask><g mask="url(#em-aire)"><path class="el__ink" transform="matrix(0.125 0 0 -0.125 0 96)" d="M1107 642 c-57 -5 -103 -38 -118 -83 -3 -10 -8 -36 -8 -44 0 -6 3
+-24 5 -32 6 -21 24 -42 49 -54 35 -17 80 -4 97 29 10 18 5 46 -10 55 -6 3 -14
+4 -17 0 -3 -3 -2 -6 3 -11 10 -11 12 -23 6 -37 -18 -36 -80 -28 -100 12 -18
+35 -8 85 21 112 13 11 39 25 52 27 4 0 11 2 16 2 15 3 40 0 54 -6 4 -2 9 -4
+11 -5 13 -4 37 -24 51 -43 15 -22 27 -62 24 -88 -3 -45 -27 -90 -62 -117 -29
+-23 -68 -41 -101 -47 -5 -1 -13 -3 -17 -4 -17 -4 -99 -4 -124 1 -6 1 -19 3
+-28 4 -9 1 -19 3 -21 4 -8 2 -75 13 -119 20 -34 4 -70 4 -125 -1 -6 -1 -15 -2
+-21 -4 -7 -1 -15 -3 -18 -4 -8 -1 -12 -5 -11 -7 1 -3 2 -3 29 0 26 3 26 3 63
+2 42 -1 64 -3 78 -6 5 -2 14 -4 21 -5 6 0 18 -3 27 -5 25 -6 39 -9 57 -11 9
+-2 19 -3 21 -4 2 -1 13 -2 24 -4 11 -2 22 -3 26 -4 34 -5 75 -5 118 1 15 2 29
+5 32 5 3 1 9 2 13 3 30 4 66 24 101 55 20 18 21 20 32 37 25 38 34 82 26 132
+-6 34 -24 66 -50 87 -5 4 -11 9 -12 10 -13 11 -68 30 -83 29 -2 0 -7 -1 -12
+-1z M1361 438 c-1 -1 -2 -7 -3 -12 -2 -21 -10 -55 -16 -69 -1 -3 -4 -10 -6
+-15 -5 -13 -19 -39 -24 -46 -24 -36 -37 -50 -67 -70 -46 -32 -88 -49 -130 -53
+-4 0 -14 -1 -21 -2 -34 -4 -103 -3 -135 2 -6 1 -16 3 -20 3 -5 1 -15 3 -21 4
+-14 3 -47 10 -56 11 -6 1 -25 5 -58 13 -7 2 -17 4 -23 5 -6 1 -13 3 -16 4 -3
+0 -15 2 -26 4 -11 2 -24 4 -28 5 -65 12 -105 16 -163 19 -29 1 -117 -1 -130
+-3 -1 -1 -9 -2 -16 -3 -15 -1 -33 -5 -57 -12 -8 -2 -19 -5 -24 -7 -27 -7 -83
+-32 -103 -45 -26 -16 -39 -25 -48 -32 -4 -4 -11 -10 -15 -13 -20 -16 -42 -42
+-42 -48 0 -8 4 -8 14 2 23 21 36 32 49 41 33 23 40 27 50 32 3 1 10 5 16 8 35
+20 103 41 149 47 5 1 14 2 21 3 39 6 99 7 163 1 46 -5 48 -5 58 -7 12 -2 25
+-4 42 -6 8 -1 18 -3 22 -4 4 -1 12 -2 18 -3 6 -1 15 -2 21 -3 5 -2 12 -3 15
+-3 2 -1 11 -2 20 -4 8 -2 17 -3 20 -3 2 -1 11 -3 20 -5 9 -1 20 -4 27 -5 6 -1
+15 -3 20 -4 4 -2 14 -4 20 -5 6 -1 16 -3 23 -4 6 -2 13 -3 17 -3 4 -1 13 -2
+20 -3 42 -6 125 -8 157 -4 36 5 50 7 56 10 3 1 10 3 15 5 22 6 55 21 75 33 13
+8 18 11 31 22 5 3 29 27 40 39 5 6 16 22 21 32 2 3 5 8 7 12 7 12 17 39 20 54
+1 3 3 11 4 18 4 17 7 58 4 66 -2 5 -5 5 -7 1z M505 178 c-28 -1 -38 -2 -53 -6
+-7 -2 -16 -4 -19 -4 -8 -1 -12 -3 -10 -6 2 -1 4 -1 19 -1 71 2 118 0 160 -6
+14 -2 32 -2 34 -1 4 5 -33 20 -56 23 -14 1 -52 2 -75 1z M693 134 c-6 -1 4 -9
+23 -17 8 -3 16 -7 18 -8 3 -2 21 -8 43 -13 10 -3 19 -6 22 -6 2 -1 7 -2 10 -3
+7 -1 25 -7 30 -10 4 -1 8 -1 8 0 0 1 -3 3 -6 5 -4 2 -10 5 -13 8 -17 10 -42
+20 -55 23 -3 1 -13 5 -22 8 -29 11 -50 16 -58 13z"/></g></svg></g></g></g><g class="sp" style="--a:270deg" transform="rotate(270)"><g class="sp__zoom"><use class="sp__shadow" href="#sp-wedge" filter="url(#sp-blur)"/><use class="sp__shape" href="#sp-wedge"/><use class="sp__tex sp__tex--shade" href="#sp-wedge" fill="url(#sp-shade)"/><use class="sp__tex sp__tex--d" href="#sp-wedge" fill="url(#sp-grain-d)"/><use class="sp__tex sp__tex--l" href="#sp-wedge" fill="url(#sp-grain-l)"/><path class="sp__rim" d="M-59.2 -67.12A89.5 89.5 0 0 1 59.2 -67.12M-61.83 -68.8A92.5 92.5 0 0 1 61.83 -68.8M-63.23 -70.23L-65.57 -72.83M-59.47 -73.44L-61.67 -76.16M-55.55 -76.45L-57.6 -79.28M-51.47 -79.25L-53.37 -82.19M-47.25 -81.84L-49 -84.87M-42.9 -84.2L-44.49 -87.32M-38.44 -86.33L-39.86 -89.53M-33.87 -88.22L-35.12 -91.49M-29.2 -89.87L-30.28 -93.2M-24.46 -91.28L-25.36 -94.66M-19.65 -92.43L-20.38 -95.86M-14.78 -93.34L-15.33 -96.79M-9.88 -93.98L-10.24 -97.46M-4.95 -94.37L-5.13 -97.87M0 -94.5L0 -98M4.95 -94.37L5.13 -97.87M9.88 -93.98L10.24 -97.46M14.78 -93.34L15.33 -96.79M19.65 -92.43L20.38 -95.86M24.46 -91.28L25.36 -94.66M29.2 -89.87L30.28 -93.2M33.87 -88.22L35.12 -91.49M38.44 -86.33L39.86 -89.53M42.9 -84.2L44.49 -87.32M47.25 -81.84L49 -84.87M51.47 -79.25L53.37 -82.19M55.55 -76.45L57.6 -79.28M59.47 -73.44L61.67 -76.16M63.23 -70.23L65.57 -72.83"/><path class="sp__dots" d="M-19.68 -25.23A32 32 0 0 1 19.68 -25.23"/><text class="sp__name"><textPath href="#sp-arc" startOffset="50%" text-anchor="middle">FUEGO</textPath></text><g class="sp__up"><svg x="-33.0" y="-74.0" width="66" height="42" viewBox="0 0 100 124" overflow="visible"><mask id="em-fuego" maskUnits="userSpaceOnUse" x="-4" y="-4" width="108" height="132"><g class="el__mask" fill="none" stroke="#fff" stroke-width="7.7" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" style="--d:0.00s" d="M47.4 110.8 45.2 110.1 44.0 109.1 41.1 105.2 39.2 101.6 38.0 97.2 37.8 90.2 38.8 85.0 41.0 79.2 49.4 65.1"/><path pathLength="1" style="--d:0.10s" d="M47.5 110.6 47.9 110.1 47.6 100.6 48.5 95.8 52.4 86.6 57.6 79.1"/><path pathLength="1" style="--d:0.21s" d="M61.1 110.6 66.4 107.2 72.0 101.8 76.1 95.6 79.5 86.9 80.8 79.8 80.8 70.8 78.6 59.4 77.9 57.0 76.6 55.9"/><path pathLength="1" style="--d:0.31s" d="M34.5 110.4 29.2 106.8 26.0 103.5 21.1 95.6 19.0 87.4 19.0 81.6 19.6 77.5 22.0 70.4 25.9 63.5 42.5 43.6 47.2 36.0 50.5 26.4 51.1 18.1 51.6 17.2"/><path pathLength="1" style="--d:0.41s" d="M57.6 79.0 58.0 75.8 61.5 67.9 63.8 59.0 64.4 52.5 64.1 44.2 62.6 35.9 59.6 27.8 54.6 18.9 53.6 17.9 51.9 17.2"/><path pathLength="1" style="--d:0.51s" d="M57.8 79.0 60.8 77.9 69.4 68.6 72.9 63.2 75.2 56.9 76.5 55.9"/><path pathLength="1" style="--d:0.62s" d="M76.5 55.8 76.2 51.0"/></g></mask><g mask="url(#em-fuego)"><path class="el__ink" transform="matrix(0.125 0 0 -0.125 0 124)" d="M401 892 c-1 -1 -1 -5 -1 -8 0 -43 0 -74 -1 -84 -2 -14 -10 -46 -16
+-59 -5 -13 -12 -28 -13 -31 -2 -3 -15 -26 -17 -31 -3 -6 -11 -18 -18 -26 -3
+-4 -9 -12 -13 -17 -4 -5 -12 -14 -18 -21 -6 -7 -12 -14 -14 -16 -2 -3 -7 -8
+-10 -12 -4 -4 -11 -11 -15 -16 -4 -5 -11 -13 -17 -19 -16 -18 -37 -44 -51 -65
+-5 -8 -11 -16 -13 -19 -5 -7 -17 -31 -23 -48 -2 -4 -4 -10 -5 -13 -13 -29 -19
+-94 -11 -136 7 -47 43 -106 80 -135 3 -2 10 -7 14 -10 12 -10 36 -21 38 -18 1
+1 -17 18 -31 29 -12 11 -39 42 -46 55 -2 3 -4 7 -5 9 -11 17 -15 27 -21 50
+-16 53 -14 92 7 156 3 7 19 41 26 53 14 25 41 60 69 90 4 5 11 13 14 17 4 4
+11 12 16 18 12 13 22 25 36 44 6 7 12 16 14 19 2 2 5 7 7 10 2 3 6 9 9 13 23
+33 46 109 46 154 1 13 2 16 5 14 4 -1 7 -4 10 -9 1 -3 7 -13 12 -22 16 -26 18
+-28 21 -36 6 -14 12 -30 17 -47 4 -10 7 -20 9 -23 4 -11 10 -42 11 -54 3 -43
+4 -62 1 -100 -2 -23 -3 -27 -5 -34 0 -3 -2 -11 -3 -18 -2 -8 -4 -17 -8 -28 -3
+-9 -7 -19 -8 -23 -2 -4 -5 -12 -7 -18 -3 -6 -6 -14 -8 -18 -1 -4 -3 -8 -4 -9
+-1 -2 -3 -6 -5 -9 -3 -9 -18 -37 -24 -47 -14 -24 -18 -32 -34 -63 -7 -14 -20
+-51 -22 -65 -4 -27 -5 -69 -2 -84 2 -10 0 -14 -6 -13 -3 1 -7 5 -16 18 -21 30
+-26 39 -34 71 -14 47 3 124 38 180 2 2 6 8 8 12 2 4 6 11 9 15 4 6 9 15 16 27
+8 15 12 27 10 31 -4 5 -6 3 -21 -19 -5 -8 -13 -19 -18 -26 -5 -7 -11 -16 -13
+-21 -2 -4 -6 -9 -8 -12 -19 -30 -37 -71 -43 -97 -7 -32 -5 -78 4 -107 2 -5 3
+-11 4 -14 2 -7 18 -36 26 -47 8 -11 23 -27 35 -36 4 -4 10 -9 13 -11 7 -7 11
+-8 16 -5 7 3 8 12 3 27 -7 23 -8 74 -1 103 1 3 3 8 3 12 5 19 23 58 35 77 13
+18 20 26 59 66 48 47 69 71 84 93 14 22 22 40 29 64 4 12 8 14 11 4 2 -7 12
+-54 13 -64 6 -37 6 -40 6 -72 0 -28 0 -31 -2 -45 -2 -9 -3 -19 -4 -22 -1 -12
+-13 -56 -17 -63 -1 -1 -3 -5 -4 -9 -16 -42 -63 -100 -98 -121 -2 -1 -5 -3 -5
+-4 -1 -1 -4 -3 -6 -5 -25 -17 -11 -19 18 -3 17 10 37 26 54 45 31 34 43 51 57
+84 3 7 6 15 7 18 8 18 18 59 20 77 1 6 1 16 2 22 2 27 0 71 -5 96 -2 8 -4 19
+-4 24 -2 10 -8 31 -11 42 -5 14 -8 23 -13 37 -3 7 -6 17 -7 21 -5 17 -17 10
+-17 -10 0 -31 -27 -93 -55 -126 -3 -3 -8 -9 -12 -14 -33 -38 -55 -60 -60 -59
+-3 2 -1 7 13 37 13 27 21 50 29 91 10 46 12 89 6 139 -3 36 -13 80 -23 105
+-15 36 -52 102 -68 119 -2 3 -7 9 -10 14 -12 15 -17 19 -20 14z"/></g></svg></g></g></g></g><circle class="wheel__hub" r="20"/><circle class="wheel__hub2" r="15.5"/><g class="wheel__dots"><circle cx="0" cy="-7" r="1.8"/><circle cx="7" cy="0" r="1.8"/><circle cx="0" cy="7" r="1.8"/><circle cx="-7" cy="0" r="1.8"/></g></svg></div>
+                <div class="nawi__texts">
+                  <ul class="nawi__els">
+                  <li class="el" data-i="0"><div class="el__text">
+                    <p class="el__n">Uno · <span lang="nah">ce</span></p>
+                    <h3 class="el__name">Tierra</h3>
+                    <p class="el__line">Nuestras raíces y estabilidad.</p>
+                  </div></li>
+                  <li class="el" data-i="1"><div class="el__text">
+                    <p class="el__n">Dos · <span lang="nah">ome</span></p>
+                    <h3 class="el__name">Agua</h3>
+                    <p class="el__line">La calma y la fluidez.</p>
+                  </div></li>
+                  <li class="el" data-i="2"><div class="el__text">
+                    <p class="el__n">Tres · <span lang="nah">eyi</span></p>
+                    <h3 class="el__name">Aire</h3>
+                    <p class="el__line">La inspiración y la libertad.</p>
+                  </div></li>
+                  <li class="el" data-i="3"><div class="el__text">
+                    <p class="el__n">Cuatro · <span lang="nah">näwi</span></p>
+                    <h3 class="el__name">Fuego</h3>
+                    <p class="el__line">La energía y la transformación.</p>
+                  </div></li>
+                  </ul>
+                  <p class="nawi__coda">Cuando los cuatro están en equilibrio, <em>tú también.</em></p>
+                </div>
+              </div>
+            </div>
           </section>
 
           <section class="block founder" aria-labelledby="h-founder">
@@ -133,36 +284,95 @@
           <header class="page__head">
             <p class="eyebrow">Servicios</p>
             <h1 id="h-servicios" class="title">Rituales para <em>ti</em></h1>
-            <p class="lead">Cada servicio es un momento para darte tiempo. Empezamos por la mirada.</p>
+            <p class="lead">Cinco rituales para empezar a cuidarte en casa. Elige el tuyo y <em>agenda tu cita.</em></p>
           </header>
-          <div class="cards">
-            <article class="card card--real">
+
+          <section class="carta" aria-labelledby="h-carta">
+            <h2 id="h-carta" class="carta__title">Agenda <em>tu cita</em></h2>
+            <ul class="carta__list">
+                <li><a class="carta__item" href="#/reserva" data-book="pedicure"><span class="carta__name">Pedicure</span><span class="carta__go">Agendar</span></a></li>
+                <li><a class="carta__item" href="#/reserva" data-book="unas"><span class="carta__name">Uñas</span><span class="carta__go">Agendar</span></a></li>
+                <li><a class="carta__item" href="#/reserva" data-book="cejas"><span class="carta__name">Cejas</span><span class="carta__go">Agendar</span></a></li>
+                <li><a class="carta__item" href="#/reserva" data-book="pestanas"><span class="carta__name">Pestañas</span><span class="carta__go">Agendar</span></a></li>
+                <li><a class="carta__item" href="#/reserva" data-book="maquillaje"><span class="carta__name">Maquillaje</span><span class="carta__go">Agendar</span></a></li>
+            </ul>
+            <p class="carta__note">Eliges día y hora, y te confirmamos por WhatsApp.</p>
+          </section>
+
+          <section class="ritual" aria-labelledby="h-ritual">
+            <figure class="ritual__photo">
               <img src="/src/img/pestanas.jpg" width="924" height="684" alt="Antes y después: extensiones naturales con curva C y efecto cat eye" loading="lazy" decoding="async" />
-              <div class="card__body">
-                <h2>Extensiones naturales</h2>
-                <p>Curva C y efecto cat eye, diseñadas para definir, alargar y resaltar la mirada sin perder su esencia.</p>
-                <a class="btn btn--line" href="#/reserva">Reservar</a>
+            </figure>
+            <div class="ritual__body">
+              <p class="eyebrow">Pestañas</p>
+              <h2 id="h-ritual" class="title title--m">Extensiones <em>naturales</em></h2>
+              <p class="ritual__text">Curva C y efecto cat eye, diseñadas para definir, alargar y resaltar la mirada sin perder su esencia.</p>
+              <div class="styles" role="radiogroup" aria-label="Elige tu estilo" id="styles-quick">
+                <label class="style">
+                  <input type="radio" name="estilo-quick" value="curva C" checked />
+                  <span class="style__name">Curva C</span>
+                  <span class="style__desc">Elevación suave y natural.</span>
+                </label>
+                <label class="style">
+                  <input type="radio" name="estilo-quick" value="efecto cat eye" />
+                  <span class="style__name">Cat eye</span>
+                  <span class="style__desc">Más largo hacia el extremo: alarga la mirada.</span>
+                </label>
               </div>
-            </article>
-            <article class="card card--soon"><h2>Cejas</h2><p class="soon">Muy pronto</p></article>
-            <article class="card card--soon"><h2>Faciales</h2><p class="soon">Muy pronto</p></article>
-            <article class="card card--soon"><h2>Uñas</h2><p class="soon">Muy pronto</p></article>
-            <article class="card card--soon"><h2>Spa</h2><p class="soon">Muy pronto</p></article>
-            <article class="card card--soon card--cafe">
+              <a class="btn btn--big ritual__book" href="#/reserva" data-book="pestanas">Agendar pestañas</a>
+            </div>
+          </section>
+
+          <section class="soonlist" aria-labelledby="h-soon">
+            <p class="soon" id="h-soon">Muy pronto</p>
+            <ul>
+              <li><span class="soonlist__name">Faciales</span> <a class="door__notify" data-wa="Hola Casa Näwi, me gustaría que me avisen cuando empiecen con los faciales." href="https://wa.me/5210000000000?text=Hola%20Casa%20N%C3%A4wi%2C%20me%20gustar%C3%ADa%20que%20me%20avisen%20cuando%20empiecen%20con%20los%20faciales." target="_blank" rel="noopener">Avísame</a></li>
+              <li><span class="soonlist__name">Spa</span> <a class="door__notify" data-wa="Hola Casa Näwi, me gustaría que me avisen cuando empiecen con el spa." href="https://wa.me/5210000000000?text=Hola%20Casa%20N%C3%A4wi%2C%20me%20gustar%C3%ADa%20que%20me%20avisen%20cuando%20empiecen%20con%20el%20spa." target="_blank" rel="noopener">Avísame</a></li>
+              <li><span class="soonlist__name">Barra de café</span> <a class="door__notify" data-wa="Hola Casa Näwi, me gustaría que me avisen cuando abra la barra de café." href="https://wa.me/5210000000000?text=Hola%20Casa%20N%C3%A4wi%2C%20me%20gustar%C3%ADa%20que%20me%20avisen%20cuando%20abra%20la%20barra%20de%20caf%C3%A9." target="_blank" rel="noopener">Avísame</a></li>
+            </ul>
+            <figure class="soonlist__cafe">
               <img src="/src/img/cafe.jpg" width="720" height="771" alt="Dos bebidas frías con la funda color vino y el monograma de Casa Näwi" loading="lazy" decoding="async" />
-              <div class="card__body"><h2>Barra de café</h2><p>Café + self care.</p><p class="soon">Muy pronto</p></div>
-            </article>
-          </div>
+              <figcaption>Barra de café · Café + self care.</figcaption>
+            </figure>
+          </section>
         </article>
 
         <article class="page page--center" id="p-reserva" data-page="reserva" aria-labelledby="h-reserva">
           <header class="page__head">
             <p class="eyebrow">Reserva</p>
-            <h1 id="h-reserva" class="title">Reserva tu <em>ritual</em></h1>
-            <p class="lead">Escríbenos y elegimos juntas tu momento.</p>
+            <h1 id="h-reserva" class="title">Agenda <em>tu cita</em></h1>
+            <p class="lead">Elige tu ritual, el día y la hora. <em>Te confirmamos por WhatsApp.</em></p>
           </header>
-          <a class="btn btn--big js-wa" href="https://wa.me/5210000000000?text=Hola%20Casa%20N%C3%A4wi%2C%20quiero%20reservar%20un%20ritual." target="_blank" rel="noopener">Reserva tu ritual</a>
-          <p class="note">Te respondemos por WhatsApp.</p>
+          <form class="booking booking--full" id="booking" data-booking novalidate>
+            <fieldset class="pick">
+              <legend><span class="pick__n">1</span>¿Qué ritual te regalas?</legend>
+              <div class="chips"><label class="chip"><input type="checkbox" name="servicio" value="pedicure" /><span>Pedicure</span></label><label class="chip"><input type="checkbox" name="servicio" value="unas" /><span>Uñas</span></label><label class="chip"><input type="checkbox" name="servicio" value="cejas" /><span>Cejas</span></label><label class="chip"><input type="checkbox" name="servicio" value="pestanas" /><span>Pestañas</span></label><label class="chip"><input type="checkbox" name="servicio" value="maquillaje" /><span>Maquillaje</span></label></div>
+              <p class="pick__hint">Puedes elegir más de uno.</p>
+              <div class="pick__sub" data-sub="pestanas" hidden>
+                <p class="eyebrow">Tus pestañas</p>
+                <div class="chips"><label class="chip chip--s"><input type="radio" name="estilo" value="curva C" checked /><span>Curva C</span></label><label class="chip chip--s"><input type="radio" name="estilo" value="efecto cat eye" /><span>Cat eye</span></label><label class="chip chip--s"><input type="radio" name="estilo" value="ayuda" /><span>Ayúdame a elegir</span></label></div>
+              </div>
+            </fieldset>
+            <fieldset class="pick">
+              <legend><span class="pick__n">2</span>¿Qué día?</legend>
+              <div class="days" data-days></div>
+              <p class="pick__hint" data-hours></p>
+            </fieldset>
+            <fieldset class="pick">
+              <legend><span class="pick__n">3</span>¿A qué hora?</legend>
+              <div class="chips times" data-times></div>
+            </fieldset>
+            <div class="pick">
+              <label class="pick__label" for="booking-name"><span class="pick__n">4</span>¿Cómo te llamas?</label>
+              <input id="booking-name" name="nombre" type="text" autocomplete="given-name" placeholder="Tu nombre" />
+            </div>
+            <div class="preview">
+              <p class="eyebrow">Así nos llega tu mensaje</p>
+              <p class="bubble" data-preview aria-live="polite">Hola Casa Näwi. Me gustaría agendar una cita. ¿Qué horarios tienen?</p>
+            </div>
+            <button class="btn btn--big btn--wa" type="submit"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4.5A11.4 11.4 0 0 0 6.1 21.6L4.6 27.4l5.9-1.5A11.4 11.4 0 1 0 16 4.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12.2 10.6c.3-.6.6-.6.9-.6h.7c.2 0 .5.1.7.6l.9 2.2c.1.2.1.5 0 .7l-.6.8c-.2.2-.2.5 0 .8a8.6 8.6 0 0 0 3.8 3.3c.3.1.5.1.7-.1l.8-1c.2-.2.5-.3.8-.2l2.1 1c.3.1.5.3.5.6 0 .9-.5 2-1.6 2.3-1 .3-2.6.2-5-1-2.6-1.3-4.4-3.9-4.9-5-.6-1.2-.6-2.4-.2-3.3Z" fill="currentColor"/></svg><span>Enviar por WhatsApp</span></button>
+            <p class="note">Es una solicitud: te confirmamos tu cita por WhatsApp.</p>
+          </form>
           <form class="notify" id="notify">
             <h2 class="title title--s">Avísame cuando abramos</h2>
             <label class="sr-only" for="notify-name">Tu nombre</label>
@@ -179,8 +389,9 @@
           </header>
           <dl class="contact">
             <div><dt>Dónde</dt><dd>Cuauhtémoc, Chihuahua<br /><span class="addr">Dirección exacta:</span> <span class="soon">Muy pronto</span></dd></div>
+            <div><dt>Horario</dt><dd class="hours" data-hours-list>Lunes a viernes, 10:00 a 19:00<br />Sábado, 10:00 a 15:00</dd></div>
             <div><dt>Instagram</dt><dd><a href="https://www.instagram.com/casanawi.mx/" target="_blank" rel="noopener">@casanawi.mx</a></dd></div>
-            <div><dt>WhatsApp</dt><dd><a class="js-wa" href="https://wa.me/5210000000000" target="_blank" rel="noopener">Escríbenos</a></dd></div>
+            <div><dt>WhatsApp</dt><dd><a data-wa="" href="https://wa.me/5210000000000" target="_blank" rel="noopener">Escríbenos</a></dd></div>
           </dl>
         </article>
 

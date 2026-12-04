@@ -78,17 +78,27 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
 ## Pagine
 - **Nuestra historia**:
   - "¿Y por qué Casa?" e "Casa Näwi es más que un spa…";
-  - "¿Y por qué Näwi?" con *cuatro* in corsivo;
-  - i quattro elementi con icone a filo;
+  - "¿Y por qué Näwi?": si conta in náhuatl (*ce, ome, eyi, näwi*) e *cuatro* è in corsivo.
+    Una ruota con quattro spicchi (Tierra, Agua, Aire, Fuego) gira mentre si scorre: lo spicchio
+    che arriva in alto si ingrandisce, si colora di vino e il suo disegno si traccia. Alla fine i
+    quattro si uniscono ("Cuando los cuatro están en equilibrio, tú también."). I disegni sono
+    quelli di Casa Näwi, ricalcati dal loro post (`tools/elements/`). Senza movimento la ruota è
+    ferma e i quattro testi stanno in una griglia;
   - Jaqueline in bianco e nero dentro un arco, con la frase dei valori.
 - **Servicios**:
-  - la card reale "Extensiones naturales" (foto prima/dopo), con un pulsante che porta a Reserva;
-  - le card *Muy pronto*: Cejas, Faciales, Uñas, Spa, Barra de café (con la foto delle bevande).
-- **Reserva**:
-  - il pulsante grande "Reserva tu ritual" apre WhatsApp;
+  - "Agenda tu cita" come nel loro post: Pedicure, Uñas, Cejas, Pestañas, Maquillaje. Ognuno
+    porta alla Reserva con quel servizio già scelto;
+  - Pestañas in evidenza (foto prima/dopo), con la scelta curva C / cat eye che passa alla Reserva;
+  - *Muy pronto*: Faciales, Spa, Barra de café (con la foto delle bevande), ognuno con "Avísame".
+- **Reserva** ("Agenda tu cita"):
+  - uno o più servizi (per Pestañas anche lo stile), il giorno nelle prossime tre settimane
+    (domenica chiusa), l'ora tra quelle libere, il nome;
+  - il messaggio si compone mentre si sceglie e si vede com'è; "Enviar por WhatsApp" lo apre
+    in WhatsApp. È una richiesta: Casa Näwi conferma per WhatsApp (non c'è un sistema di appuntamenti);
   - "Avísame cuando abramos" chiede il nome e lo manda per WhatsApp (non c'è un server).
 - **Contacto**:
   - Cuauhtémoc, Chihuahua (dirección: *Muy pronto*);
+  - orario (lo stesso della Reserva);
   - Instagram @casanawi.mx;
   - WhatsApp.
 - **Footer**: monogramma, Instagram, "Demo por Alessia Studio".
@@ -104,9 +114,14 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
 - `src/art/facade.js`: misure della facciata, posizione dell'insegna e i quattro archi (zona
   cliccabile, etichetta, luce, punto verso cui vola la camera).
 - `src/ui/facade-nav.js`: la facciata-menù (SVG in linea, luce, volo).
-- `src/ui/pages.js`: le pagine, il velo tra una e l'altra, i link diretti, il modulo "Avísame".
+- `src/ui/pages.js`: le pagine, il velo tra una e l'altra, i link diretti.
+- `src/ui/nawi.js`: la ruota dei quattro elementi.
+- `src/ui/booking.js`: "Agenda tu cita" (calendario, ore, messaggio) e "Avísame".
+- `src/ui/schedule.js`: **l'orario** (vale per la Reserva e per Contacto).
+- `src/ui/wa.js`: **il numero di WhatsApp**.
 - `src/img/`: le foto (ritagliate dagli screenshot ricevuti).
 - `tools/facade/`: vettorializzazione della facciata.
+- `tools/elements/`: ricalco dei quattro elementi dal loro post.
 - `src/art/logo.js`: geometria del logo e ordine dei tratti (`ARCH_STROKES`, `LETTER_STROKES`).
 - `src/paint/field.js`: calcola sulla CPU, una volta sola, in che momento il pennello passa
   su ogni pixel (≈ 0,2–0,4 s, dopo lo splash).
@@ -140,8 +155,12 @@ npm run build:preview  # UN solo file: dist-preview/index.html (si apre con dopp
   (≈ 900 px di larghezza): con `facade.png` originale il tratto verrebbe molto più nitido (vedi
   `tools/facade/README.md`). Anche le foto (Jaqueline, ciglia, bevande) sono ritagliate da
   screenshot: con gli originali si sostituiscono in `src/img/` con lo stesso nome.
-- **WhatsApp**: numero segnaposto (`5210000000000`) finché non arriva quello vero. Va cambiato in
-  `index.html` (pulsante flottante, Reserva, Contacto) e in `src/ui/pages.js`.
+- **WhatsApp**: numero segnaposto (`5210000000000`) finché non arriva quello vero. Si cambia
+  solo in `src/ui/wa.js` (gli `href` in `index.html` servono solo senza JavaScript).
+- **Orario**: segnaposto (lunedì–venerdì 10–19, sabato 10–15, domenica chiuso, un appuntamento
+  ogni ora). Si cambia solo in `src/ui/schedule.js`.
+- **Náhuatl**: "ce, ome, eyi, näwi" (uno, due, tre, quattro) e i significati degli elementi
+  sono da confermare con loro.
 - **Indirizzo**: "muy pronto".
 
 ## Anteprima del link

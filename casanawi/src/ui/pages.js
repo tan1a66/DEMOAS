@@ -4,9 +4,8 @@ import gsap from 'gsap';
 
 const IDS = ['historia', 'servicios', 'reserva', 'contacto'];
 const TITLES = { historia: 'Nuestra historia', servicios: 'Servicios', reserva: 'Reserva', contacto: 'Contacto' };
-const WHATSAPP = '5210000000000'; // número provisional: cambiarlo aquí y en index.html
 
-export const createPages = ({ reduced, lenis, ready, onShowIntro, onHideIntro }) => {
+export const createPages = ({ reduced, lenis, ready, onShowIntro, onHideIntro, onShow = () => {} }) => {
   const html = document.documentElement;
   const wrap = document.getElementById('pages');
   const veil = document.getElementById('veil');
@@ -44,6 +43,7 @@ export const createPages = ({ reduced, lenis, ready, onShowIntro, onHideIntro })
     lenis?.resize();
     document.title = `${TITLES[id]} · Casa Näwi`;
     el.querySelector('h1')?.focus({ preventScroll: true });
+    onShow(id);
     if (!reduced) {
       gsap.fromTo(
         el.querySelectorAll('.page__head > *, .page__head + *'),
@@ -99,14 +99,6 @@ export const createPages = ({ reduced, lenis, ready, onShowIntro, onHideIntro })
     const id = parse();
     if (id) open(id, { push: false });
     else home({ push: false });
-  });
-
-  // "Avísame cuando abramos": sin servidor, se manda por WhatsApp con su nombre
-  document.getElementById('notify')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const name = new FormData(e.target).get('nombre')?.toString().trim();
-    const text = `Hola Casa Näwi, soy ${name || 'yo'}. Avísenme cuando abran, por favor.`;
-    window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   });
 
   return {

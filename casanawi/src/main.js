@@ -8,6 +8,8 @@ import { FRAMES, PAINT_SPLIT } from './art/logo.js';
 import { FACADE_IN_LOGO, loadFacadeTextures } from './art/facade.js';
 import { createFacadeNav } from './ui/facade-nav.js';
 import { createPages } from './ui/pages.js';
+import { initBooking } from './ui/booking.js';
+import { initNawi } from './ui/nawi.js';
 
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
@@ -154,12 +156,15 @@ const camera = () => {
 };
 
 // ——— Las páginas y la fachada-menú ———
+const nawi = initNawi({ reduced });
+initBooking();
 const pages = createPages({
   reduced,
   lenis,
   ready: stylesReady,
   onShowIntro: () => showIntro(),
   onHideIntro: () => hideIntro(),
+  onShow: (id) => id === 'historia' && nawi.refresh(),
 });
 const nav = createFacadeNav({
   root: $('#facade'),
