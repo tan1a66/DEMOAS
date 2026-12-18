@@ -27,6 +27,11 @@ LOT_LINE_COLORS = ((0.504, 0.506, 0.506), (0.464, 0.464, 0.464))
 PLAN_BOTTOM = 300  # y (pt) sotto cui inizia la tabella
 TABLE_TOP = 330
 BUFFERS = (0.2, 0.35, 0.5, 0.8)
+# Decisioni confermate da Alessia (18/12/2026) sulle incongruenze della pianta del 17/11/2026:
+# il lotto 139 è verde sulla pianta ma bianco in tabella -> non disponibile (venduto).
+STATUS_OVERRIDES = {139: "venduto"}
+# Il numero 50 compare due volte sulla pianta: si tiene solo la cella con l'area più vicina ai m² della tabella.
+KEEP_DUPLICATE_LABELS = False
 # Piccoli vuoti nel tracciato del sentiero tra i lotti 128-131 (pianta del 17/11/2026).
 MANUAL_CONNECTORS = [((412.17, 237.66), (415.32, 239.02))]
 
@@ -58,6 +63,41 @@ def drawing_polygon(d):
     pts = [p for s in drawing_segments(d) for p in s]
     poly = Polygon(pts)
     return poly if poly.is_valid else poly.buffer(0)
+
+
+PLAN_STROKES = {  # colore originale -> (colore, spessore in metri, opacità) nella pianta di base della scena
+    (0.504, 0.506, 0.506): ("#6f6656", 0.9, 1.0),   # strade, bordi dei lotti, sentieri
+    (0.464, 0.464, 0.464): ("#6f6656", 0.6, 1.0),
+    (0.368, 0.407, 0.682): ("#55707a", 0.5, 0.8),   # parcheggio
+    (0.113, 0.112, 0.107): ("#6f6656", 0.5, 0.7),   # tratteggi
+}
+
+
+def plan_svg(drawings, to_m, path):
+    """Pianta di base (solo linee, senza colori di stato), nelle stesse coordinate di lotti-forme.json."""
+    parts, xs, ys = [], [], []
+    for d in drawings:
+        r = d["rect"]
+        if r.y0 < 55 or r.y1 > PLAN_BOTTOM + 1 or (r.x1 < 245 and r.y0 > 240) or d["type"] not in ("s", "fs"):
+            continue
+        key = tuple(round(c, 3) for c in d["color"]) if d.get("color") else None
+        style = PLAN_STROKES.get(key)
+        if not style:
+            continue
+        for seg in drawing_segments(d):
+            pts = [to_m(p) for p in seg]
+            xs += [p[0] for p in pts]; ys += [p[1] for p in pts]
+            parts.append((style, "M" + " L".join(f"{x:.2f} {y:.2f}" for x, y in pts)))
+    x0, y0, x1, y1 = min(xs) - 5, min(ys) - 5, max(xs) + 5, max(ys) + 5
+    groups = collections.defaultdict(list)
+    for style, dd in parts:
+        groups[style].append(dd)
+    body = "".join(f'<path fill="none" stroke="{c}" stroke-width="{w}" stroke-opacity="{o}" stroke-linecap="round" stroke-linejoin="round" d="{" ".join(ds)}"/>'
+                   for (c, w, o), ds in groups.items())
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0:.2f} {y0:.2f} {x1 - x0:.2f} {y1 - y0:.2f}" '
+           f'width="{(x1 - x0) * 4:.0f}" height="{(y1 - y0) * 4:.0f}">{body}</svg>\n')
+    pathlib.Path(path).write_text(svg)
+    return [round(x0, 2), round(y0, 2), round(x1, 2), round(y1, 2)]
 
 
 def read_table(page):
@@ -136,6 +176,9 @@ def main(pdf_path):
     seen = collections.Counter()
     for n, x, y in sorted(labels, key=lambda l: abs(table[l[0]]["m2"] / ((cell_at(0.2, l[1], l[2]) or Point(0, 0).buffer(1)).area * m2_per_pt2) - 1)):
         seen[n] += 1
+        if seen[n] > 1 and not KEEP_DUPLICATE_LABELS:
+            print(f"numero {n} ripetuto sulla pianta: tenuta una sola cella (quella con l'area più vicina alla tabella)")
+            continue
         key = n if seen[n] == 1 else f"{n}-bis"
         candidates = []
         for b in BUFFERS:
@@ -185,10 +228,11 @@ def main(pdf_path):
     lotti, disagreements = [], []
     for n in range(1, 201):
         s_tab = t_status.get(n, "disponibile")
-        item = {"n": n, "m2": table[n]["m2"], "prezzo": table[n]["prezzo"], "stato": s_tab}
+        item = {"n": n, "m2": table[n]["m2"], "prezzo": table[n]["prezzo"], "stato": STATUS_OVERRIDES.get(n, s_tab)}
         if plan_status.get(n, s_tab) != s_tab:
-            item["verifica"] = f"in tabella {s_tab}, sulla pianta {plan_status[n]}"
             disagreements.append((n, s_tab, plan_status[n]))
+            if n not in STATUS_OVERRIDES:
+                item["verifica"] = f"in tabella {s_tab}, sulla pianta {plan_status[n]}"
         lotti.append(item)
 
     north = None
@@ -210,10 +254,15 @@ def main(pdf_path):
         "valuta": "EUR",
         "lotti": lotti,
     }
+    svg_box = plan_svg(drawings, to_m, root / "public" / "img" / "pianta-base.svg")
+    boundary = max((d for d in drawings if d["type"] == "s" and d["rect"].y0 < PLAN_BOTTOM and d.get("color")
+                    and close(d["color"], LOT_LINE_COLORS[0])), key=lambda d: d["rect"].width * d["rect"].height)
     out_shapes = {
         "_nota": "Poligoni ricavati dai tracciati vettoriali della pianta ufficiale. Metri; x = est (destra sulla pianta), z = sud (in basso sulla pianta); origine al centro dell'insieme dei lotti.",
         "metri_per_punto_pdf": round(m_per_pt, 4),
         "nord_gradi_dalla_verticale": north,
+        "pianta_base_svg": {"file": "img/pianta-base.svg", "riquadro": svg_box},
+        "perimetro": [to_m(p) for seg in drawing_segments(boundary) for p in seg],
         "lotti": forme,
     }
     data = root / "data"
@@ -229,7 +278,7 @@ def main(pdf_path):
     print(f"superficie totale lotti: {sum(l['m2'] for l in lotti):,.2f} m²  scala {m_per_pt:.4f} m/pt  nord {north}°")
     print("numeri ripetuti sulla pianta:", [k for k in forme if "bis" in k])
     for n, a, b in disagreements:
-        print(f"DISCORDANZA lotto {n}: tabella {a}, pianta {b}")
+        print(f"DISCORDANZA lotto {n}: tabella {a}, pianta {b}" + (f" -> deciso: {STATUS_OVERRIDES[n]}" if n in STATUS_OVERRIDES else ""))
     for r in report:
         print("AREA:", r)
 

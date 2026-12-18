@@ -143,7 +143,7 @@
     {"n": 136, "m2": 222.6, "prezzo": 34280.4, "stato": "venduto"},
     {"n": 137, "m2": 221.85, "prezzo": 34164.9, "stato": "disponibile"},
     {"n": 138, "m2": 261.53, "prezzo": 40275.62, "stato": "disponibile"},
-    {"n": 139, "m2": 236.43, "prezzo": 36410.22, "stato": "disponibile", "verifica": "in tabella disponibile, sulla pianta venduto"},
+    {"n": 139, "m2": 236.43, "prezzo": 36410.22, "stato": "venduto"},
     {"n": 140, "m2": 257.61, "prezzo": 39671.94, "stato": "disponibile"},
     {"n": 141, "m2": 261.34, "prezzo": 40246.36, "stato": "disponibile"},
     {"n": 142, "m2": 258.33, "prezzo": 39782.82, "stato": "riservato"},
