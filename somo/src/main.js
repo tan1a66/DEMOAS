@@ -236,7 +236,7 @@ async function carica() {
   for (const s of Object.values(CAPITOLI)) if (s.scena?.sfondo) urlImmagini.add(percorsoImmagine(s.scena.sfondo));
 
   const immagini = [...urlImmagini];
-  totali = immagini.length + 6 + 2;
+  totali = immagini.length + 11 + 2;
   const decodifica = (src) => new Promise((ok) => {
     const im = new Image();
     im.decoding = 'async';

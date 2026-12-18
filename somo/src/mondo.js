@@ -6,7 +6,8 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
 import { punto, curvatura, arcoGeodetico, distanzaKm, impostaCentro, R, UNITA_PER_METRO } from './geo.js';
 import { Mappa, PALETTE } from './mappa.js';
-import { Sito } from './sito.js';
+import { Maquette } from './maquette.js';
+import { Render3D } from './render3d.js';
 import { POSE, LUOGHI, LUCI_SARDEGNA, PUNTI_SITO, ARCHI, POSIZIONE_SOMO, FASCE_KM } from './regia.js';
 
 export const LARGHEZZA = 1920, ALTEZZA = 1080;
@@ -22,10 +23,14 @@ export class Mondo {
     impostaCentro(POSIZIONE_SOMO.lon, POSIZIONE_SOMO.lat);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setClearColor(PALETTE.inchiostro);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.autoClear = false;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(FOV, LARGHEZZA / ALTEZZA, 0.01, 1000);
     this.mappa = new Mappa(this.renderer);
-    this.sito = new Sito();
+    this.sito = new Maquette();
+    this.render3d = new Render3D();
     this.scene.add(this.mappa.gruppo, this.sito.gruppo);
     this.etichette = livelloEtichette;
     this.posa = { lon: 0, lat: 0, logd: Math.log(10), incl: 0, dir: 0, t: 0, sx: 0, sy: 0 };
@@ -37,6 +42,7 @@ export class Mondo {
   async carica(caricaTexture, caricaImmagine) {
     await this.mappa.carica(caricaTexture);
     await this.sito.carica(caricaImmagine, POSIZIONE_SOMO);
+    this.sito.luci(this.scene);
     this._archi();
     this._marcatori();
   }
@@ -108,10 +114,26 @@ export class Mondo {
     cam.setViewOffset(LARGHEZZA, ALTEZZA, -p.sx * LARGHEZZA, p.sy * ALTEZZA, LARGHEZZA, ALTEZZA);
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
-    // Luce morbida da sinistra in alto, legata alla camera: il globo è sempre leggibile.
-    const luce = new THREE.Vector3(-0.35, 0.55, 0.75).applyQuaternion(cam.quaternion).normalize();
+    // Luce morbida da sinistra in alto, legata alla camera (una lampada da studio sul plastico).
+    // All'alba (capitolo 0) arriva bassa da destra: le ombre delle montagne si allungano e poi si accorciano.
+    const alba = THREE.MathUtils.clamp(this.scena.notte * 2, 0, 1);
+    const luce = new THREE.Vector3(lerp(-0.35, 0.95, alba), lerp(0.55, 0.12, alba), lerp(0.75, 0.32, alba))
+      .normalize().applyQuaternion(cam.quaternion).normalize();
+    // Il rilievo vero è esagerato quando si guarda da lontano, quasi reale da vicino.
+    const u = THREE.MathUtils.clamp(Math.log(Math.max(dCam, 1)) / Math.log(200), 0, 1);
+    const esagerazione = 2 * Math.pow(17.5, u);
+    // Da vicino (sul sito) la luce non segue più la camera: un sole fisso da ovest-sud-ovest,
+    // così le ombre della maquette e quelle del terreno vanno nella stessa direzione.
+    const vicino = smooth(3, 0.4, dCam) * smooth(0.98, 1, p.t);
+    if (vicino > 0) {
+      const az = THREE.MathUtils.degToRad(this.scena.sole ?? 245), el = THREE.MathUtils.degToRad(36);
+      const sole = new THREE.Vector3().addScaledVector(E, Math.sin(az) * Math.cos(el)).addScaledVector(N, Math.cos(az) * Math.cos(el))
+        .addScaledVector(U, Math.sin(el)).normalize();
+      luce.lerp(sole, vicino).normalize();
+    }
+    this.sito.impostaSole(luce);
     const scalaNebbia = lerp(60, 4, Math.sqrt(p.t));
-    this.mappa.aggiorna({ k: curvatura(p.t), luce, nebbia: [dCam * scalaNebbia, dCam * scalaNebbia * 3.5], ombra: smooth(40, 160, dCam) });
+    this.mappa.aggiorna({ k: curvatura(p.t), luce, esagerazione, nebbia: [dCam * scalaNebbia, dCam * scalaNebbia * 3.5], ombra: smooth(40, 160, dCam), bosco: smooth(0.6, 0.3, dCam) });
     this.sito.aggiornaPosizione(p.t);
     this.distanza = dist;
   }
@@ -248,7 +270,7 @@ export class Mondo {
       duration: d, ease: EASE, overwrite: 'auto',
       onUpdate: () => { this.sporco = true; },
     });
-    this.sito.imposta({ pianta: stato.pianta, lotti: stato.lotti, evidenzia: stato.evidenziaLotti }, istantaneo ? 0 : 1.2, istantaneo);
+    this.sito.imposta({ pianta: stato.pianta, lotti: stato.lotti, evidenzia: stato.evidenziaLotti, colori: stato.colori ?? 1 }, istantaneo ? 0 : 1.2, istantaneo);
     this.impostaMarcatori(stato, istantaneo);
     this.sporco = true;
   }
@@ -261,7 +283,10 @@ export class Mondo {
     this._aggiornaArco('andata', s.arco);
     this._aggiornaArco('ritorno', s.ritorno);
     this._proietta();
-    this.renderer.render(this.scene, this.camera);
+    this.renderer.clear();
+    // Sotto un render a tutto schermo la scena non si vede: non serve disegnarla.
+    if (!this.render3d.coprente()) this.renderer.render(this.scene, this.camera);
+    this.render3d.disegna(this.renderer);
     this.sporco = false;
   }
 }

@@ -603,3 +603,39 @@ export default {
     },
   ],
 };
+
+// ───────────────────────────────────────────────────────────────────────────────
+// PEZZO CAMPIONE del nuovo viaggio (index.html): 12 clic, dall'arrivo a SOMO all'offerta.
+
+// ───────────────────────────── Le tappe (pezzo campione, versione 3D): src/tappe.js, regia in src/regia-tappe.js
+export const TAPPE = {
+  titolo: 'SOMO · Il viaggio',
+  render: 'Render illustrativo',
+  passi: [
+    { id: 'arrivo', logo: true, sotto: 'Dzilam de Bravo · Yucatán, Messico' },
+    { id: 'progetto', sopra: 'Il progetto', titolo: '200 lotti per bungalow', testo: 'Tra la giungla e il mare dello Yucatán' },
+    { id: 'luogo', titolo: 'Un luogo autentico e unico', testo: 'Per investitori, viaggiatori e chi ama la natura e il benessere' },
+    {
+      id: 'bel-progetto', frase: 'Un bel progetto non è sempre un *buon investimento*',
+      testo: 'La domanda non è solo quanto potrebbe crescere, ma cosa dovrebbe succedere perché quella crescita sia possibile', r: 1,
+    },
+    {
+      id: 'domanda', sopra: 'Partiamo da casa', titolo: 'Come analizzare un investimento immobiliare all’estero?',
+      tappe: [{ numero: '01', titolo: 'Confrontare' }, { numero: '02', titolo: 'Verificare' }, { numero: '03', titolo: 'Applicare' }], r: 1,
+    },
+    {
+      id: 'yucatan', sopra: 'Yucatán · domanda turistica', numero: '2,19 milioni',
+      testo: 'di visitatori con pernottamento, gennaio–ottobre 2025',
+      dopo: 'Luglio: record, *+20,2%*', fonte: 'Fonti: SEFOTUR, Observatorio Turístico de Yucatán', r: 1,
+    },
+    {
+      id: 'disponibilita', sopra: 'SOMO · 200 lotti', numero: '{disponibili}', testo: 'lotti disponibili',
+      legenda: true, aggiornamento: 'Disponibilità al {data}',
+    },
+    { id: 'beach-club', titolo: 'Beach Club', testo: 'Sulla costa, con la spiaggia davanti' },
+    {
+      id: 'prezzo', sopra: 'Prezzo d’ingresso attuale', numero: '154 €/m²',
+      testo: 'Lotto di riferimento: 234,32 m² = *36.085,28 €*', dopo: 'Riservato ai primi 10 acquirenti', r: 1,
+    },
+  ],
+};

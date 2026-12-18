@@ -1,4 +1,5 @@
-// npm run html → esportazioni/somo-webinar.html
+// npm run html → esportazioni/somo-webinar.html (il viaggio)
+// npm run html -- --pagina bozza → esportazioni/somo-bozza.html (la prima versione a slide)
 // Un unico file con dentro tutto (codice, font, texture, immagini): si apre con un doppio clic,
 // senza Node.js e senza internet. Opzione: --uscita percorso/file.html
 import { build } from 'vite';
@@ -6,12 +7,13 @@ import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from 'n
 import path from 'node:path';
 import { RADICE, USCITA, opzioni } from './comune.mjs';
 
-const o = opzioni({ uscita: '' });
+const o = opzioni({ uscita: '', pagina: 'index' });
+process.env.SOMO_PAGINA = o.pagina;
 const DIST = path.join(RADICE, 'dist-singola');
 console.log('· build');
 await build({ root: RADICE, mode: 'singola', logLevel: 'warn' });
 
-let html = readFileSync(path.join(DIST, 'index.html'), 'utf8');
+let html = readFileSync(path.join(DIST, `${o.pagina}.html`), 'utf8');
 const leggi = (rel) => readFileSync(path.join(DIST, rel.replace(/^\.\//, '')), 'utf8');
 
 // Codice e stile dentro la pagina.
@@ -30,6 +32,9 @@ const PUBLIC = path.join(RADICE, 'public');
     const tipo = TIPI[path.extname(nome).toLowerCase()];
     if (!tipo) continue;
     const rel = path.relative(PUBLIC, file).split(path.sep).join('/');
+    // Solo le immagini che la pagina usa (il nome del file compare nel codice o nell'HTML).
+    const radice = path.basename(nome, path.extname(nome));
+    if (!js.includes(radice) && !html.includes(rel)) continue;
     risorse[rel] = `data:${tipo};base64,${readFileSync(file).toString('base64')}`;
   }
 })(PUBLIC);
@@ -38,9 +43,9 @@ const PUBLIC = path.join(RADICE, 'public');
 html = html.replace(/src="((?:img|mappe|foto)\/[^"]+)"/g, (m, rel) => (risorse[rel] ? `src="${risorse[rel]}"` : m));
 
 const codice = `<script>window.__RISORSE=${JSON.stringify(risorse)};</script>\n<script type="module">${js.replace(/<\/script/gi, '<\\/script')}</script>\n`;
-html = html.replace('</body>', `${codice}</body>`);
+html = html.replace('</body>', () => `${codice}</body>`); // funzione: il codice contiene $& e $' che replace interpreterebbe
 
 mkdirSync(USCITA, { recursive: true });
-const file = o.uscita || path.join(USCITA, 'somo-webinar.html');
+const file = o.uscita || path.join(USCITA, o.pagina === 'index' ? 'somo-webinar.html' : `somo-${o.pagina}.html`);
 writeFileSync(file, html);
 console.log(`✓ ${file} · ${(Buffer.byteLength(html) / 1048576).toFixed(1)} MB · ${Object.keys(risorse).length} immagini`);
