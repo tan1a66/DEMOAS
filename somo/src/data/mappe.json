@@ -1,0 +1,66 @@
+{
+ "range_texel": 6.0,
+ "distanza_max_km": 40.0,
+ "texture": {
+  "mondo": {
+   "file": "mappe/mondo.png",
+   "riquadro": [
+    -180,
+    -90,
+    180,
+    90
+   ],
+   "larghezza": 4096,
+   "altezza": 2048,
+   "distanza": false
+  },
+  "yucatan": {
+   "file": "mappe/yucatan.png",
+   "riquadro": [
+    -93.5,
+    16.5,
+    -85.5,
+    23.8
+   ],
+   "larghezza": 4096,
+   "altezza": 3740,
+   "distanza": false
+  },
+  "dzilam": {
+   "file": "mappe/dzilam.png",
+   "riquadro": [
+    -89.6,
+    20.9,
+    -88.2,
+    21.75
+   ],
+   "larghezza": 2048,
+   "altezza": 1240,
+   "distanza": true
+  },
+  "sardegna": {
+   "file": "mappe/sardegna.png",
+   "riquadro": [
+    7.2,
+    38.4,
+    10.5,
+    41.6
+   ],
+   "larghezza": 2048,
+   "altezza": 2048,
+   "distanza": false
+  },
+  "italia": {
+   "file": "mappe/italia.png",
+   "riquadro": [
+    6.0,
+    36.0,
+    19.0,
+    47.5
+   ],
+   "larghezza": 2048,
+   "altezza": 1812,
+   "distanza": false
+  }
+ }
+}

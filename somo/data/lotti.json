@@ -1,7 +1,7 @@
 {
-  "_come_aggiornare": "Prima di ogni webinar cambia solo il campo 'stato' dei lotti: disponibile, riservato o venduto.",
+  "_come_aggiornare": "Prima di ogni webinar cambia il campo 'stato' dei lotti (disponibile, riservato o venduto) e la data 'aggiornamento' (anno-mese-giorno).",
   "fonte": "SOMO_-_Disponibilidad_-_Euro_-_17_NOV_26.pdf",
-  "aggiornamento_pianta": "17 de Noviembre de 2026",
+  "aggiornamento": "2026-11-17",
   "prezzo_m2": 154,
   "valuta": "EUR",
   "lotti": [
