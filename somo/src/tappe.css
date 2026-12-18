@@ -80,6 +80,9 @@ body.registrazione #hud { display: none; }
 .didascalia.chiaro .sopra { color: var(--sabbia); font-weight: 600; }
 .didascalia.chiaro em { font-weight: 600; }
 .didascalia.chiaro .numero { text-shadow: 0 2px 30px rgba(20, 32, 42, 0.6); }
+/* sui render: velatura scura in basso a sinistra, così il testo si legge sopra qualsiasi immagine */
+.didascalia.render::before { content: ''; position: absolute; inset: 0; background: linear-gradient(28deg, rgba(14, 22, 30, 0.78) 0%, rgba(14, 22, 30, 0.42) 34%, rgba(14, 22, 30, 0) 58%); animation: velatura 1.2s 1s both; }
+@keyframes velatura { from { opacity: 0; } to { opacity: 1; } }
 .didascalia.render .blocco { left: 112px; bottom: 104px; width: 1100px; color: var(--sabbia); text-shadow: 0 2px 28px rgba(20, 32, 42, 0.55), 0 1px 3px rgba(20, 32, 42, 0.5); }
 
 .blocco .logo { width: 520px; display: block; margin-bottom: 8px; }

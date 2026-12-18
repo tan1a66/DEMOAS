@@ -42,7 +42,7 @@ const MAQUETTE = { pianta: 1, lotti: 1, villaggio: 1 };
 
 export const PASSI_TAPPE = {
   arrivo: {
-    camera: { diorama: 'somo', da: [24, 19, 72], a: [-2, -2.5, 2], sx: 0.21, ombra: 30 },
+    camera: { diorama: 'somo', da: [27, 21, 80], a: [-2, -2.5, 2], sx: 0.25, ombra: 30 },
     scena: { ...MAQUETTE, colori: 0 }, testo: 'sinistra',
   },
   progetto: {
