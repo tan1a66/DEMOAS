@@ -14,7 +14,7 @@
 // nel capitolo 1 il globo si gira verso ogni destinazione nominata, nel capitolo 7 la camera
 // arretra per mostrare beach club e spiaggia sulla costa, e nella chiusura la camera sale.
 
-export const POSIZIONE_SOMO = { lon: -88.893, lat: 21.372 }; // APPROSSIMATIVA: da confermare con le coordinate vere
+export const POSIZIONE_SOMO = { lon: -88.893, lat: 21.382 }; // APPROSSIMATIVA: da confermare con le coordinate vere
 
 export const LUOGHI = {
   // Marcatori sulla mappa (si accendono solo quando la regia li nomina).
@@ -28,12 +28,16 @@ export const LUOGHI = {
   paraguay: { lon: -57.6, lat: -25.3, testo: 'Paraguay' },
   merida: { lon: -89.62, lat: 20.97, testo: 'Mérida' },
   cancun: { lon: -86.85, lat: 21.16, testo: 'Cancún' },
-  dzilam: { lon: -88.89, lat: 21.392, testo: 'Dzilam de Bravo', accento: true },
+  dzilam: { lon: -88.896, lat: 21.392, testo: 'Dzilam de Bravo', accento: true },
   riserva: { lon: -88.75, lat: 21.40, testo: 'Riserva di Dzilam' },
   bacalar: { lon: -88.39, lat: 18.68, testo: 'Bacalar' },
   ruiloba: { lon: -88.90, lat: 21.37, testo: 'Ruiloba · SOMO', accento: true },
   somo: { lon: POSIZIONE_SOMO.lon, lat: POSIZIONE_SOMO.lat, testo: 'SOMO', accento: true },
   italia: { lon: 12.5, lat: 41.9, testo: 'Italia' },
+  roma: { lon: 12.4964, lat: 41.9028, testo: 'Roma' },
+  milano: { lon: 9.19, lat: 45.4642, testo: 'Milano' },
+  golfo: { lon: -88.2, lat: 22.45, testo: 'Golfo del Messico', mare: true },
+  caraibi: { lon: -87.1, lat: 19.55, testo: 'Mar dei Caraibi', mare: true },
 };
 
 // Luci della costa sarda di notte (capitolo 0).

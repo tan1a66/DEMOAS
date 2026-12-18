@@ -18,6 +18,8 @@ uniform float uZoom;     // ingrandimento di base, per non mostrare mai i bordi
 uniform vec2 uSposta;    // spostamento laterale della camera
 uniform vec2 uCopri;     // adattamento "cover" dell'immagine al palco
 uniform float uScuro;    // abbassa la luce (per leggere il testo sopra)
+uniform float uRivela;   // apertura a cerchio da un punto della scena (1 = tutto aperto)
+uniform vec2 uCentro;    // da dove si apre (coordinate del palco 0..1)
 varying vec2 vUv;
 void main() {
   vec2 c = vec2(0.5);
@@ -29,7 +31,10 @@ void main() {
     q = c + (uv - c - uSposta * d) / s;
   }
   vec3 col = texture2D(uImg, clamp(q, 0.001, 0.999)).rgb * (1.0 - uScuro);
-  gl_FragColor = vec4(col, uAlpha);
+  float R = uRivela * 2.3, r = length((vUv - uCentro) * vec2(1.7778, 1.0));
+  float m = 1.0 - smoothstep(R - 0.2, R, r);
+  col += vec3(1.0, 0.72, 0.42) * (smoothstep(R - 0.2, R - 0.07, r) - smoothstep(R - 0.07, R, r)) * 0.35 * (1.0 - uRivela);
+  gl_FragColor = vec4(col, uAlpha * m);
 }`;
 
 export class Render3D {
@@ -40,6 +45,7 @@ export class Render3D {
       uImg: { value: null }, uProf: { value: null },
       uAlpha: { value: 0 }, uSpinta: { value: 0 }, uZoom: { value: 0.06 },
       uSposta: { value: new THREE.Vector2() }, uCopri: { value: new THREE.Vector2(1, 1) }, uScuro: { value: 0 },
+      uRivela: { value: 1 }, uCentro: { value: new THREE.Vector2(0.5, 0.5) },
     };
     // Due strati: quello che esce e quello che entra (dissolvenza tra due render).
     this.strati = [0, 1].map((k) => {
@@ -73,7 +79,7 @@ export class Render3D {
    * Mostra un render (o nessuno, con nome null).
    * entra: movimento di entrata (spinta iniziale → 0); esce: spinta finale del render che se ne va.
    */
-  mostra(nome, { istantaneo = false, durata = 2, entra = -0.1, esce = 0.12, sposta = [0, 0], scuro = 0 } = {}) {
+  mostra(nome, { istantaneo = false, durata = 2, entra = -0.1, esce = 0.12, sposta = [0, 0], scuro = 0, da = null } = {}) {
     if (nome === this.attuale) {
       const s = this.strati.find((x) => x.nome === nome);
       if (s) gsap.to(s.u.uScuro, { value: scuro, duration: istantaneo ? 0 : 0.8, ease: EASE, overwrite: 'auto' });
@@ -97,17 +103,26 @@ export class Render3D {
     const palco = LARGHEZZA / ALTEZZA;
     s.u.uCopri.value.set(t.aspetto > palco ? palco / t.aspetto : 1, t.aspetto > palco ? 1 : t.aspetto / palco);
     s.u.uSposta.value.set(...sposta);
-    gsap.killTweensOf([s.u.uAlpha, s.u.uSpinta, s.u.uScuro]);
+    gsap.killTweensOf([s.u.uAlpha, s.u.uSpinta, s.u.uScuro, s.u.uRivela]);
     s.u.uScuro.value = scuro;
-    if (istantaneo) { s.u.uAlpha.value = 1; s.u.uSpinta.value = 0; return; }
-    s.u.uAlpha.value = 0;
+    if (istantaneo) { s.u.uAlpha.value = 1; s.u.uSpinta.value = 0; s.u.uRivela.value = 1; return; }
     s.u.uSpinta.value = entra;
-    gsap.to(s.u.uAlpha, { value: 1, duration: d * 0.6, delay: d * 0.25, ease: EASE });
+    if (da) {
+      // si apre a cerchio dal punto della scena dove sta la cosa fotografata
+      s.u.uCentro.value.set(da[0], da[1]);
+      s.u.uAlpha.value = 1;
+      s.u.uRivela.value = 0;
+      gsap.to(s.u.uRivela, { value: 1, duration: d, ease: EASE });
+    } else {
+      s.u.uRivela.value = 1;
+      s.u.uAlpha.value = 0;
+      gsap.to(s.u.uAlpha, { value: 1, duration: d * 0.6, delay: d * 0.25, ease: EASE });
+    }
     gsap.to(s.u.uSpinta, { value: 0, duration: d, ease: EASE });
   }
 
-  attivo() { return this.strati.some((s) => s.u.uAlpha.value > 0.001); }
-  coprente() { return this.strati.some((s) => s.u.uAlpha.value > 0.999); }
+  attivo() { return this.strati.some((s) => s.u.uAlpha.value > 0.001 && s.u.uRivela.value > 0.001); }
+  coprente() { return this.strati.some((s) => s.u.uAlpha.value > 0.999 && s.u.uRivela.value > 0.999); }
 
   disegna(renderer) {
     if (!this.attivo()) return;

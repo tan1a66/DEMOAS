@@ -3,3 +3,4 @@ dist
 dist-singola
 esportazioni
 .DS_Store
+.cache-satellite

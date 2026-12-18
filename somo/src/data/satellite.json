@@ -1,0 +1,42 @@
+{
+ "_nota": "Generato da tools/scarica_satellite.py. Sentinel-2 cloudless 2016, EOX, CC BY 4.0.",
+ "credito": "Sentinel-2 cloudless 2016 \u00b7 s2maps.eu \u00b7 EOX IT Services GmbH \u00b7 Copernicus Sentinel data",
+ "tappe": {
+  "italia": {
+   "file": "satellite/italia.jpg",
+   "acqua": "satellite/italia-acqua.png",
+   "riquadro": [
+    6.2,
+    36.4,
+    18.8,
+    47.2
+   ],
+   "larghezza": 3072,
+   "altezza": 3507
+  },
+  "yucatan": {
+   "file": "satellite/yucatan.jpg",
+   "acqua": "satellite/yucatan-acqua.png",
+   "riquadro": [
+    -92.4,
+    18.3,
+    -86.2,
+    23.2
+   ],
+   "larghezza": 3072,
+   "altezza": 2578
+  },
+  "somo": {
+   "file": "satellite/somo.jpg",
+   "acqua": "satellite/somo-acqua.png",
+   "riquadro": [
+    -88.985,
+    21.318,
+    -88.8,
+    21.446
+   ],
+   "larghezza": 2560,
+   "altezza": 1889
+  }
+ }
+}

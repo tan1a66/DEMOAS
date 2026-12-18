@@ -138,6 +138,52 @@ def in_giungla(x, z):
 prob_giungla = lambda x, z: min(1.0, max(0.0, 1 - (perim.distance(Point(x, z)) - 80) / 120)) ** 0.7
 alberi = [[round(x, 1), round(z, 1), round(float(rng.uniform(2.2, 3.6)), 1)] for x, z in poisson(in_giardino, 5.5)]
 alberi += [[round(x, 1), round(z, 1), round(float(rng.uniform(4.2, 5.6)), 1)] for x, z in poisson(in_giungla, 9.0, prob_giungla)]
+# versione fotorealistica: chiome più larghe e meno numerose (giungla vista dall'alto)
+alberi_foto = [[round(x, 1), round(z, 1), round(float(rng.uniform(5.5, 8.0)), 1)] for x, z in poisson(in_giungla, 12.5, prob_giungla)]
+
+# ── Terreno fotorealistico del sito: ghiaia chiara, prato, sottobosco tropicale, pietra; acqua a parte.
+F = 3  # pixel per metro
+WF, HF = round((x1 - x0) * F), round((z1 - z0) * F)
+cl = np.asarray(Image.fromarray(classe.astype(np.uint8)).resize((WF, HF), Image.NEAREST))
+def rumore(scala, seme):
+    r = np.random.default_rng(seme)
+    g = r.random((HF // scala + 2, WF // scala + 2)).astype(np.float32)
+    return np.asarray(Image.fromarray(g).resize((WF + scala, HF + scala), Image.BICUBIC))[:HF, :WF]
+nz = 0.5 * rumore(2, 1) + 0.3 * rumore(8, 2) + 0.2 * rumore(40, 3) - 0.5
+FOTO = {"fuori": (62, 74, 42), "strada": (214, 202, 172), "cordolo": (229, 221, 200), "lotto": (118, 136, 74),
+        "giardino": (74, 94, 50), "acqua": (44, 92, 86), "parcheggio": (200, 188, 158), "piazza": (228, 220, 200),
+        "gazebo": (216, 205, 178), "club": (228, 220, 200)}
+VAR = {"fuori": 30, "strada": 26, "cordolo": 14, "lotto": 40, "giardino": 36, "acqua": 10, "parcheggio": 22,
+       "piazza": 12, "gazebo": 14, "club": 12}
+rgb = np.zeros((HF, WF, 3), np.float32)
+for t, c in FOTO.items():
+    m = cl == T[t]
+    for k in range(3): rgb[..., k][m] = c[k] + nz[m] * VAR[t] * (1.15 if k == 1 and t in ("lotto", "giardino") else 1)
+# bordo dei giardini più scuro (ombra del sottobosco) e solchi chiari sulle strade
+from scipy.ndimage import gaussian_filter
+giard = gaussian_filter((cl == T["giardino"]).astype(np.float32), 3 * F)
+rgb *= (1 - 0.18 * np.clip(giard - (cl == T["giardino"]), 0, 1))[..., None]
+Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)).save(root / "public" / "mappe" / "sito-foto.jpg", quality=84, optimize=True)
+# maschere: R = acqua dei laghi, G = alfa (dentro il perimetro pieno, fuori sfuma in 60 m sul satellite (lì c'è la giungla in 3D)
+dentroF = np.asarray(Image.fromarray(dentro).resize((WF, HF), Image.NEAREST))
+dist = distance_transform_edt(~dentroF) / F
+alfa = np.clip(1 - dist / 60, 0, 1) ** 1.5
+acquaF = (cl == T["acqua"]).astype(np.float32)
+Image.fromarray(np.stack([(gaussian_filter(acquaF, 0.8) * 255).astype(np.uint8), (alfa * 255).astype(np.uint8),
+                          np.zeros_like(cl), np.full_like(cl, 255)], -1), "RGBA").save(root / "public" / "mappe" / "sito-maschere.png", optimize=True)
+
+# Palme: lungo i cordoli delle strade, attorno ai laghi e qualcuna nei giardini.
+cordolo = cl == T["cordolo"]
+riva = binary_dilation(cl == T["acqua"], iterations=4 * F) & ~(cl == T["acqua"]) & ~(cl == T["strada"])
+def in_maschera(mask):
+    def f(x, z):
+        i, j = int((z - z0) * F), int((x - x0) * F)
+        return 0 <= i < HF and 0 <= j < WF and mask[i, j]
+    return f
+palme = [(x, z) for x, z in poisson(in_maschera(binary_dilation(cordolo, iterations=2)), 11.0)]
+palme += [(x, z) for x, z in poisson(in_maschera(riva), 7.0)]
+palme += [(x, z) for x, z in poisson(in_giardino, 16.0)]
+palme = [[round(x, 1), round(z, 1), round(float(rng.uniform(7, 12)), 1), round(float(rng.uniform(0, 6.28)), 2)] for x, z in palme]
 
 uscita = {
     "_nota": "Generato da tools/prepara_maquette.py. Metri della pianta: x verso est, z verso sud.",
@@ -145,7 +191,10 @@ uscita = {
     "club": [[round(x, 1), round(z, 1)] for x, z in club.exterior.coords[:-1]],
     "gazebo": gazebo,
     "alberi": alberi,
+    "foto": {"file": "mappe/sito-foto.jpg", "maschere": "mappe/sito-maschere.png"},
+    "alberi_foto": alberi_foto,
+    "palme": palme,
 }
 json.dump(uscita, open(root / "src" / "data" / "maquette.json", "w"), separators=(",", ":"))
 conta = {t: int((tipo == T[t]).sum()) for t in TIPI}
-print("regioni", n, conta, "gazebo", len(gazebo), "alberi", len(alberi), "club vertici", len(uscita["club"]))
+print("palme", len(palme), "alberi_foto", len(alberi_foto)); print("regioni", n, conta, "gazebo", len(gazebo), "alberi", len(alberi), "club vertici", len(uscita["club"]))
