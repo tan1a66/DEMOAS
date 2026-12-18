@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { Mondo, LARGHEZZA, ALTEZZA, EASE } from './mondo.js';
 import { creaSchermata, preparaQR, percorsoImmagine } from './schermate.js';
+import { risorsa } from './risorse.js';
 import { CAPITOLI, SCHERMATE, SCENA_BASE, POSE } from './regia.js';
 import { Esplora } from './esplora.js';
 
@@ -229,7 +230,7 @@ async function carica() {
   await preparaQR(CONTATTI);
   costruisci();
 
-  const urlImmagini = new Set(['img/somo-logo-sabbia.svg']);
+  const urlImmagini = new Set([risorsa('img/somo-logo-sabbia.svg')]);
   livelloSchermate.querySelectorAll('img').forEach((im) => urlImmagini.add(im.getAttribute('src')));
   for (const s of Object.values(SCHERMATE)) if (s.scena?.sfondo) urlImmagini.add(percorsoImmagine(s.scena.sfondo));
   for (const s of Object.values(CAPITOLI)) if (s.scena?.sfondo) urlImmagini.add(percorsoImmagine(s.scena.sfondo));
@@ -245,8 +246,8 @@ async function carica() {
   });
   const tenute = []; // tieni in memoria le immagini decodificate
   const pImmagini = Promise.all(immagini.map((s) => decodifica(s).then((im) => tenute.push(im))));
-  const caricaTexture = (url) => new Promise((ok, ko) => loader.load(url, (t) => { avanza(); ok(t); }, undefined, ko));
-  const caricaImmagine = (url) => decodifica(url);
+  const caricaTexture = (url) => new Promise((ok, ko) => loader.load(risorsa(url), (t) => { avanza(); ok(t); }, undefined, ko));
+  const caricaImmagine = (url) => decodifica(risorsa(url));
   const pFont = Promise.all([
     document.fonts.load('400 72px "Cormorant Garamond"'), document.fonts.load('500 72px "Cormorant Garamond"'),
     document.fonts.load('italic 400 72px "Cormorant Garamond"'),

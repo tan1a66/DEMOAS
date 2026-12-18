@@ -1,3 +1,4 @@
+import { risorsa } from './risorse.js';
 // Impaginazione delle schermate (HTML sopra la scena 3D).
 // Ogni elemento con data-r="n" compare al clic n della schermata (0 = subito).
 import QRCode from 'qrcode';
@@ -8,7 +9,7 @@ const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').r
 /** Testo con *evidenziato* e a capo. */
 export const fmt = (s = '') => esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\n/g, '<br>');
 
-export const percorsoImmagine = (id) => (id.includes('/') ? id : `img/${id}.jpg`);
+export const percorsoImmagine = (id) => risorsa(id.includes('/') ? id : `img/${id}.jpg`);
 
 let ETICHETTE = {};
 let CONTATTI = {};
@@ -241,7 +242,7 @@ const TIPI = {
       <div class="logo-agave"${r(1)}>
         <p class="sotto">${fmt(d.sotto)}</p>
         <div class="agave">${AGAVE}</div>
-        <div class="logo-somo"><img src="img/somo-logo-sabbia.svg" alt="SOMO"></div>
+        <div class="logo-somo"><img src="${risorsa('img/somo-logo-sabbia.svg')}" alt="SOMO"></div>
       </div>
     </div>`,
   }),

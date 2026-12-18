@@ -1,8 +1,19 @@
 import { defineConfig } from 'vite';
 
 // base './' così la build in dist/ si apre anche da una cartella qualsiasi (npm run preview).
-export default defineConfig({
+// Modalità 'singola' (npm run html): tutto in un unico file HTML, vedi scripts/html-singolo.mjs.
+export default defineConfig(({ mode }) => ({
   base: './',
   server: { port: 5173, host: true },
-  build: { assetsInlineLimit: 0, chunkSizeWarningLimit: 2000 },
-});
+  build: mode === 'singola'
+    ? {
+        outDir: 'dist-singola',
+        assetsInlineLimit: 100_000_000,
+        cssCodeSplit: false,
+        modulePreload: false,
+        copyPublicDir: false,
+        chunkSizeWarningLimit: 5000,
+        rollupOptions: { output: { inlineDynamicImports: true } },
+      }
+    : { assetsInlineLimit: 0, chunkSizeWarningLimit: 2000 },
+}));
