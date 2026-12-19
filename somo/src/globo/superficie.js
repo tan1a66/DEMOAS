@@ -136,9 +136,11 @@ void main() {
   vec3 V = normalize(cameraPosition - vMondo);
   float dist = length(cameraPosition - vMondo);
   vec3 H = normalize(L + V);
-  float n = mix(1400.0, 70.0, smoothstep(30.0, 20000.0, dist));
+  float n = mix(1400.0, 260.0, smoothstep(30.0, 60000.0, dist));
   float fres = 0.02 + 0.98 * pow(1.0 - max(dot(U, V), 0.0), 5.0);
   float spec = pow(max(dot(U, H), 0.0), n) * (n + 8.0) / 25.13 * (0.02 + 0.98 * pow(1.0 - max(dot(H, V), 0.0), 5.0));
+  // da molto lontano il luccichio resta piccolo e tenue (altrimenti sembra una macchia sul globo)
+  spec *= mix(1.0, 0.1, smoothstep(4000.0, 40000.0, dist));
   c += acqua * (sole * spec + uCielo * fres * smoothstep(-0.15, 0.2, mu));
   float alfa = 1.0;
   ${bordo ? 'alfa = pesoBox(g, uBox0, ' + strati[0].sfuma.toFixed(4) + ');' : ''}

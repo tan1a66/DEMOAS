@@ -9,7 +9,7 @@ import LOTTI from '../../data/lotti.json';
 import MAQ from '../data/maquette.json';
 import { creaPalme, geometriaChioma, creaCabanas } from './vegetazione.js';
 
-export const COLORI_LOTTI = { disponibile: '#F0A04E', riservato: '#EADFC8', venduto: '#56606B', neutro: '#FFF6E6', evidenza: '#FF9A3C' };
+export const COLORI_LOTTI = { disponibile: '#F0A04E', riservato: '#EADFC8', venduto: '#56606B', neutro: '#FFF6E6', evidenza: '#FF7A1A' };
 const EASE = 'power3.inOut';
 
 function rnd(seme) {
@@ -96,10 +96,12 @@ export class SitoFoto {
           vec3 N = normalize(vec3(o.x * 0.08, 1.0, o.y * 0.08));
           float fres = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
           vec3 R = reflect(-V, N);
-          vec3 c = mix(uOrizzonte, uZenit, smoothstep(0.0, 0.5, R.y)) * fres;
+          // il colore dell'acqua dei laghi nel render (turchese verde, profondo), più il cielo riflesso
+          vec3 fondo = vec3(0.016, 0.105, 0.092) * (0.85 + 0.3 * o.z);
+          vec3 c = mix(fondo, mix(uOrizzonte, uZenit, smoothstep(0.0, 0.5, R.y)), fres);
           float sp = max(dot(R, uSoleDir), 0.0);
           c += uColSoleA * (pow(sp, 700.0) * 20.0 + pow(sp, 50.0) * 0.6);
-          float a = clamp(0.25 + fres, 0.0, 1.0);
+          float a = 1.0;
           float d = length(cameraPosition - vM), f = 1.0 - exp(-fogDensity * fogDensity * d * d);
           c = mix(c, fogColor * a, f);
           gl_FragColor = vec4(c * m, a * m);
@@ -138,16 +140,52 @@ export class SitoFoto {
 
     // ── Casa Club: volumi bianchi e la grande palapa; gazebo con il tetto di paglia
     const sagoma = new THREE.Shape(MAQ.club.map(([x, z]) => new THREE.Vector2(x, -z)));
-    const gClub = new THREE.ExtrudeGeometry(sagoma, { depth: 4.2, bevelEnabled: false });
+    // l'area del club (2 ettari) è una terrazza bassa in pietra calcarea, non un blocco bianco:
+    // sopra, pochi volumi bianchi bassi, le palapas e una piscina, tra i giardini
+    const gClub = new THREE.ExtrudeGeometry(sagoma, { depth: 0.45, bevelEnabled: false });
     gClub.rotateX(-Math.PI / 2);
-    const club = new THREE.Mesh(gClub, new THREE.MeshStandardMaterial({ color: '#ebe3d4', roughness: 0.9 }));
+    const matPietra = new THREE.MeshStandardMaterial({ color: '#c9b690', roughness: 0.96 });
+    conRumore(uRumore, 0.6, 0.4)(matPietra);
+    const club = new THREE.Mesh(gClub, matPietra);
     club.position.y = 0.6;
-    club.castShadow = club.receiveShadow = true;
+    club.receiveShadow = true;
     L.add(club);
     let ccx = 0, ccz = 0;
     MAQ.club.forEach(([x, z]) => { ccx += x; ccz += z; });
     ccx /= MAQ.club.length; ccz /= MAQ.club.length;
-    const palapa = creaCabanas([{ x: ccx, z: ccz, y: 4.6, tipo: 0, rot: 0.3, scala: 2.4 }], rumorePaglia);
+    const dentroClub = (x, z) => {
+      let d = false;
+      for (let i = 0, j = MAQ.club.length - 1; i < MAQ.club.length; j = i++) {
+        const [xi, zi] = MAQ.club[i], [xj, zj] = MAQ.club[j];
+        if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) d = !d;
+      }
+      return d;
+    };
+    const rc = rnd(33), punti = [];
+    for (let t = 0; t < 4000 && punti.length < 11; t++) {
+      const x = ccx + (rc() - 0.5) * 220, z = ccz + (rc() - 0.5) * 140;
+      const ok = [[0, 0], [14, 0], [-14, 0], [0, 12], [0, -12]].every(([dx, dz]) => dentroClub(x + dx, z + dz));
+      if (ok && punti.every((p) => Math.hypot(p.x - x, p.z - z) > 30)) punti.push({ x, z });
+    }
+    const volumi = new THREE.Group();
+    const matBianco = new THREE.MeshStandardMaterial({ color: '#efe9de', roughness: 0.85 });
+    const matPiscina = new THREE.MeshStandardMaterial({ color: '#2f9c9a', roughness: 0.15, metalness: 0.1 });
+    const palapas = [{ x: ccx, z: ccz, y: 1.0, tipo: 0, rot: 0.3, scala: 2.4 }];
+    punti.forEach((p, k) => {
+      const rot = 0.35 + (rc() - 0.5) * 0.3;
+      if (k % 3 === 2) palapas.push({ x: p.x, z: p.z, y: 1.0, tipo: 0, rot: rc() * 6, scala: 1.5 + rc() * 0.5 });
+      else if (k === 3) {
+        const v = new THREE.Mesh(new THREE.BoxGeometry(24, 0.3, 11), matPiscina);
+        v.position.set(p.x, 1.1, p.z); v.rotation.y = rot; volumi.add(v);
+      } else {
+        const w = 12 + rc() * 10, d = 7 + rc() * 5, h = 3.4 + rc() * 1.2;
+        const v = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matBianco);
+        v.position.set(p.x, 1.05 + h / 2, p.z); v.rotation.y = rot;
+        v.castShadow = v.receiveShadow = true; volumi.add(v);
+      }
+    });
+    L.add(volumi);
+    const palapa = creaCabanas(palapas, rumorePaglia);
     L.add(palapa);
     const gazebo = creaCabanas(MAQ.gazebo.map(([x, z, rr]) => ({ x, z, y: -2.6 * (rr / 4), tipo: 1, rot: r() * 6, scala: rr / 4.2 })), rumorePaglia);
     L.add(gazebo);
@@ -253,13 +291,16 @@ export class SitoFoto {
       fragmentShader: /* glsl */ `uniform float uOpacita, uAlfa, uOnda; varying vec4 vC; varying float vX;
         void main() {
           float onda = smoothstep(-0.15, 0.0, uOnda * 1.3 - (vX + 420.0) / 840.0);
-          float a = uOpacita * uAlfa * vC.a * onda;
+          float a = min(uOpacita * uAlfa * vC.a * onda, 1.0);
           if (a < 0.003) discard;
-          gl_FragColor = vec4(vC.rgb * a, a);
+          // luminosi (si leggono anche sopra il terreno al sole) ma senza perdere la tinta: l'arancio resta arancio
+          vec3 c = vC.rgb * 2.6;
+          c /= max(1.0, max(c.r, max(c.g, c.b)));
+          gl_FragColor = vec4(c * a, a);
         }`,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     });
-    this.riempimento = new THREE.Mesh(unisci(riemp, idR), mat(0.42));
+    this.riempimento = new THREE.Mesh(unisci(riemp, idR), mat(0.55));
     this.bordo = new THREE.Mesh(unisci(bordi, idB), mat(0.95));
     for (const m of [this.riempimento, this.bordo]) { m.position.y = 1.0; m.renderOrder = 5; this.locale.add(m); }
     this.riempimento.position.y = 0.95;

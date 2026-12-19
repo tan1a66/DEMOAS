@@ -19,6 +19,7 @@ let QR_SVG = '';
 export async function preparaQR(contatti) {
   const link = contatti.LINK_PRENOTAZIONE || contatti.WHATSAPP_LINK;
   QR_SVG = await QRCode.toString(link, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#14202A', light: '#E9DFCC' } });
+  return QR_SVG;
 }
 
 function sostituisci(s) {

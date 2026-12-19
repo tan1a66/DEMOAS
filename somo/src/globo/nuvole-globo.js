@@ -11,12 +11,12 @@ export const QUOTA_NUVOLE = 70;   // unità (7 km)
 export const GLSL_NUVOLE = /* glsl */ `
 uniform sampler2D uNuvole;
 uniform float uNuvoleAlfa;
-uniform vec4 uMascA[2];
-uniform vec2 uMascB[2];
+uniform vec4 uMascA[3];
+uniform vec2 uMascB[3];
 float copertura(vec2 g) { return texture2D(uNuvole, vec2(fract(g.x / 360.0 + 0.5), clamp(g.y / 180.0 + 0.5, 0.0, 1.0))).r; }
 float mascheraNuvole(vec3 U) {
   float m = 1.0;
-  for (int i = 0; i < 2; i++) {
+  for (int i = 0; i < 3; i++) {
     float a = acos(clamp(dot(U, uMascA[i].xyz), -1.0, 1.0));
     m *= smoothstep(uMascB[i].x, uMascB[i].x + uMascB[i].y, a);
   }
@@ -39,8 +39,8 @@ export function uniformiNuvole(tex) {
   tex.anisotropy = 4;
   return {
     uNuvole: { value: tex }, uNuvoleAlfa: { value: 1 },
-    uMascA: { value: [new THREE.Vector4(0, 1, 0, 0), new THREE.Vector4(0, 1, 0, 0)] },
-    uMascB: { value: [new THREE.Vector2(0, 0.01), new THREE.Vector2(0, 0.01)] },
+    uMascA: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 1, 0, 0)) },
+    uMascB: { value: [0, 1, 2].map(() => new THREE.Vector2(0, 0.01)) },
   };
 }
 

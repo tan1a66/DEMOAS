@@ -80,7 +80,8 @@ export class RenderMondo {
    * nome; img: HTMLImageElement del render; prof: HTMLImageElement della mappa di profondità (per 'prof');
    * camera: una PerspectiveCamera già messa nel punto di ripresa (posizione, orientamento, fov, aspetto);
    * opz: { modo: 'suolo'|'prof', quotaSuolo (y del suolo, unità), vicino, lontano, cielo (distanza del cielo),
-   *        sogliaCielo, centro: [u, v] (da dove si materializza), griglia: [nx, ny] }
+   *        sogliaCielo, centro: [u, v] (da dove si materializza), griglia: [nx, ny],
+   *        taglio: [x, y] (se la foto non è 16:9 si ritaglia a riempire lo schermo: il centro del ritaglio, 0..1 dall'alto a sinistra) }
    */
   aggiungi(nome, img, prof, camera, opz = {}) {
     const { modo = 'prof', vicino = 0.03, lontano = 0.6, cielo = 60, sogliaCielo = 0.035, centro = [0.5, 0.5], griglia = [240, 135] } = opz;
@@ -106,6 +107,11 @@ export class RenderMondo {
       };
     }
     const quotaCam = camera.position.y - (opz.quotaSuolo ?? 0);
+    // ritaglio a riempire (come background-size: cover)
+    const ai = (img.naturalWidth || img.width) / (img.naturalHeight || img.height), af = camera.aspect;
+    const su = ai > af ? af / ai : 1, sv = ai > af ? 1 : ai / af;
+    const [tx0, ty0] = opz.taglio || [0.5, 0.5];
+    const cu = THREE.MathUtils.clamp(tx0, su / 2, 1 - su / 2), cv = THREE.MathUtils.clamp(1 - ty0, sv / 2, 1 - sv / 2);
     let k = 0;
     for (let j = 0; j <= ny; j++) {
       const v = j / ny;
@@ -120,11 +126,11 @@ export class RenderMondo {
           const lungo = Math.sqrt(xc * xc + yc * yc + 1);
           z = Math.min(t / lungo, cielo);
         } else {
-          const p = campiona(u, v);
+          const p = campiona(cu + (u - 0.5) * su, cv + (v - 0.5) * sv);
           z = p < sogliaCielo ? cielo : vicino * Math.pow(lontano / vicino, 1 - p);
         }
         pos.set([xc * z, yc * z, -z], k * 3);
-        uv.set([u, v], k * 2);
+        uv.set([cu + (u - 0.5) * su, cv + (v - 0.5) * sv], k * 2);
       }
     }
     const idx = new Uint32Array(nx * ny * 6);

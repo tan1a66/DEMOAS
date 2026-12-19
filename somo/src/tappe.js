@@ -1,7 +1,7 @@
 // Il viaggio sul globo: una Terra sola, in scala vera, con le immagini satellitari di tutto il mondo, l'atmosfera
 // e le nuvole vere. Si parte da SOMO, si sale fino a vedere la curva della Terra, si vola sull'Italia, poi sul
 // globo intero fino allo Yucatán seguendo le rotte dirette, e si torna giù su SOMO: le cabañas, i lotti, il club.
-// Testi: content/it.js (TAPPE). Regia: src/regia-foto.js. Tasti: → ← spazio, F schermo intero, H aiuto, E esplora.
+// Testi: content/it.js (le schermate dei capitoli e TAPPE). Ordine e regia: src/viaggio.js. Tasti: → ← spazio, F schermo intero, H aiuto, E esplora.
 import '@fontsource/cormorant-garamond/latin-400.css';
 import '@fontsource/cormorant-garamond/latin-500.css';
 import '@fontsource/cormorant-garamond/latin-400-italic.css';
@@ -28,10 +28,12 @@ import { creaNuvole, uniformiNuvole, impostaMaschera, QUOTA_NUVOLE } from './glo
 import { trasmissione, cielo as radianzaCielo } from './globo/atmosfera.js';
 import { statoDaPunti, statoGeo, statoDaCamera, posaCamera, volo as pianoVolo } from './globo/volo.js';
 import { creaRotta } from './globo/rotte.js';
-import { LUCE, SERENO, ROTTE, CLUB, PASSI_FOTO, SOLE_SOMO } from './regia-foto.js';
+import { LUCE, SERENO, ROTTE, CLUB, SOLE_SOMO } from './regia-foto.js';
+import { VIAGGIO, RENDER_MONDO } from './viaggio.js';
 import { LUOGHI, POSIZIONE_SOMO } from './regia.js';
 import { conteggi, dataDisponibilita } from './sito.js';
-import { fmt } from './schermate.js';
+import { fmt, creaSchermata, preparaQR } from './schermate.js';
+import { RENDER as RENDER_IMG } from './immagini.js';
 import MAPPE from './data/mappe.json';
 import SAT from './data/satellite.json';
 import GLOBO from './data/globo.json';
@@ -40,7 +42,7 @@ const LARGHEZZA = 1920, ALTEZZA = 1080, EASE = 'power3.inOut';
 const moduli = import.meta.glob('../content/*.js', { eager: true });
 const lingua = new URLSearchParams(location.search).get('lingua') || 'it';
 const modulo = moduli[`../content/${lingua}.js`] || moduli['../content/it.js'];
-const TAPPE = modulo.TAPPE, ETICHETTE = modulo.ETICHETTE;
+const TAPPE = modulo.TAPPE, ETICHETTE = modulo.ETICHETTE, CONTATTI = modulo.CONTATTI;
 const REGISTRA = new URLSearchParams(location.search).has('registra');
 
 const $ = (s) => document.querySelector(s);
@@ -161,9 +163,7 @@ function sostituisci(s = '') {
 }
 const r = (n) => ` data-r="${n || 0}"`;
 
-function didascalia(p) {
-  const regia = PASSI_FOTO[p.id] || {};
-  const tipo = regia.testo || 'targa';
+function didascalia(p, tipo = 'targa') {
   const el = document.createElement('section');
   el.className = `didascalia tipo-${tipo}`;
   const c = conteggi();
@@ -185,25 +185,83 @@ function didascalia(p) {
   if (p.aggiornamento) parti.push(`<p class="nota"${r(0)}>${fmt(sostituisci(p.aggiornamento))}</p>`);
   if (p.fonte) parti.push(`<p class="nota"${r(p.r)}>${fmt(p.fonte)}</p>`);
   const legno = tipo === 'targa' || tipo === 'render';
-  el.innerHTML = `<div class="blocco${legno ? ' targa' : ''}">${parti.join('')}</div>`;
-  el.style.visibility = 'hidden';
-  el.querySelectorAll('[data-r]').forEach((n) => { n.style.opacity = 0; n._vis = false; });
-  const t = el.querySelector('.targa');
-  if (t) { t.style.opacity = 0; t._vis = false; }
+  el.innerHTML = `<div class="blocco pannello${legno ? ' targa' : ''}">${parti.join('')}</div>`;
   return el;
 }
 
-const passi = [];
-const schede = [];
-TAPPE.passi.forEach((p, k) => {
-  const el = didascalia(p);
+// Le schermate dei capitoli (content/it.js) sopra il mondo: legno inciso per i testi brevi, un foglio color
+// sabbia per tabelle ed elenchi lunghi, il cielo per le frasi. Le foto restano fuori, come stampe appoggiate.
+const SCHERMATE = Object.fromEntries((modulo.default?.capitoli || []).flatMap((c) => c.schermate.map((x) => [x.id, x])));
+const PELLI = {
+  frase: 'cielo', nascita: 'cielo', vuota: 'cielo', chiusura: 'chiusura',
+  tabella: 'foglio', checklist: 'foglio', documenti: 'foglio', permessi: 'foglio', destinazione: 'foglio', dati: 'foglio',
+  profili: 'foglio', scenari: 'foglio', grafico: 'foglio', vantaggi: 'foglio', speciali: 'foglio', offerta: 'foglio',
+  prenotazioni: 'foglio', 'linea-tempo': 'foglio', tempesta: 'targa', fasce: 'targa', finanziamento: 'foglio', passi: 'foglio',
+  tappe: 'foglio',
+};
+function schermataNelMondo(f) {
+  const d0 = SCHERMATE[f.schermata || f.id];
+  if (!d0) throw new Error(`Schermata mancante: ${f.schermata || f.id}`);
+  // le foto che diventano tridimensionali non si ripetono come stampe
+  const tridim = new Set([f.render, ...Object.values(f.passi || {}).map((x) => x.render)].filter(Boolean));
+  const idImg = (im) => (typeof im === 'string' ? im : im.img);
+  const dati = tridim.size && d0.immagini ? { ...d0, immagini: d0.immagini.filter((im) => !tridim.has(idImg(im))) } : d0;
+  const s = creaSchermata(dati, ETICHETTE, CONTATTI);
+  if (s.salta) return null;
+  let pelle = f.pelle || PELLI[d0.tipo] || 'targa';
+  // elenchi numerati e testi lunghi: sul foglio, si leggono meglio che sul legno
+  if (!f.pelle && pelle === 'targa' && (d0.numerato || (d0.testo || '').length + (d0.nota || '').length > 200)) pelle = 'foglio';
+  const el = s.el;
+  el.classList.add('didascalia', `pelle-${pelle}`, `tipo-${pelle}`);
+  const blocco = document.createElement('div');
+  blocco.className = `blocco pannello${pelle === 'targa' || pelle === 'render' ? ' targa' : pelle === 'foglio' ? ' foglio' : ''}`;
+  for (const ch of [...el.children]) if (!ch.matches('.media, .pila-media')) blocco.appendChild(ch);
+  el.prepend(blocco);
+  blocco.querySelectorAll('.pila').forEach((x) => { x.classList.add('media', 'pila-media'); el.appendChild(x); });
+  blocco.querySelectorAll('.immagini-colonna').forEach((x) => { if (x.querySelector('figure')) { x.classList.add('media'); el.appendChild(x); } else x.remove(); });
+  el.querySelectorAll('.media').forEach((x) => x.classList.add(`n${x.querySelectorAll('figure').length}`));
+  return { el, passi: s.passi };
+}
+
+// Le fermate (src/viaggio.js), i passi (un clic ciascuno) e le scene (camera, render, sito: cambiano solo quando serve).
+const TAPPE_ID = Object.fromEntries(TAPPE.passi.map((p) => [p.id, p]));
+/** La regia completa di una scena: un render porta con sé il punto da cui è ripreso. */
+const scenaDi = (x) => (x.render ? { ...x, camera: RENDER_MONDO[x.render].camera, sole: x.sole || SOLE_SOMO } : x);
+const fermate = [], passi = [], scene = [];
+for (const f of VIAGGIO) {
+  let el, n;
+  if (f.tappa) {
+    const p = TAPPE_ID[f.tappa];
+    el = didascalia(p, f.pelle || 'targa');
+    n = p.r || 0;
+  } else {
+    const x = schermataNelMondo(f);
+    if (!x) continue;                       // per esempio la galleria delle foto dello Yucatán, finché è vuota
+    ({ el, passi: n } = x);
+  }
+  el.dataset.fermata = f.id;
+  el.style.visibility = 'hidden';
+  el.querySelectorAll('[data-r]').forEach((q) => { q.style.opacity = 0; q._vis = false; });
+  const pan = el.querySelector('.pannello');
+  if (pan) { pan.style.opacity = 0; pan._vis = false; }
   livello.appendChild(el);
-  schede.push(el);
-  for (let rr = 0; rr <= (p.r || 0); rr++) passi.push({ k, r: rr });
-});
+  const k = fermate.length;
+  const cambi = f.passi || {};
+  const tot = Math.max(n, ...Object.keys(cambi).map(Number));
+  let corrente = null;
+  for (let rr = 0; rr <= tot; rr++) {
+    if (rr === 0 || cambi[rr]) {
+      const base = rr === 0 ? f : scene[corrente];
+      scene.push(scenaDi({ ...base, ...(rr ? cambi[rr] : {}) }));
+      corrente = scene.length - 1;
+    }
+    passi.push({ k, r: rr, s: corrente });
+  }
+  fermate.push({ f, el });
+}
 
 function mostraScheda(el, rr, ritardo, istantaneo) {
-  const targa = el.querySelector('.targa');
+  const targa = el.querySelector('.pannello');
   if (targa && !targa._vis) {
     targa._vis = true;
     gsap.killTweensOf(targa);
@@ -222,7 +280,7 @@ function mostraScheda(el, rr, ritardo, istantaneo) {
   });
 }
 function nascondiScheda(el, istantaneo) {
-  const targa = el.querySelector('.targa');
+  const targa = el.querySelector('.pannello');
   if (targa) { targa._vis = false; gsap.killTweensOf(targa); gsap.to(targa, { opacity: 0, x: -24, duration: istantaneo ? 0 : 0.45, ease: EASE }); }
   el.querySelectorAll('[data-r]').forEach((n) => { n._vis = false; gsap.killTweensOf(n); gsap.to(n, { opacity: 0, duration: istantaneo ? 0 : 0.4, ease: EASE }); });
 }
@@ -373,7 +431,6 @@ function avviaRespiro(frazione) {
   tieniVivo(16.5);
 }
 const aggiornaSito = () => { renderer.shadowMap.needsUpdate = true; sporco = true; if (foresta) foresta.uSito.value = sito.locale.visible ? sito.locale.scale.y : 0; };
-const regiaDiRender = (nome) => Object.values(PASSI_FOTO).find((x) => x.render && x.render.nome === nome);
 
 function vola(arrivo, istantaneo, opz = {}) {
   if (voloAttivo) voloAttivo.kill();
@@ -453,7 +510,8 @@ function aggiornaLuce() {
   // le nuvole si vedono solo da in alto
   if (NU) {
     const altKm = (camera.position.distanceTo(CENTRO) - R) / KM;
-    NU.uNuvoleAlfa.value = THREE.MathUtils.smoothstep(altKm, 140, 650);
+    // a media quota restano velate (da vicino un banco pieno sembra una macchia): piene solo dallo spazio
+    NU.uNuvoleAlfa.value = THREE.MathUtils.smoothstep(altKm, 140, 650) * (0.62 + 0.38 * THREE.MathUtils.smoothstep(altKm, 1600, 6000));
     nuvole.visible = NU.uNuvoleAlfa.value > 0.001;
   }
 }
@@ -471,94 +529,98 @@ function puntoSchermo(v) {
   return [q.x * 0.5 + 0.5, q.y * 0.5 + 0.5];
 }
 
+/** Cambia camera, render, sito, segnaposti e rotte. Restituisce dopo quanto far comparire il testo. */
+function cambiaScena(regia, prima, avanti, istantaneo) {
+  const arrivo = posaDi(regia);
+  const nomeR = regia.render || null, nomeV = renderMondo.attuale;
+  const RN = nomeR ? RENDER_MONDO[nomeR] : null, RV = nomeV ? RENDER_MONDO[nomeV] : null;
+  const agganciaV = RV ? RV.aggancio : null, agganciaN = RN ? RN.aggancio : null;   // render a terra
+  const respiroN = RN ? RN.respiro ?? 0.035 : 0;
+  const ferma = !!prima && !nomeR && !nomeV && JSON.stringify(prima.camera) === JSON.stringify(regia.camera);
+  let durata = 0, ritR = 0;
+  if (!istantaneo && nomeV && nomeR) {
+    // da un render all'altro: niente mondo in mezzo, si entra nel nuovo mentre il vecchio avanza e si dissolve
+    ritR = 0.1;
+    if (nomeV !== nomeR) {
+      renderMondo.mostra(nomeR, { ritardo: ritR, durata: 1.8, entrata: 'schermo', uscita: 'schermo', camera, pronto: () => avviaRespiro(respiroN) });
+      vola(arrivo, true, {});
+      if (respiro) { respiro.kill(); respiro = null; }
+    }
+    durata = 0.4;
+  } else if (!istantaneo && nomeR && agganciaN) {
+    // dal mondo dentro una foto ripresa a terra: niente volo, la foto entra davanti alla vista di adesso
+    ritR = 0.1;
+    renderMondo.mostra(nomeR, { ritardo: ritR, durata: 1.9, entrata: 'schermo', pronto: () => { vola(arrivo, true, { respiro: respiroN }); } });
+    durata = 0.4;
+  } else {
+    if (nomeV && !istantaneo) {
+      renderMondo.mostra(null, { uscita: agganciaV ? 'schermo' : 'mondo', camera });
+      if (agganciaV) st = { ...posaDi({ camera: agganciaV, sole: regia.sole }) };
+    }
+    durata = ferma ? 0 : vola(arrivo, istantaneo, { ...(avanti ? regia.volo : {}), respiro: nomeR && !agganciaN ? respiroN : 0 });
+    if (nomeR) {
+      ritR = istantaneo ? 0 : Math.max(0, durata - 1.15);
+      renderMondo.mostra(nomeR, { istantaneo, ritardo: ritR, durata: 2.1, entrata: 'mondo' });
+    } else if (istantaneo) renderMondo.mostra(null, { istantaneo });
+  }
+  tieniVivo(durata + 1);
+
+  // i voli diretti Roma/Milano → Cancún: si disegnano all'arrivo, poi restano finché la fermata li vuole
+  const conRotte = !!regia.rotte;
+  rotte.forEach((x) => {
+    gsap.killTweensOf(x);
+    if (conRotte && (!prima || !prima.rotte) && !istantaneo) {
+      x._alfa = 1; x.alfa(1); x.progresso(0); x._p = 0;
+      gsap.to(x, { _p: 1, duration: 3.4, delay: Math.max(0.2, durata * 0.55), ease: 'power2.inOut', onUpdate: () => { x.progresso(x._p); sporco = true; } });
+      tieniVivo(durata + 4);
+    } else {
+      if (conRotte) x.progresso(1);
+      const al = conRotte ? 1 : 0;
+      if (istantaneo) { x._alfa = al; x.alfa(al); } else gsap.to(x, { _alfa: al, duration: 1, ease: EASE, onUpdate: () => { x.alfa(x._alfa); sporco = true; } });
+    }
+  });
+  // il render del club sulla costa compare solo quando ci si va (da lontano sembrerebbe una toppa)
+  const suClub = !!(regia.camera && regia.camera.tappa === 'club');
+  if (drappo) gsap.to(drappo.material.uniforms.uAlfa, { value: suClub ? 1 : 0, duration: istantaneo ? 0 : suClub ? 1.2 : 0.8, ease: EASE, overwrite: 'auto' });
+  sito.imposta({ lotti: 0, colori: 0, ...(regia.sito || {}) }, istantaneo);
+  const conSito = !!(regia.sito && regia.sito.visibile);
+  sito.mostra(conSito, { istantaneo, ritardo: conSito ? Math.max(0, durata - 2.0) : 0, aggiorna: aggiornaSito });
+  mostraLuoghi(nomeR ? [] : regia.luoghi, istantaneo, Math.max(0.3, durata - 0.9));
+  gsap.to(credito, { autoAlpha: nomeR ? 0 : 1, duration: istantaneo ? 0 : 0.8, ease: EASE });
+
+  let ritardoTesto = istantaneo ? 0 : Math.max(0.3, durata - 1.1);
+  if (nomeR) { tieniVivo(ritR + 2.6); if (!istantaneo) ritardoTesto = ritR + 1.4; } else tieniVivo(1.4);
+  // "Render illustrativo" sui render (non sulle foto vere)
+  const conEtichetta = (!!nomeR && RENDER_IMG.has(nomeR)) || (suClub && !nomeR);
+  gsap.to(etichettaRender, { autoAlpha: conEtichetta ? 1 : 0, duration: istantaneo ? 0 : 0.8, delay: conEtichetta && !istantaneo ? ritardoTesto : 0, ease: EASE });
+  return ritardoTesto;
+}
+
 function vai(i, { istantaneo = false } = {}) {
   i = Math.max(0, Math.min(passi.length - 1, i));
   if (i === passoAttuale) return;
   if (esplora.attiva) esciEsplora(true);
   const da = passi[passoAttuale], a = passi[i];
+  const avanti = !da || i > passoAttuale;
   passoAttuale = i;
-  const p = TAPPE.passi[a.k], regia = PASSI_FOTO[p.id] || {};
-  const nuovo = !da || da.k !== a.k;
-  if (nuovo) {
-    const avanti = !da || a.k > da.k;
-    const daItalia = da && TAPPE.passi[da.k].id === 'domanda';
-    const conRotta = !!regia.rotte && avanti && daItalia && !istantaneo;
-    const arrivo = posaDi(regia);
-    if (regia.rotte && !conRotta) rotte.forEach((x) => { x.progresso(1); });
-    if (conRotta) rotte.forEach((x) => { gsap.killTweensOf(x); x._alfa = 1; x.alfa(1); x.progresso(0); });
-    // i render: dove si arriva e da dove si parte
-    const nomeR = regia.render && regia.render.nome ? regia.render.nome : null;
-    const nomeV = renderMondo.attuale;
-    const agganciaV = nomeV ? regiaDiRender(nomeV).render.aggancio : null;   // render a terra: si riparte dall'alto
-    const agganciaN = nomeR ? regia.render.aggancio : null;
-    const traRender = !istantaneo && !!nomeV && !!nomeR;
-    const respiroN = nomeR ? regia.render.respiro ?? 0.035 : 0;
-    let durata, ritR = 0;
-    if (traRender) {
-      // da un render all'altro: niente mondo in mezzo, si entra nel nuovo mentre il vecchio avanza e si dissolve
-      ritR = 0.1;
-      renderMondo.mostra(nomeR, { ritardo: ritR, durata: 1.8, entrata: 'schermo', uscita: 'schermo', camera, pronto: () => avviaRespiro(respiroN) });
-      vola(arrivo, true, {});
-      if (respiro) { respiro.kill(); respiro = null; }
-      durata = 0.4;
-    } else {
-      if (nomeV && !istantaneo) {
-        renderMondo.mostra(null, { uscita: agganciaV ? 'schermo' : 'mondo', camera });
-        if (agganciaV) st = { ...posaDi({ ...regiaDiRender(nomeV), camera: agganciaV }) };
-      }
-      const meta = agganciaN && !istantaneo ? posaDi({ ...regia, camera: agganciaN }) : arrivo;
-      durata = vola(meta, istantaneo, {
-        ...(avanti ? regia.volo : {}),
-        progresso: conRotta ? (f) => rotte.forEach((x, k) => x.progresso(Math.min(1, f * 1.04 - k * 0.02))) : null,
-        respiro: nomeR && !agganciaN ? respiroN : 0,
-      });
-      if (nomeR) {
-        ritR = istantaneo ? 0 : Math.max(regia.render.ritardo || 0, durata - (agganciaN ? 0.5 : 1.15));
-        renderMondo.mostra(nomeR, {
-          istantaneo, ritardo: ritR, durata: agganciaN ? 1.8 : 2.1, entrata: agganciaN ? 'schermo' : 'mondo',
-          pronto: agganciaN && !istantaneo ? () => { vola(arrivo, true, { respiro: respiroN }); } : null,
-        });
-      } else if (istantaneo) renderMondo.mostra(null, { istantaneo });
-    }
-    tieniVivo(durata + 1);
-    const alfaRotte = regia.rotte ? 1 : 0;
-    if (!conRotta) {
-      rotte.forEach((x) => gsap.to(x, {
-        _alfa: alfaRotte, duration: istantaneo ? 0 : 1, ease: EASE, overwrite: 'auto',
-        onUpdate: () => { x.alfa(x._alfa); sporco = true; },
-      }));
-      if (istantaneo) rotte.forEach((x) => { x._alfa = alfaRotte; x.alfa(alfaRotte); });
-    }
-    // il render del club sulla costa compare solo quando ci si va (da lontano sembrerebbe una toppa)
-    if (drappo) {
-      const suClub = regia.camera && regia.camera.tappa === 'club';
-      gsap.to(drappo.material.uniforms.uAlfa, { value: suClub ? 1 : 0, duration: istantaneo ? 0 : suClub ? 1.2 : 0.8, ease: EASE, overwrite: 'auto' });
-    }
-    sito.imposta({ lotti: 0, colori: 0, ...(regia.sito || {}) }, istantaneo);
-    const conSito = !!(regia.sito && regia.sito.visibile);
-    sito.mostra(conSito, { istantaneo, ritardo: conSito ? Math.max(0, durata - 2.0) : 0, aggiorna: aggiornaSito });
-    mostraLuoghi(regia.luoghi, istantaneo, Math.max(0.3, durata - 0.9));
-    gsap.to(credito, { autoAlpha: regia.credito ? 1 : 0, duration: istantaneo ? 0 : 0.8, ease: EASE });
-
-    let ritardoTesto = istantaneo ? 0 : Math.max(0.3, durata - 1.1);
-    if (nomeR) { tieniVivo(ritR + 2.6); if (!istantaneo) ritardoTesto = ritR + 1.4; } else tieniVivo(1.4);
-    const conEtichetta = !!nomeR || (regia.camera && regia.camera.tappa === 'club');
-    gsap.to(etichettaRender, { autoAlpha: conEtichetta ? 1 : 0, duration: istantaneo ? 0 : 0.8, delay: conEtichetta && !istantaneo ? ritardoTesto : 0, ease: EASE });
-
-    const el = schede[a.k];
-    if (schedaAttuale && schedaAttuale !== el) {
+  const f = fermate[a.k].f;
+  let ritardo = 0;
+  if (!da || da.s !== a.s) ritardo = cambiaScena(scene[a.s], da ? scene[da.s] : null, avanti, istantaneo);
+  const el = fermate[a.k].el;
+  if (schedaAttuale !== el) {
+    if (schedaAttuale) {
       const vecchia = schedaAttuale;
       nascondiScheda(vecchia, istantaneo);
       gsap.delayedCall(istantaneo ? 0 : 0.5, () => { if (schedaAttuale !== vecchia) vecchia.style.visibility = 'hidden'; });
     }
     schedaAttuale = el;
     el.style.visibility = 'visible';
-    mostraScheda(el, a.r, ritardoTesto, istantaneo);
+    mostraScheda(el, a.r, ritardo, istantaneo);
   } else {
-    mostraScheda(schede[a.k], a.r, 0, istantaneo);
+    mostraScheda(el, a.r, istantaneo || !da || da.s === a.s ? 0 : 0.5, istantaneo);
   }
-  hud.textContent = `${a.k + 1}/${TAPPE.passi.length} · ${p.id}${a.r ? ` (${a.r + 1})` : ''}${qualita.livello ? ` · q${qualita.livello}` : ''}`;
-  document.body.dataset.passo = p.id;
+  hud.textContent = `${a.k + 1}/${fermate.length} · ${f.id}${a.r ? ` (${a.r + 1})` : ''} · ${i + 1}/${passi.length}${qualita.livello ? ` · q${qualita.livello}` : ''}`;
+  document.body.dataset.passo = f.id;
 }
 
 // ───────────────────────────── esplorazione (E): vicino a SOMO giri, avvicini, clicchi un lotto
@@ -593,7 +655,7 @@ function esciEsplora(istantaneo = false) {
   palco.classList.remove('esplora');
   gsap.to(schedaLotto, { autoAlpha: 0, duration: 0.3, ease: EASE });
   gsap.to([livello, '#etichette'], { autoAlpha: 1, duration: istantaneo ? 0 : 0.6, ease: EASE });
-  const regia = PASSI_FOTO[TAPPE.passi[passi[passoAttuale].k].id] || {};
+  const regia = scene[passi[passoAttuale].s];
   sito.imposta({ lotti: 0, colori: 0, ...(regia.sito || {}) }, istantaneo);
   sito.mostra(!!(regia.sito && regia.sito.visibile), { istantaneo, aggiorna: aggiornaSito });
   st = qui;
@@ -670,7 +732,7 @@ function ciclo() {
 
 // ───────────────────────────── caricamento
 
-const RENDER = [...new Set(Object.values(PASSI_FOTO).map((x) => x.render?.nome).filter(Boolean))];
+const RENDER = Object.keys(RENDER_MONDO);
 const SOMO_T = { sat: 'somo', livello: 'dzilam', segmenti: 420, onde: 0.1, dettaglio: 1 };
 
 async function carica() {
@@ -714,6 +776,11 @@ async function carica() {
       immagine(`profondita/${n}.png`).then((x) => { im[`p:${n}`] = x; })]),
     pFont,
   ]);
+  // il QR della chiusura (WhatsApp, o la prenotazione se c'è il link)
+  const qr = await preparaQR(CONTATTI);
+  livello.querySelectorAll('.qr').forEach((q) => { if (!q.querySelector('svg')) q.insertAdjacentHTML('afterbegin', qr); });
+  // le stampe nei pannelli (documenti, permessi, foto dei lavori…): pronte prima di partire
+  await Promise.all([...livello.querySelectorAll('img')].map((x) => (x.decode ? x.decode().catch(() => {}) : null)));
   await new Promise((ok) => setTimeout(ok, 0));
   RUM.uRumore.value = rumoreNuvole(64);
   avanza();
@@ -846,15 +913,13 @@ async function carica() {
   rif.club = drappo.getWorldPosition(new THREE.Vector3());
 
   // ── i render nel mondo: ognuno nel punto da cui è ripreso (la stessa inquadratura del suo passo)
-  for (const regia of Object.values(PASSI_FOTO)) {
-    const r = regia.render;
-    if (!r || !r.nome || renderMondo.voci[r.nome]) continue;
+  for (const [nome, r] of Object.entries(RENDER_MONDO)) {
     const c = camera.clone();
     c.clearViewOffset();
-    posaCamera(posaDi(regia), c);
+    posaCamera(posaDi({ camera: r.camera, sole: SOLE_SOMO }), c);
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
-    renderMondo.aggiungi(r.nome, im[`r:${r.nome}`], im[`p:${r.nome}`], c, { ...r, quotaSuolo: r.quotaSuolo ?? rif.somo.y });
+    renderMondo.aggiungi(nome, im[`r:${nome}`], im[`p:${nome}`], c, { ...r, quotaSuolo: r.quotaSuolo ?? rif.somo.y });
   }
 
   // ── ombre sul sito (si ricalcolano solo se il sole cambia)
@@ -883,7 +948,7 @@ async function carica() {
 
 window.__somo = {
   pronto: carica().catch((e) => { console.error(e); $('#caricamento-testo').textContent = `Errore: ${e.message}`; throw e; }),
-  passi: () => passi.map((p) => ({ c: p.k, s: 0, r: p.r, id: TAPPE.passi[p.k].id, capitolo: 'tappe' })),
+  passi: () => passi.map((p) => ({ c: p.k, s: 0, r: p.r, id: fermate[p.k].f.id, capitolo: 'viaggio' })),
   vai: (i, istantaneo = false) => { vai(i, { istantaneo }); },
   tempoManuale: () => {
     if (orologioManuale !== null) return;

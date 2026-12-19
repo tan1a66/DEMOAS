@@ -187,7 +187,7 @@ export default {
           id: 'risposte', tipo: 'dati',
           titolo: 'Le risposte che ti servono',
           voci: [
-            { etichetta: 'Domanda turistica', valore: '2,19 milioni', testo: 'di visitatori con pernottamento tra gennaio e ottobre 2025; luglio, record con un *+20,2%*' },
+            { etichetta: 'Domanda turistica', valore: '2,67 milioni', testo: 'di turisti nello Yucatán nel 2025, *+11,3%* sul 2024' },
             { etichetta: 'Collegamenti', valore: 'Voli diretti', testo: 'da Roma e Milano per Cancún o Città del Messico, e collegamenti con Mérida' },
             { etichetta: 'Istituzioni', valore: 'Catasto · Registro · Notai', testo: 'Proprietà privata' },
             { etichetta: 'Contesto', valore: 'Costa del Golfo', testo: 'accanto alla riserva statale di Dzilam de Bravo, senza sargasso' },
@@ -605,38 +605,16 @@ export default {
 };
 
 // ───────────────────────────────────────────────────────────────────────────────
-// PEZZO CAMPIONE del nuovo viaggio (index.html): 12 clic, dall'arrivo a SOMO all'offerta.
+// Il viaggio (index.html): l'ordine delle fermate è in src/viaggio.js; qui i testi dell'apertura.
 
-// ───────────────────────────── Le tappe (pezzo campione, versione 3D): src/tappe.js, regia in src/regia-tappe.js
+// ───────────────────────────── Apertura del viaggio (src/tappe.js): le altre fermate usano le schermate qui sopra
 export const TAPPE = {
   titolo: 'SOMO · Il viaggio',
   render: 'Render illustrativo',
   credito: 'Immagini satellitari: Sentinel-2 cloudless 2016 · EOX · Copernicus · Nuvole: Solar System Scope (CC BY 4.0)',
   passi: [
     { id: 'arrivo', logo: true, sotto: 'Dzilam de Bravo · Yucatán, Messico' },
-    { id: 'progetto', sopra: '01 — Il progetto', titolo: '200 lotti per cabañas.', testo: 'Tra la giungla e il mare dello Yucatán, a 1 km dal paese.' },
-    { id: 'luogo', titolo: 'Un luogo autentico e unico.', testo: 'Per investitori, viaggiatori e chi ama la natura e il benessere.' },
-    {
-      id: 'bel-progetto', frase: 'Un bel progetto non è sempre un *buon investimento*',
-      testo: 'La domanda non è solo quanto potrebbe crescere, ma cosa dovrebbe succedere perché quella crescita sia possibile', r: 1,
-    },
-    {
-      id: 'domanda', sopra: '02 — Partiamo da casa', titolo: 'Come analizzare un investimento immobiliare all’estero?',
-      tappe: [{ numero: '01', titolo: 'Confrontare' }, { numero: '02', titolo: 'Verificare' }, { numero: '03', titolo: 'Applicare' }], r: 1,
-    },
-    {
-      id: 'yucatan', sopra: '03 — Una meta che cresce', numero: '2,67 mln',
-      testo: 'turisti nello Yucatán nel 2025',
-      dopo: '*+11,3%* sul 2024', fonte: 'Fonte: SEFOTUR', r: 1,
-    },
-    {
-      id: 'disponibilita', sopra: '04 — Disponibilità', numero: '{disponibili}', testo: 'lotti disponibili su 200',
-      legenda: true, aggiornamento: 'Disponibilità al {data}',
-    },
-    { id: 'beach-club', titolo: 'Il Club de Playa.', testo: 'Sul mare del Golfo, con la spiaggia davanti.' },
-    {
-      id: 'prezzo', sopra: '05 — Il prezzo', numero: '154 €', unita: 'al metro quadro',
-      testo: 'Lotto 111 · 234,32 m² = *36.085,28 €*', dopo: 'Riservato ai primi 10 acquirenti', r: 1,
-    },
+    { id: 'progetto', sopra: 'SOMO · Il progetto', titolo: '200 lotti per cabañas.', testo: 'Tra la giungla e il mare dello Yucatán, a 1 km dal paese.' },
+    { id: 'benvenuti', titolo: 'Benvenuti a SOMO.', testo: 'Prima di innamorarci del luogo, impariamo a valutarlo.' },
   ],
 };

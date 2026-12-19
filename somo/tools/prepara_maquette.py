@@ -151,10 +151,10 @@ def rumore(scala, seme):
     return np.asarray(Image.fromarray(g).resize((WF + scala, HF + scala), Image.BICUBIC))[:HF, :WF]
 nz = 0.5 * rumore(2, 1) + 0.3 * rumore(8, 2) + 0.2 * rumore(40, 3) - 0.5
 FOTO = {"fuori": (62, 74, 42), "strada": (214, 202, 172), "cordolo": (229, 221, 200), "lotto": (118, 136, 74),
-        "giardino": (74, 94, 50), "acqua": (44, 92, 86), "parcheggio": (200, 188, 158), "piazza": (228, 220, 200),
-        "gazebo": (216, 205, 178), "club": (228, 220, 200)}
+        "giardino": (74, 94, 50), "acqua": (44, 92, 86), "parcheggio": (200, 188, 158), "piazza": (196, 181, 148),
+        "gazebo": (206, 193, 162), "club": (196, 181, 148)}
 VAR = {"fuori": 30, "strada": 26, "cordolo": 14, "lotto": 40, "giardino": 36, "acqua": 10, "parcheggio": 22,
-       "piazza": 12, "gazebo": 14, "club": 12}
+       "piazza": 22, "gazebo": 16, "club": 22}
 rgb = np.zeros((HF, WF, 3), np.float32)
 for t, c in FOTO.items():
     m = cl == T[t]

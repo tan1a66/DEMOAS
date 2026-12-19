@@ -24,7 +24,8 @@ export const LUCE = {
 // Cielo sereno sopra le tappe (km): le nuvole vere restano tutto intorno.
 export const SERENO = [
   { lon: 12.4, lat: 42.4, raggio: 620, sfuma: 420 },
-  { lon: -88.7, lat: 20.8, raggio: 420, sfuma: 360 },
+  { lon: -88.7, lat: 20.6, raggio: 560, sfuma: 420 },
+  { lon: -90.9, lat: 22.4, raggio: 360, sfuma: 320 },
 ];
 
 // Voli diretti verso Cancún (le rotte si disegnano durante il volo dall'Italia allo Yucatán).
