@@ -1291,6 +1291,9 @@ section[id] {
 .credit a {
   color: inherit;
 }
+.credit--photos + .credit {
+  margin-top: 4px;
+}
 
 .img-missing {
   display: grid;
