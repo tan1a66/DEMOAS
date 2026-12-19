@@ -17,6 +17,16 @@ npm run preview    # prova della build
 
 Aggiungi `?nointro` all'indirizzo per saltare l'intro mentre lavori.
 
+## File HTML unico (da mandare o aprire offline)
+
+```bash
+npm run build:single
+```
+
+Crea `dist/malandrino-demo.html` (circa 3,5 MB): un solo file con immagini, stili, animazioni e font
+incorporati. Si apre con un doppio clic e funziona anche senza internet. Per il cliente al telefono
+resta più comodo il link Vercel.
+
 ## Pubblicazione su Vercel
 
 Il sito sta nella cartella `malandrino/` del repository: su Vercel imposta

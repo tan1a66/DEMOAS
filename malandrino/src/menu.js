@@ -7,7 +7,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CATEGORIES, MENU } from './data/menu.js';
 import { itemOrderUrl } from './config.js';
-import { img } from './img.js';
+import { img, srcset, url } from './img.js';
 
 const WA_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.2 21.8l5.1-1.3A9.7 9.7 0 1 0 12 2.2zm0 17.7a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8.9c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1l-.5-.2z"/></svg>';
@@ -17,14 +17,14 @@ const pad = (n) => String(n).padStart(2, '0');
 function cardHTML(item, i, total) {
   const meta = [`<span class="num">Nº ${pad(i + 1)}</span>`];
   if (item.especialidad)
-    meta.push(`<span class="star"><img src="/img/logo-360.webp" width="20" height="20" alt="">★ Especialidad de la casa</span>`);
+    meta.push(`<span class="star"><img src="${url('logo', 360)}" width="20" height="20" alt="">★ Especialidad de la casa</span>`);
   if (item.vegetariano) meta.push('<span class="veg">Vegetariano</span>');
   return `
   <li class="card" data-id="${item.id}" aria-roledescription="tarjeta" aria-label="${i + 1} de ${total}: ${item.nombre}">
     <div class="card-visual">
       <div class="card-photo">
         <figure class="photo">${img(`menu-${item.id}`, { sizes: '(min-width: 960px) 30vw, 68vw', alt: `${item.nombre}, foto del producto`, lazy: i > 1 })}</figure>
-        ${item.especialidad ? `<span class="seal" aria-hidden="true"><img src="/img/sello-cera-320.webp" srcset="/img/sello-cera-160.webp 160w, /img/sello-cera-320.webp 320w" sizes="120px" width="320" height="320" alt="" decoding="async"></span>` : ''}
+        ${item.especialidad ? `<span class="seal" aria-hidden="true"><img src="${url('sello-cera', 320)}" srcset="${srcset('sello-cera')}" sizes="120px" width="320" height="320" alt="" decoding="async"></span>` : ''}
       </div>
       <div class="card-char" aria-hidden="true"><figure class="char-photo">${img(`personaje-${item.id}`, { sizes: '(min-width: 960px) 22vw, 44vw', lazy: i > 1 })}</figure></div>
     </div>
