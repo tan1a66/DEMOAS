@@ -1,0 +1,59 @@
+{
+ "_nota": "Generato da tools/scarica_globo.py. Sentinel-2 cloudless 2016 (EOX, CC BY 4.0); nuvole Solar System Scope (CC BY 4.0).",
+ "strati": {
+  "mondo": {
+   "file": "globo/mondo.jpg",
+   "acqua": "globo/mondo-acqua.png",
+   "riquadro": [
+    -180,
+    -90,
+    180,
+    90
+   ],
+   "larghezza": 4096,
+   "altezza": 2048
+  },
+  "europa": {
+   "file": "globo/europa.jpg",
+   "acqua": "globo/europa-acqua.png",
+   "riquadro": [
+    -12,
+    29,
+    40,
+    58
+   ],
+   "larghezza": 4096,
+   "altezza": 3127
+  },
+  "messico": {
+   "file": "globo/messico.jpg",
+   "acqua": "globo/messico-acqua.png",
+   "riquadro": [
+    -100,
+    12,
+    -74,
+    31
+   ],
+   "larghezza": 3584,
+   "altezza": 2795
+  },
+  "dzilam": {
+   "file": "globo/dzilam.jpg",
+   "acqua": "globo/dzilam-acqua.png",
+   "riquadro": [
+    -89.75,
+    20.85,
+    -87.95,
+    21.85
+   ],
+   "larghezza": 2560,
+   "altezza": 1516
+  }
+ },
+ "nuvole": {
+  "file": "globo/nuvole.jpg",
+  "larghezza": 4096,
+  "altezza": 2048,
+  "credito": "Nuvole: Solar System Scope (CC BY 4.0)"
+ }
+}

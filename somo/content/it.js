@@ -611,7 +611,7 @@ export default {
 export const TAPPE = {
   titolo: 'SOMO · Il viaggio',
   render: 'Render illustrativo',
-  credito: 'Immagini satellitari: Sentinel-2 cloudless 2016 · EOX · Copernicus',
+  credito: 'Immagini satellitari: Sentinel-2 cloudless 2016 · EOX · Copernicus · Nuvole: Solar System Scope (CC BY 4.0)',
   passi: [
     { id: 'arrivo', logo: true, sotto: 'Dzilam de Bravo · Yucatán, Messico' },
     { id: 'progetto', sopra: '01 — Il progetto', titolo: '200 lotti per cabañas.', testo: 'Tra la giungla e il mare dello Yucatán, a 1 km dal paese.' },
@@ -625,9 +625,9 @@ export const TAPPE = {
       tappe: [{ numero: '01', titolo: 'Confrontare' }, { numero: '02', titolo: 'Verificare' }, { numero: '03', titolo: 'Applicare' }], r: 1,
     },
     {
-      id: 'yucatan', sopra: '03 — Yucatán · domanda turistica', numero: '2,19 mln',
-      testo: 'visitatori con pernottamento, gennaio–ottobre 2025',
-      dopo: 'Luglio: record, *+20,2%*', fonte: 'Fonti: SEFOTUR, Observatorio Turístico de Yucatán', r: 1,
+      id: 'yucatan', sopra: '03 — Una meta che cresce', numero: '2,67 mln',
+      testo: 'turisti nello Yucatán nel 2025',
+      dopo: '*+11,3%* sul 2024', fonte: 'Fonte: SEFOTUR', r: 1,
     },
     {
       id: 'disponibilita', sopra: '04 — Disponibilità', numero: '{disponibili}', testo: 'lotti disponibili su 200',

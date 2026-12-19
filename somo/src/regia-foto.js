@@ -1,42 +1,31 @@
-// Regia del viaggio fotorealistico: dove stanno le tappe sotto il mare di nuvole, la luce del tramonto,
-// dove si mette la camera a ogni passo, quali luoghi si accendono e quale render si apre.
-// I testi sono in content/it.js (TAPPE).
-// Scena: x = est, y = alto, z = sud. A SOMO 1 unità = 100 m; l'Italia e lo Yucatán sono in scala ridotta,
-// ognuno nel suo varco tra le nuvole. Le nuvole stanno tra 10 e 25 unità di quota.
-// camera: { tappa, da, a, sx } con da/a relativi al punto di riferimento della tappa:
-//   'somo' (il centro del sito), 'italia', 'yucatan', 'lotto' (il lotto 111), 'cabana', 'club' (il Club de Playa).
+// Regia del viaggio sul globo: dove si mette la camera a ogni passo, da dove viene il sole, quali luoghi si
+// accendono e quale render si apre. I testi sono in content/it.js (TAPPE).
+// Scena in scala vera (src/globo/geo3d.js): 1 unità = 100 m, x = est, y = alto, z = sud, origine su SOMO.
+// camera:
+//   { tappa, da, a, sx }  vicino a SOMO: da/a in unità relativi al punto di riferimento della tappa:
+//                         'somo' (il centro del sito), 'lotto' (il lotto 111), 'cabana', 'club' (il Club de Playa).
+//   { geo: { lon, lat, km, rotta, incl }, sx }  da lontano: il punto guardato, la distanza in km, la rotta
+//                         (gradi da nord) e l'inclinazione (0 = guarda giù).
+//   { dallAlto: { lon, lat, km, rotta, giu }, sx }  la camera a una quota (km), guarda "giu" gradi sotto l'orizzonte.
 //   sx: spostamento dell'inquadratura (frazione della larghezza, > 0 = il soggetto va a destra).
-// testo: 'targa' (targa di legno a sinistra), 'cielo' (frase grande nel cielo), 'apertura' (logo), 'render'.
+// sole: [azimut, elevazione] nel punto guardato (tra un passo e l'altro si passa con dolcezza).
+// volo: { picco (km, la distanza massima durante il volo), durata (s) }.
+// testo: 'targa', 'cielo' (frase grande nel cielo), 'apertura' (logo), 'render'.
 
-export const SOLE = { azimut: 284, elevazione: 14 };           // luce d'oro del tardo pomeriggio, da ovest-nord-ovest
+export const SOLE_SOMO = [284, 17];           // luce d'oro del tardo pomeriggio, da ovest-nord-ovest
 
 export const LUCE = {
-  sole: '#FFD3A2', intensitaSole: 7.0,
-  ambiente: { zenit: '#5F86B8', orizzonte: '#E9B98F', terra: '#6B6152', alone: '#FFB070' }, intensitaAmbiente: 0.95,
-  esposizione: 0.95,
-  // colori per acqua e nuvole (lineari dopo la conversione)
-  cielo: { zenit: '#6E92C2', orizzonte: '#F2C49A', sole: '#FFD7A8' },
-  nuvole: { sole: '#FFD6A6', cielo: '#9DB3D3', base: '#5E5A6A', nebbia: '#E9C7A6' },
-  nebbia: { colore: '#E9C7A6', densita: 0.0011 },
+  intensitaSole: 10,          // la stessa per la superficie, le nuvole e l'atmosfera
+  esposizione: 1.0,
+  mie: 0.022,                 // foschia (diffusione di Mie al suolo, 1/km)
+  intensitaAmbienteSito: 1.0, // luce del cielo sulle cabañas
 };
 
-export const NUVOLE = { base: 10, cima: 24, copertura: 0.74, scala: 0.017, sigma: 3.2 };
-
-export const TAPPE_FOTO = {
-  somo: {
-    sat: 'somo', livello: 'dzilam', posizione: [0, 0, 0], larghezza: 192, segmenti: 420, scalaAltezza: 0, oceano: false, onde: 0.1, dettaglio: 1,
-    // il varco: sito, paese e spiaggia; le nuvole tornano piene a 2,6 volte
-    varco: { x: 8, z: 6, a: 44, b: 38, anello: 1.8, dentro: 0, bordo: 0.34 },
-  },
-  italia: {
-    sat: 'italia', livello: 'italia', posizione: [1500, 0, -320], larghezza: 60, segmenti: 420, scalaAltezza: 0.00024, oceano: true, onde: 0.05,
-    varco: { x: 0, z: 0, a: 27.5, b: 31.5, anello: 1.14, dentro: 0, bordo: 0.3 },
-  },
-  yucatan: {
-    sat: 'yucatan', livello: 'yucatan', posizione: [330, 0, -90], larghezza: 60, segmenti: 380, scalaAltezza: 0.0009, oceano: true, onde: 0.05,
-    varco: { x: 0, z: 0, a: 31, b: 24.5, anello: 1.18, dentro: 0, bordo: 0.3 },
-  },
-};
+// Cielo sereno sopra le tappe (km): le nuvole vere restano tutto intorno.
+export const SERENO = [
+  { lon: 12.4, lat: 42.4, raggio: 620, sfuma: 420 },
+  { lon: -88.7, lat: 20.8, raggio: 420, sfuma: 360 },
+];
 
 // Voli diretti verso Cancún (le rotte si disegnano durante il volo dall'Italia allo Yucatán).
 export const ROTTE = [
@@ -49,34 +38,47 @@ export const CLUB = { lon: -88.87, larghezza: 3.6 };
 
 export const PASSI_FOTO = {
   arrivo: {
-    camera: { tappa: 'somo', da: [18, 58, 40], a: [3, 0, -4], sx: 0.2 }, testo: 'apertura', credito: true,
+    // in alto sopra la costa, verso nord: il mare, l'orizzonte e la luce d'oro da sinistra; SOMO in basso al centro
+    camera: { geo: { lon: -88.89, lat: 21.47, km: 30, rotta: 0, incl: 74 }, sx: 0 }, sole: SOLE_SOMO, testo: 'apertura', credito: true,
   },
   progetto: {
-    camera: { tappa: 'somo', da: [9, 6.5, 15], a: [-0.4, 0, -0.6], sx: 0.17 }, testo: 'targa', credito: true,
+    // il punto da cui è ripreso il render aereo di SOMO (verso nord, il mare all'orizzonte): ci si scende e il
+    // render si materializza sul terreno
+    camera: { tappa: 'somo', da: [0, 1.2, 6.54], a: [0, 0, 0], sx: 0 }, sole: SOLE_SOMO, testo: 'targa',
+    render: { nome: 'somo-aereo', modo: 'suolo', cielo: 400, centro: [0.5, 0.42], respiro: 0.03 },
   },
   luogo: {
-    camera: { tappa: 'cabana', da: [0.42, 0.2, 0.55], a: [0, 0.04, 0], sx: 0 },
-    render: { nome: 'bungalow-1', entra: -0.08, ritardo: 1.6, da: 'cabana' }, testo: 'render',
+    // giù tra le cabañas, ad altezza d'occhio: il render della cabaña prende il posto della scena
+    camera: { tappa: 'cabana', da: [0.12, 0.017, 0.16], a: [0, 0.035, 0], sx: 0 }, sole: SOLE_SOMO,
+    render: {
+      nome: 'bungalow-1', modo: 'prof', vicino: 0.03, lontano: 0.55, cielo: 3, centro: [0.5, 0.55], respiro: 0.04,
+      // dal mondo ci si arriva (e se ne riparte) da qui, in alto sopra SOMO: a terra il mondo non si guarda
+      aggancio: { tappa: 'somo', da: [0, 45, 55], a: [0, 0, -4] },
+    }, testo: 'render',
   },
   'bel-progetto': {
-    camera: { tappa: 'somo', da: [30, 62, 120], a: [-30, 44, -60], sx: 0 }, render: { nome: null, esce: -0.1 }, testo: 'cielo',
+    // in alto sopra lo Yucatán: la curva della Terra, l'atmosfera azzurra e lo spazio, lo sguardo verso l'Atlantico
+    camera: { dallAlto: { lon: -89.6, lat: 19.9, km: 420, rotta: 52, giu: 12 }, sx: 0 }, sole: [255, 24],
+    testo: 'cielo',
   },
   domanda: {
-    camera: { tappa: 'italia', da: [16, 74, 66], a: [1, 0, 3], sx: 0.22 }, luoghi: ['roma', 'milano'], testo: 'targa', credito: true,
+    camera: { geo: { lon: 12.2, lat: 42.1, km: 2350, rotta: 0, incl: 14 }, sx: 0.22 }, sole: [228, 34],
+    luoghi: ['roma', 'milano'], testo: 'targa', credito: true,
   },
   yucatan: {
-    camera: { tappa: 'yucatan', da: [14.2, 55, 35.7], a: [12, 0, -5], sx: 0.25 }, rotte: true,
+    camera: { geo: { lon: -88.25, lat: 20.75, km: 1180, rotta: 0, incl: 18 }, sx: 0.25 }, sole: [265, 30],
+    volo: { picco: 24000, durata: 8.5 }, rotte: true,
     luoghi: ['merida', 'cancun', 'dzilam', 'golfo', 'caraibi'], testo: 'targa', credito: true,
   },
   disponibilita: {
-    camera: { tappa: 'somo', da: [3.5, 5.2, 7.6], a: [0.2, 0, 0.2], sx: 0.18 }, sito: { lotti: 1, colori: 1 }, testo: 'targa', credito: true,
+    camera: { tappa: 'somo', da: [3.5, 5.2, 7.6], a: [0.2, 0, 0.2], sx: 0.18 }, sole: SOLE_SOMO, sito: { lotti: 1, colori: 1, visibile: 1 }, testo: 'targa', credito: true,
   },
   'beach-club': {
-    camera: { tappa: 'club', da: [0.28, 3.3, 0], a: [0, 0, 0], sx: 0 }, sito: { lotti: 0 },
-    render: { nome: 'beach-club-alto', entra: 0.04, ritardo: 2.2 }, testo: 'render',
+    camera: { tappa: 'club', da: [0.28, 3.3, 0], a: [0, 0, 0], sx: 0 }, sole: SOLE_SOMO, sito: { lotti: 0, visibile: 1 },
+    testo: 'render',
   },
   prezzo: {
-    camera: { tappa: 'lotto', da: [1.5, 1.9, 1.7], a: [0, 0, 0], sx: 0.2 }, sito: { lotti: 1, colori: 0, evidenzia: [111] },
-    render: { nome: null, esce: -0.08 }, testo: 'targa', credito: true,
+    camera: { tappa: 'lotto', da: [1.5, 1.9, 1.7], a: [0, 0, 0], sx: 0.2 }, sole: SOLE_SOMO, sito: { lotti: 1, colori: 0, evidenzia: [111], visibile: 1 },
+    testo: 'targa', credito: true,
   },
 };

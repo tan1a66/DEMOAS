@@ -1,6 +1,6 @@
-// Il viaggio fotorealistico: terreno vero (rilievo e immagini satellitari Sentinel-2) sotto un mare di nuvole
-// volumetriche al tramonto. La camera vola da una tappa all'altra attraverso le nuvole: SOMO, l'Italia, la rotta
-// diretta fino a Cancún, lo Yucatán, di nuovo SOMO con le cabañas, i lotti, il Club de Playa e il lotto di riferimento.
+// Il viaggio sul globo: una Terra sola, in scala vera, con le immagini satellitari di tutto il mondo, l'atmosfera
+// e le nuvole vere. Si parte da SOMO, si sale fino a vedere la curva della Terra, si vola sull'Italia, poi sul
+// globo intero fino allo Yucatán seguendo le rotte dirette, e si torna giù su SOMO: le cabañas, i lotti, il club.
 // Testi: content/it.js (TAPPE). Regia: src/regia-foto.js. Tasti: → ← spazio, F schermo intero, H aiuto, E esplora.
 import '@fontsource/cormorant-garamond/latin-400.css';
 import '@fontsource/cormorant-garamond/latin-500.css';
@@ -15,17 +15,26 @@ import gsap from 'gsap';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { risorsa } from './risorse.js';
 import { campionatore } from './diorama.js';
-import { Nuvole } from './foto/nuvole.js';
-import { Composizione, creaCieloGradiente, ambienteGradiente, direzioneSole } from './foto/cielo.js';
+import { rumoreNuvole } from './foto/nuvole.js';
+import { ambienteGradiente } from './foto/cielo.js';
 import { Terreno } from './foto/terreno.js';
 import { SitoFoto, COLORI_LOTTI } from './foto/sito-foto.js';
-import { Render3D } from './render3d.js';
-import { SOLE, LUCE, NUVOLE, TAPPE_FOTO, ROTTE, CLUB, PASSI_FOTO } from './regia-foto.js';
+import { creaForesta } from './foto/foresta.js';
+import { RenderMondo } from './globo/render-mondo.js';
+import { Composizione } from './globo/composizione.js';
+import { R, KM, CENTRO, punto, soleIn } from './globo/geo3d.js';
+import { materialeSuperficie, geometriaGlobo, geometriaToppa, uniformiLuce } from './globo/superficie.js';
+import { creaNuvole, uniformiNuvole, impostaMaschera, QUOTA_NUVOLE } from './globo/nuvole-globo.js';
+import { trasmissione, cielo as radianzaCielo } from './globo/atmosfera.js';
+import { statoDaPunti, statoGeo, statoDaCamera, posaCamera, volo as pianoVolo } from './globo/volo.js';
+import { creaRotta } from './globo/rotte.js';
+import { LUCE, SERENO, ROTTE, CLUB, PASSI_FOTO, SOLE_SOMO } from './regia-foto.js';
 import { LUOGHI, POSIZIONE_SOMO } from './regia.js';
 import { conteggi, dataDisponibilita } from './sito.js';
 import { fmt } from './schermate.js';
 import MAPPE from './data/mappe.json';
 import SAT from './data/satellite.json';
+import GLOBO from './data/globo.json';
 
 const LARGHEZZA = 1920, ALTEZZA = 1080, EASE = 'power3.inOut';
 const moduli = import.meta.glob('../content/*.js', { eager: true });
@@ -45,7 +54,7 @@ $('#marchio').src = risorsa('img/somo-logo-sabbia.svg');
 document.documentElement.style.setProperty('--legno-img', `url("${new URL(risorsa('img/legno.jpg'), location.href).href}")`);
 if (REGISTRA) document.body.classList.add('registrazione');
 
-// ───────────────────────────── scena, luce, cielo
+// ───────────────────────────── scena e luce
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('#scena'), antialias: false, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -57,31 +66,29 @@ renderer.shadowMap.autoUpdate = false;
 renderer.autoClear = false;
 
 const scena = new THREE.Scene();
-scena.fog = new THREE.FogExp2(new THREE.Color(LUCE.nebbia.colore), LUCE.nebbia.densita);
 const camera = new THREE.PerspectiveCamera(34, LARGHEZZA / ALTEZZA, 0.05, 9000);
-const DIR_SOLE = direzioneSole(SOLE.azimut, SOLE.elevazione);
-const cielo = creaCieloGradiente(DIR_SOLE, { zenit: LUCE.cielo.zenit, orizzonte: LUCE.nebbia.colore, opposto: '#C4B2B4', colSole: LUCE.cielo.sole });
-scena.add(cielo);
-const sole = new THREE.DirectionalLight(LUCE.sole, LUCE.intensitaSole);
+// il sole per le cabañas e la vegetazione di SOMO (con le ombre); la superficie della Terra ha la sua luce (LU)
+const sole = new THREE.DirectionalLight(0xffffff, LUCE.intensitaSole);
 sole.castShadow = true;
 sole.shadow.mapSize.set(4096, 4096);
 sole.shadow.bias = -0.0002;
 sole.shadow.normalBias = 0.0015;
 scena.add(sole, sole.target);
 
-const nuvole = new Nuvole();
-const UN = nuvole.uniformi;
-UN.uBase.value = NUVOLE.base; UN.uCima.value = NUVOLE.cima; UN.uCopertura.value = NUVOLE.copertura; UN.uScala.value = NUVOLE.scala;
-UN.uSigma.value = NUVOLE.sigma;
-UN.uSole.value.copy(DIR_SOLE);
-UN.uColSole.value.set(LUCE.nuvole.sole); UN.uColCielo.value.set(LUCE.nuvole.cielo);
-UN.uColBase.value.set(LUCE.nuvole.base); UN.uColNebbia.value.set(LUCE.nebbia.colore);
+const LU = uniformiLuce();
+LU.uIntSole.value = LUCE.intensitaSole;
+LU.uMie.value = LUCE.mie;
+const RUM = { uRumore: { value: null }, uTempo: { value: 0 } };
+let NU = null;
 const composizione = new Composizione();
-const render3d = new Render3D();
+composizione.uniformi.uIntSole.value = LUCE.intensitaSole;
+composizione.uniformi.uMie.value = LUCE.mie;
+const renderMondo = new RenderMondo();
+const rotte = [];
 
 // ───────────────────────────── palco 1920×1080 e qualità adattiva
 
-let sporco = true, rapportoMax = 1.25, conNuvole = true;
+let sporco = true, rapportoMax = 1.25;
 function adatta() {
   const scala = Math.min(innerWidth / LARGHEZZA, innerHeight / ALTEZZA);
   palco.style.transform = `translate(${(innerWidth - LARGHEZZA * scala) / 2}px, ${(innerHeight - ALTEZZA * scala) / 2}px) scale(${scala})`;
@@ -89,25 +96,22 @@ function adatta() {
   renderer.setSize(LARGHEZZA, ALTEZZA, false);
   const v = renderer.getDrawingBufferSize(new THREE.Vector2());
   composizione.dimensiona(v.x, v.y);
-  nuvole.dimensiona(v.x, v.y);
+  rotte.forEach((r) => r.risoluzione(v.x, v.y));
   sporco = true;
 }
 addEventListener('resize', adatta);
 
-// Se il Mac fatica (più di ~24 ms per fotogramma in movimento), si abbassa prima la risoluzione delle nuvole,
-// poi quella della scena. Non si torna indietro durante la presentazione: niente sbalzi.
+// Se il Mac fatica (più di ~24 ms per fotogramma in movimento) si abbassa la risoluzione, una volta per tutte.
 const qualita = { tempi: [], livello: 0 };
 function misura(dt) {
-  if (REGISTRA || qualita.livello >= 3 || dt > 200) return;
+  if (REGISTRA || qualita.livello >= 2 || dt > 200) return;
   qualita.tempi.push(dt);
   if (qualita.tempi.length < 40) return;
   const media = qualita.tempi.reduce((a, b) => a + b, 0) / qualita.tempi.length;
   qualita.tempi.length = 0;
   if (media < 24) return;
   qualita.livello++;
-  if (qualita.livello === 1) nuvole.risoluzione = 0.4;
-  if (qualita.livello === 2) { nuvole.risoluzione = 0.33; rapportoMax = 1.0; }
-  if (qualita.livello === 3) { nuvole.risoluzione = 0.28; rapportoMax = 0.85; }
+  rapportoMax = qualita.livello === 1 ? 1.0 : 0.8;
   adatta();
 }
 
@@ -223,51 +227,13 @@ function nascondiScheda(el, istantaneo) {
   el.querySelectorAll('[data-r]').forEach((n) => { n._vis = false; gsap.killTweensOf(n); gsap.to(n, { opacity: 0, duration: istantaneo ? 0 : 0.4, ease: EASE }); });
 }
 
-// ───────────────────────────── le tappe
 
-const terreni = {};
+// ───────────────────────────── SOMO: il sito sul terreno e il render del club sulla costa
+
 const sito = new SitoFoto();
-const rif = {};                                  // punti di riferimento della camera (mondo)
-let drappo = null;                               // il render del Club de Playa appoggiato sulla costa
-const rotte = [];
+const rif = {};                                  // punti di riferimento della camera vicino a SOMO
+let drappo = null, nuvole = null, foresta = null;
 
-function creaOceano() {
-  // il mare aperto sotto il mare di nuvole, ovunque non ci sia una tappa
-  const U = {
-    uTempo: UN.uTempo, uRumore: UN.uRumore, uSoleDir: { value: DIR_SOLE },
-    uZenit: { value: new THREE.Color(LUCE.cielo.zenit) }, uOrizzonte: { value: new THREE.Color(LUCE.nebbia.colore) },
-    uColSoleA: { value: new THREE.Color(LUCE.cielo.sole) }, uFondo: { value: new THREE.Color('#0b2f4c').multiplyScalar(0.8) },
-    fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 },
-  };
-  const m = new THREE.ShaderMaterial({
-    uniforms: U, fog: true,
-    vertexShader: /* glsl */ `varying vec3 vM; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vM = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */ `precision highp sampler3D;
-      uniform sampler3D uRumore; uniform float uTempo, fogDensity;
-      uniform vec3 uSoleDir, uZenit, uOrizzonte, uColSoleA, uFondo, fogColor;
-      varying vec3 vM;
-      void main() {
-        vec3 V = normalize(cameraPosition - vM);
-        float dist = length(cameraPosition - vM);
-        vec3 o = texture(uRumore, vec3(vM.xz * 0.05, uTempo * 0.02)).rgb - 0.5;
-        float k = 0.06 / (1.0 + dist * 0.004);
-        vec3 N = normalize(vec3(o.x * k, 1.0, o.y * k));
-        float fres = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
-        vec3 R = reflect(-V, N);
-        vec3 c = mix(uFondo, mix(uOrizzonte, uZenit, smoothstep(0.0, 0.5, R.y)), fres);
-        float sp = max(dot(R, uSoleDir), 0.0);
-        c += uColSoleA * (pow(sp, 600.0) * 12.0 + pow(sp, 40.0) * 0.5);
-        float f = 1.0 - exp(-fogDensity * fogDensity * dist * dist);
-        gl_FragColor = vec4(mix(c, fogColor, f), 1.0);
-      }`,
-  });
-  const o = new THREE.Mesh(new THREE.PlaneGeometry(24000, 24000), m);
-  o.rotation.x = -Math.PI / 2;
-  o.position.y = -0.06;
-  return o;
-}
-
-/** Dove finisce la terra a una longitudine della tappa di SOMO, cercando verso nord. */
 function costaA(t, lon) {
   let ultimo = POSIZIONE_SOMO.lat;
   for (let lat = POSIZIONE_SOMO.lat; lat < SAT.tappe.somo.riquadro[3]; lat += 0.0001) {
@@ -333,175 +299,163 @@ function creaDrappo(t, tex) {
   return mesh;
 }
 
-function creaRotta(A, B, lato) {
-  const su = new THREE.Vector3(0, 1, 0);
-  const verso = B.clone().sub(A).setY(0);
-  const L = verso.length();
-  verso.normalize();
-  const fianco = new THREE.Vector3(-verso.z, 0, verso.x).multiplyScalar(lato);
-  const punti = [
-    A.clone(),
-    A.clone().addScaledVector(verso, L * 0.03).addScaledVector(su, 16),
-    A.clone().addScaledVector(verso, L * 0.25).addScaledVector(su, 44).addScaledVector(fianco, L * 0.05),
-    A.clone().addScaledVector(verso, L * 0.55).addScaledVector(su, 52).addScaledVector(fianco, L * 0.06),
-    B.clone().addScaledVector(verso, -L * 0.18).addScaledVector(su, 34).addScaledVector(fianco, L * 0.03),
-    B.clone().addScaledVector(verso, -L * 0.02).addScaledVector(su, 8),
-    B.clone(),
-  ];
-  const curva = new THREE.CatmullRomCurve3(punti, false, 'centripetal');
-  const U = { uProg: { value: 0 }, uAlfa: { value: 0 } };
-  const m = new THREE.ShaderMaterial({
-    uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
-    vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */ `uniform float uProg, uAlfa; varying vec2 vUv;
-      void main() {
-        if (vUv.x > uProg || uAlfa < 0.002) discard;
-        float testa = smoothstep(uProg - 0.025, uProg, vUv.x);
-        vec3 c = vec3(1.0, 0.6, 0.28) * (0.55 + testa * 2.2);
-        gl_FragColor = vec4(c * uAlfa, 1.0);
-      }`,
-  });
-  const tubo = new THREE.Mesh(new THREE.TubeGeometry(curva, 400, 0.2, 8, false), m);
-  tubo.frustumCulled = false;
-  tubo.renderOrder = 6;
-  scena.add(tubo);
-  return { curva, U, tubo };
-}
-
 // ───────────────────────────── segnaposti (Roma, Milano, Cancún, Mérida, Dzilam…)
 
-const TAPPA_DI = { roma: 'italia', milano: 'italia', italia: 'italia' };
 const segnaposti = Object.entries(LUOGHI).map(([id, l]) => {
   const el = document.createElement('div');
   el.className = `marcatore${l.accento ? ' accento' : ''}${l.mare ? ' mare' : ''}`;
   el.innerHTML = `<i></i><span>${l.testo}</span>`;
   el.style.opacity = 0;
   $('#etichette').appendChild(el);
-  return { id, l, el, vis: 0, p: new THREE.Vector3() };
+  const p = punto(l.lon, l.lat, l.mare ? 0 : 0.3);
+  return { id, l, el, vis: 0, p, su: p.clone().sub(CENTRO).normalize() };
 });
 function mostraLuoghi(ids, istantaneo, ritardo = 1.2) {
   const attivi = ids || [];
   for (const s of segnaposti) {
     const on = attivi.includes(s.id);
-    if (on) terreni[TAPPA_DI[s.id] || 'yucatan'].punto(s.l.lon, s.l.lat, s.l.mare ? 0 : 0.05, s.p);
     gsap.to(s, { vis: on ? 1 : 0, duration: istantaneo ? 0 : 0.6, delay: on && !istantaneo ? ritardo : 0, ease: EASE, overwrite: 'auto' });
   }
 }
+const _v = new THREE.Vector3();
 function aggiornaSegnaposti() {
-  const v = new THREE.Vector3();
   for (const s of segnaposti) {
-    s.el.style.opacity = s.vis;
-    if (s.vis < 0.001) continue;
-    v.copy(s.p).project(camera);
-    const x = (v.x * 0.5 + 0.5) * LARGHEZZA, y = (-v.y * 0.5 + 0.5) * ALTEZZA;
+    // dietro la curva della Terra non si vede
+    const sopra = _v.copy(camera.position).sub(s.p).dot(s.su) > 0;
+    const o = sopra ? s.vis : 0;
+    s.el.style.opacity = o;
+    if (o < 0.001) continue;
+    _v.copy(s.p).project(camera);
+    const x = (_v.x * 0.5 + 0.5) * LARGHEZZA, y = (-_v.y * 0.5 + 0.5) * ALTEZZA;
     s.el.style.transform = `translate(${x}px, ${y}px)`;
   }
 }
 
 // ───────────────────────────── camera e voli
 
-const cam = { p: new THREE.Vector3(), a: new THREE.Vector3(), sx: 0 };
-let volo = null, passoAttuale = -1, schedaAttuale = null, tappaAttuale = null, renderInAttesa = null;
-const TAPPA_DEL_RIF = { somo: 'somo', lotto: 'somo', cabana: 'somo', club: 'somo', italia: 'italia', yucatan: 'yucatan' };
+let st = null, voloAttivo = null, respiro = null, passoAttuale = -1, schedaAttuale = null;
+const bersaglio = new THREE.Vector3();
 
 function posaDi(regia) {
-  const c = regia.camera, base = rif[c.tappa];
-  // sul club le coordinate seguono la costa: x lungo la riva verso est, z verso l'entroterra
-  const giro = c.tappa === 'club' && drappo ? drappo.userData.angolo : 0;
-  const Y = new THREE.Vector3(0, 1, 0);
-  return {
-    p: base.clone().add(new THREE.Vector3(...c.da).applyAxisAngle(Y, giro)), a: base.clone().add(new THREE.Vector3(...c.a).applyAxisAngle(Y, giro)), sx: c.sx || 0,
-    tappa: TAPPA_DEL_RIF[c.tappa],
-  };
+  const c = regia.camera;
+  let s;
+  if (c.geo) s = statoGeo({ ...c.geo, sx: c.sx });
+  else if (c.dallAlto) s = statoDaCamera({ ...c.dallAlto, sx: c.sx });
+  else {
+    const base = rif[c.tappa];
+    // sul club le coordinate seguono la costa: x lungo la riva verso est, z verso l'entroterra
+    const giro = c.tappa === 'club' && drappo ? drappo.userData.angolo : 0;
+    const Y = new THREE.Vector3(0, 1, 0);
+    s = statoDaPunti(base.clone().add(new THREE.Vector3(...c.da).applyAxisAngle(Y, giro)),
+      base.clone().add(new THREE.Vector3(...c.a).applyAxisAngle(Y, giro)), c.sx || 0);
+  }
+  s.sole = regia.sole || SOLE_SOMO;
+  return s;
 }
 
 function applicaCamera() {
-  camera.position.copy(cam.p);
-  camera.lookAt(cam.a);
-  camera.setViewOffset(LARGHEZZA, ALTEZZA, -cam.sx * LARGHEZZA, 0, LARGHEZZA, ALTEZZA);
-  const d = cam.p.distanceTo(cam.a);
-  camera.near = THREE.MathUtils.clamp(d * 0.02, 0.004, 1.5);
-  camera.far = 9000;
+  if (!esplora.attiva) posaCamera(st, camera, bersaglio);
+  camera.setViewOffset(LARGHEZZA, ALTEZZA, -(esplora.attiva ? 0 : st.sx) * LARGHEZZA, 0, LARGHEZZA, ALTEZZA);
+  const dc = camera.position.distanceTo(CENTRO), alt = Math.max(dc - R, 0.001);
+  const dist = esplora.attiva ? camera.position.distanceTo(esplora.controlli.target) : st.D;
+  camera.near = THREE.MathUtils.clamp(Math.min(alt * 0.5, dist * 0.05), 0.003, 2e5);
+  // fino all'orizzonte (più le nuvole quando ci sono): oltre c'è solo il cielo, lo disegna l'atmosfera
+  camera.far = Math.sqrt(Math.max(dc * dc - R * R, 1)) * 1.03 + 60 + (NU && NU.uNuvoleAlfa.value > 0 ? 3000 : 0);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
-  cielo.position.copy(cam.p);
 }
 
-/** Percorso del volo: tra due tappe si sale sopra le nuvole e si scende nel varco; nella stessa tappa un arco. */
-function percorso(da, arrivo, cambia) {
-  const lontano = da.p.distanceTo(arrivo.p);
-  if (!cambia) {
-    if (lontano < 25) return null;
-    // un arco: tra due punti bassi si sale abbastanza da vedere il paesaggio, non il terreno sfocato a un palmo
-    const m = da.p.clone().lerp(arrivo.p, 0.5);
-    const orizz = Math.hypot(arrivo.p.x - da.p.x, arrivo.p.z - da.p.z), dy = Math.abs(arrivo.p.y - da.p.y);
-    m.y = Math.max(da.p.y, arrivo.p.y) + Math.max(lontano * 0.06, orizz * 0.24 - dy * 0.5);
-    return new THREE.CatmullRomCurve3([da.p.clone(), m, arrivo.p.clone()], false, 'centripetal');
-  }
-  const quota = NUVOLE.cima + 14;
-  const dir = arrivo.p.clone().sub(da.p).setY(0).normalize();
-  const p1 = da.p.clone().addScaledVector(dir, Math.min(40, lontano * 0.05)); p1.y = Math.max(da.p.y, quota) + 6;
-  const p3 = arrivo.p.clone().addScaledVector(dir, -Math.min(110, lontano * 0.12)); p3.y = Math.max(arrivo.p.y, quota) + 12;
-  const meta = p1.clone().lerp(p3, 0.5); meta.y = quota + 10;
-  return new THREE.CatmullRomCurve3([da.p.clone(), p1, meta, p3, arrivo.p.clone()], false, 'centripetal');
+/** Dopo l'arrivo su un render: una carrellata lentissima in avanti (la profondità del render si vede). */
+function avviaRespiro(frazione) {
+  if (respiro) { respiro.kill(); respiro = null; }
+  if (!frazione || REGISTRA) return;
+  respiro = gsap.to(st, { D: st.D * (1 - frazione), duration: 16, ease: 'sine.inOut', onUpdate: () => { sporco = true; } });
+  tieniVivo(16.5);
 }
+const aggiornaSito = () => { renderer.shadowMap.needsUpdate = true; sporco = true; if (foresta) foresta.uSito.value = sito.locale.visible ? sito.locale.scale.y : 0; };
+const regiaDiRender = (nome) => Object.values(PASSI_FOTO).find((x) => x.render && x.render.nome === nome);
 
-/** Il volo diretto dall'Italia: la camera segue la rotta Roma–Cancún mentre la linea si disegna. */
-function percorsoRotta(da, arrivo) {
-  const c = rotte[0].curva, su = new THREE.Vector3(0, 1, 0);
-  const pts = [da.p.clone()];
-  for (const t of [0.12, 0.3, 0.5, 0.68, 0.8]) {
-    const q = c.getPointAt(t), T = c.getTangentAt(t).setY(0).normalize();
-    pts.push(q.addScaledVector(su, 9).addScaledVector(new THREE.Vector3(-T.z, 0, T.x), 14).addScaledVector(T, -22));
-  }
-  pts.push(arrivo.p.clone());
-  return new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-}
-
-function vola(arrivo, istantaneo, { conRotta = false } = {}) {
-  if (volo) volo.kill();
-  const da = { p: cam.p.clone(), a: cam.a.clone(), sx: cam.sx };
-  const cambia = tappaAttuale && arrivo.tappa !== tappaAttuale;
-  tappaAttuale = arrivo.tappa;
-  if (istantaneo) {
-    cam.p.copy(arrivo.p); cam.a.copy(arrivo.a); cam.sx = arrivo.sx;
+function vola(arrivo, istantaneo, opz = {}) {
+  if (voloAttivo) voloAttivo.kill();
+  if (respiro) { respiro.kill(); respiro = null; }
+  const respira = () => avviaRespiro(opz.respiro);
+  if (istantaneo || !st) {
+    st = { ...arrivo };
+    if (opz.progresso) opz.progresso(1);
     sporco = true;
+    respira();
     return 0;
   }
-  const lontano = da.p.distanceTo(arrivo.p);
-  const strada = conRotta ? percorsoRotta(da, arrivo) : percorso(da, arrivo, cambia);
-  const durata = conRotta ? 6.2 : strada ? THREE.MathUtils.clamp(2.4 + lontano / 520, 2.6, 5.4) : THREE.MathUtils.clamp(1.8 + lontano / 40, 1.8, 2.8);
-  const f = { v: 0 };
-  if (conRotta) rotte.forEach((x) => { gsap.killTweensOf(x.U.uAlfa); x.U.uProg.value = 0; x.U.uAlfa.value = 1; });
-  volo = gsap.to(f, {
-    v: 1, duration: durata, ease: EASE,
-    onUpdate: () => {
-      const t = f.v;
-      if (strada) {
-        cam.p.copy(strada.getPointAt(t));
-        // tra tappe si guarda avanti lungo il volo; nella stessa tappa si guarda subito la meta
-        const w = cambia || conRotta ? THREE.MathUtils.smoothstep(t, 0.05, 0.3) * (1 - THREE.MathUtils.smoothstep(t, 0.72, 0.97)) : 0;
-        let avanti;
-        if (conRotta) {
-          const k = Math.min(1, t * 1.08 + 0.04);
-          rotte.forEach((x, i) => { x.U.uProg.value = Math.min(1, k * (1 - i * 0.04) + 0.02); });
-          avanti = rotte[0].curva.getPointAt(Math.min(1, k + 0.05));
-        } else {
-          avanti = strada.getPointAt(Math.min(1, t + 0.12));
-          avanti.y -= 8;
-        }
-        const kA = cambia || conRotta ? THREE.MathUtils.smoothstep(t, 0.25, 0.9) : THREE.MathUtils.smoothstep(t, 0.0, 0.55);
-        cam.a.copy(da.a).lerp(arrivo.a, kA).lerp(avanti, w * 0.9);
-      } else {
-        cam.p.lerpVectors(da.p, arrivo.p, t);
-        cam.a.lerpVectors(da.a, arrivo.a, t);
-      }
-      cam.sx = THREE.MathUtils.lerp(da.sx, arrivo.sx, THREE.MathUtils.smoothstep(t, 0.4, 1));
-      sporco = true;
-    },
-    onComplete: () => { volo = null; sporco = true; },
+  const piano = pianoVolo(st, arrivo, { picco: opz.picco ? opz.picco * KM : 0, durata: opz.durata });
+  const f = { t: 0 };
+  voloAttivo = gsap.to(f, {
+    t: 1, duration: piano.durata, ease: 'none',
+    onUpdate: () => { st = piano.stato(f.t); if (opz.progresso) opz.progresso(st.avanzamento); sporco = true; },
+    onComplete: () => { st = { ...arrivo }; voloAttivo = null; sporco = true; respira(); },
   });
-  return durata;
+  return piano.durata;
+}
+
+// ───────────────────────────── luce: il sole viene dalla tappa guardata, il cielo si calcola con l'atmosfera
+
+const _sole = new THREE.Vector3(), soleOmbra = new THREE.Vector3();
+let tabellaCielo = null;
+/** Luce del cielo (irradianza sul suolo) e colore del cielo riflesso dall'acqua, per elevazioni del sole da -10° a 90°. */
+function preparaCielo() {
+  tabellaCielo = [];
+  for (let el = -10; el <= 90; el += 5) {
+    const s = new THREE.Vector3(0, Math.sin(el * Math.PI / 180), -Math.cos(el * Math.PI / 180));
+    const E = [0, 0, 0], rif = [0, 0, 0];
+    let n = 0;
+    for (let a = 0; a < 8; a++) for (const h of [8, 30, 55, 80]) {
+      const az = (a / 8) * Math.PI * 2, e = h * Math.PI / 180;
+      const d = new THREE.Vector3(Math.sin(az) * Math.cos(e), Math.sin(e), -Math.cos(az) * Math.cos(e));
+      const L = radianzaCielo(0.05, d, s, LUCE.intensitaSole, LUCE.mie, 16);
+      // pesi per l'integrale sull'emisfero (coseno)
+      const w = Math.sin(e) * Math.cos(e);
+      for (let k = 0; k < 3; k++) { E[k] += L[k] * w; if (h === 30) rif[k] += L[k] / 8; }
+      n += w;
+    }
+    tabellaCielo.push({ E: E.map((x) => (x / n) * Math.PI), rif });
+  }
+}
+function cieloPer(mu) {
+  const el = THREE.MathUtils.clamp(Math.asin(THREE.MathUtils.clamp(mu, -1, 1)) * 180 / Math.PI, -10, 90);
+  const i = Math.min(tabellaCielo.length - 2, Math.floor((el + 10) / 5)), f = (el + 10) / 5 - i;
+  const a = tabellaCielo[i], b = tabellaCielo[i + 1];
+  return { E: a.E.map((x, k) => x + (b.E[k] - x) * f), rif: a.rif.map((x, k) => x + (b.rif[k] - x) * f) };
+}
+
+function aggiornaLuce() {
+  const [az, el] = st.sole || SOLE_SOMO;
+  soleIn(st.lon, st.lat, az, el, _sole);
+  LU.uSole.value.copy(_sole);
+  composizione.uniformi.uSole.value.copy(_sole);
+  const c = cieloPer(Math.sin(el * Math.PI / 180));
+  LU.uAmbiente.value.setRGB(...c.E);
+  LU.uCielo.value.setRGB(...c.rif);
+  // il sole su SOMO (le cabañas, le palme): il colore che arriva attraverso l'atmosfera
+  if (rif.somo) {
+    const mu = _sole.y;
+    const T = trasmissione(0.01, Math.max(mu, 0.0005), LUCE.mie);
+    sole.color.setRGB(T[0], T[1], T[2]);
+    sole.intensity = LUCE.intensitaSole * THREE.MathUtils.smoothstep(mu, -0.01, 0.02);
+    sole.target.position.copy(rif.somo);
+    sole.position.copy(rif.somo).addScaledVector(_sole, 60);
+    sole.target.updateMatrixWorld();
+    sole.updateMatrixWorld();
+    if (camera.position.distanceTo(rif.somo) < 400 && _sole.angleTo(soleOmbra) > 0.003) {
+      renderer.shadowMap.needsUpdate = true;
+      soleOmbra.copy(_sole);
+    }
+  }
+  if (foresta && rif.somo) foresta.mesh.visible = camera.position.distanceTo(rif.somo) < 220;
+  // le nuvole si vedono solo da in alto
+  if (NU) {
+    const altKm = (camera.position.distanceTo(CENTRO) - R) / KM;
+    NU.uNuvoleAlfa.value = THREE.MathUtils.smoothstep(altKm, 140, 650);
+    nuvole.visible = NU.uNuvoleAlfa.value > 0.001;
+  }
 }
 
 // ───────────────────────────── passi
@@ -527,38 +481,69 @@ function vai(i, { istantaneo = false } = {}) {
   const nuovo = !da || da.k !== a.k;
   if (nuovo) {
     const avanti = !da || a.k > da.k;
-    const conRotta = !!regia.rotte && avanti && tappaAttuale === 'italia' && !istantaneo;
+    const daItalia = da && TAPPE.passi[da.k].id === 'domanda';
+    const conRotta = !!regia.rotte && avanti && daItalia && !istantaneo;
     const arrivo = posaDi(regia);
-    const durata = vola(arrivo, istantaneo, { conRotta });
+    if (regia.rotte && !conRotta) rotte.forEach((x) => { x.progresso(1); });
+    if (conRotta) rotte.forEach((x) => { gsap.killTweensOf(x); x._alfa = 1; x.alfa(1); x.progresso(0); });
+    // i render: dove si arriva e da dove si parte
+    const nomeR = regia.render && regia.render.nome ? regia.render.nome : null;
+    const nomeV = renderMondo.attuale;
+    const agganciaV = nomeV ? regiaDiRender(nomeV).render.aggancio : null;   // render a terra: si riparte dall'alto
+    const agganciaN = nomeR ? regia.render.aggancio : null;
+    const traRender = !istantaneo && !!nomeV && !!nomeR;
+    const respiroN = nomeR ? regia.render.respiro ?? 0.035 : 0;
+    let durata, ritR = 0;
+    if (traRender) {
+      // da un render all'altro: niente mondo in mezzo, si entra nel nuovo mentre il vecchio avanza e si dissolve
+      ritR = 0.1;
+      renderMondo.mostra(nomeR, { ritardo: ritR, durata: 1.8, entrata: 'schermo', uscita: 'schermo', camera, pronto: () => avviaRespiro(respiroN) });
+      vola(arrivo, true, {});
+      if (respiro) { respiro.kill(); respiro = null; }
+      durata = 0.4;
+    } else {
+      if (nomeV && !istantaneo) {
+        renderMondo.mostra(null, { uscita: agganciaV ? 'schermo' : 'mondo', camera });
+        if (agganciaV) st = { ...posaDi({ ...regiaDiRender(nomeV), camera: agganciaV }) };
+      }
+      const meta = agganciaN && !istantaneo ? posaDi({ ...regia, camera: agganciaN }) : arrivo;
+      durata = vola(meta, istantaneo, {
+        ...(avanti ? regia.volo : {}),
+        progresso: conRotta ? (f) => rotte.forEach((x, k) => x.progresso(Math.min(1, f * 1.04 - k * 0.02))) : null,
+        respiro: nomeR && !agganciaN ? respiroN : 0,
+      });
+      if (nomeR) {
+        ritR = istantaneo ? 0 : Math.max(regia.render.ritardo || 0, durata - (agganciaN ? 0.5 : 1.15));
+        renderMondo.mostra(nomeR, {
+          istantaneo, ritardo: ritR, durata: agganciaN ? 1.8 : 2.1, entrata: agganciaN ? 'schermo' : 'mondo',
+          pronto: agganciaN && !istantaneo ? () => { vola(arrivo, true, { respiro: respiroN }); } : null,
+        });
+      } else if (istantaneo) renderMondo.mostra(null, { istantaneo });
+    }
     tieniVivo(durata + 1);
-    if (!regia.rotte) rotte.forEach((x) => gsap.to(x.U.uAlfa, { value: 0, duration: istantaneo ? 0 : 1, ease: EASE, overwrite: 'auto' }));
-    else if (!conRotta) rotte.forEach((x) => { x.U.uProg.value = 1; gsap.to(x.U.uAlfa, { value: 1, duration: istantaneo ? 0 : 1, ease: EASE, overwrite: 'auto' }); });
+    const alfaRotte = regia.rotte ? 1 : 0;
+    if (!conRotta) {
+      rotte.forEach((x) => gsap.to(x, {
+        _alfa: alfaRotte, duration: istantaneo ? 0 : 1, ease: EASE, overwrite: 'auto',
+        onUpdate: () => { x.alfa(x._alfa); sporco = true; },
+      }));
+      if (istantaneo) rotte.forEach((x) => { x._alfa = alfaRotte; x.alfa(alfaRotte); });
+    }
     // il render del club sulla costa compare solo quando ci si va (da lontano sembrerebbe una toppa)
     if (drappo) {
       const suClub = regia.camera && regia.camera.tappa === 'club';
       gsap.to(drappo.material.uniforms.uAlfa, { value: suClub ? 1 : 0, duration: istantaneo ? 0 : suClub ? 1.2 : 0.8, ease: EASE, overwrite: 'auto' });
     }
     sito.imposta({ lotti: 0, colori: 0, ...(regia.sito || {}) }, istantaneo);
-    mostraLuoghi(regia.luoghi, istantaneo, Math.max(0.3, durata - 0.6));
+    const conSito = !!(regia.sito && regia.sito.visibile);
+    sito.mostra(conSito, { istantaneo, ritardo: conSito ? Math.max(0, durata - 2.0) : 0, aggiorna: aggiornaSito });
+    mostraLuoghi(regia.luoghi, istantaneo, Math.max(0.3, durata - 0.9));
     gsap.to(credito, { autoAlpha: regia.credito ? 1 : 0, duration: istantaneo ? 0 : 0.8, ease: EASE });
 
-    let ritardoTesto = istantaneo ? 0 : Math.max(0.3, durata - 1.0);
-    // il render dipende solo dal passo in cui si arriva (anche tornando indietro o saltando)
-    if (renderInAttesa) { renderInAttesa.kill(); renderInAttesa = null; }
-    const rd = regia.render || (render3d.attuale ? { nome: null } : null);
-    if (rd) {
-      const mostra = () => {
-        renderInAttesa = null;
-        const daPunto = rd.da && rif[rd.da] ? puntoSchermo(rif[rd.da]) : null;
-        render3d.mostra(rd.nome, { istantaneo, entra: rd.entra, esce: rd.esce, durata: rd.da ? 2.0 : 1.6, scuro: 0, da: daPunto });
-        sporco = true;
-      };
-      if (rd.ritardo && !istantaneo) renderInAttesa = gsap.delayedCall(rd.ritardo, mostra); else mostra();
-      tieniVivo(3 + (rd.ritardo || 0));
-      if (rd.nome && !istantaneo) ritardoTesto = (rd.ritardo || 0) + 1.3;
-    }
-    const conRender = rd ? !!rd.nome : !!render3d.attuale;
-    gsap.to(etichettaRender, { autoAlpha: conRender ? 1 : 0, duration: istantaneo ? 0 : 0.8, delay: conRender && !istantaneo ? ritardoTesto : 0, ease: EASE });
+    let ritardoTesto = istantaneo ? 0 : Math.max(0.3, durata - 1.1);
+    if (nomeR) { tieniVivo(ritR + 2.6); if (!istantaneo) ritardoTesto = ritR + 1.4; } else tieniVivo(1.4);
+    const conEtichetta = !!nomeR || (regia.camera && regia.camera.tappa === 'club');
+    gsap.to(etichettaRender, { autoAlpha: conEtichetta ? 1 : 0, duration: istantaneo ? 0 : 0.8, delay: conEtichetta && !istantaneo ? ritardoTesto : 0, ease: EASE });
 
     const el = schede[a.k];
     if (schedaAttuale && schedaAttuale !== el) {
@@ -576,29 +561,32 @@ function vai(i, { istantaneo = false } = {}) {
   document.body.dataset.passo = p.id;
 }
 
-// ───────────────────────────── esplorazione (E): giri, avvicini, clicchi un lotto
+// ───────────────────────────── esplorazione (E): vicino a SOMO giri, avvicini, clicchi un lotto
 
 const euro = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const esplora = { attiva: false, controlli: null, salvata: null };
 function entraEsplora() {
-  if (esplora.attiva || volo || render3d.attuale) return;
+  if (esplora.attiva || voloAttivo || renderMondo.attuale || !rif.somo) return;
+  if (camera.position.distanceTo(rif.somo) > 300) return;
   esplora.attiva = true;
-  esplora.salvata = { p: cam.p.clone(), a: cam.a.clone(), sx: cam.sx };
-  gsap.to(cam, { sx: 0, duration: 0.8, ease: EASE, onUpdate: () => { sporco = true; } });
+  esplora.salvata = { ...st };
   const c = new OrbitControls(camera, palco);
-  c.target.copy(cam.a);
+  c.target.copy(bersaglio);
   c.enableDamping = true; c.dampingFactor = 0.08; c.rotateSpeed = 0.45; c.zoomSpeed = 0.6; c.panSpeed = 0.6;
-  const d = cam.p.distanceTo(cam.a);
+  const d = camera.position.distanceTo(bersaglio);
   c.minDistance = d * 0.12; c.maxDistance = d * 1.8;
   c.maxPolarAngle = THREE.MathUtils.degToRad(84);
-  c.addEventListener('change', () => { cam.p.copy(camera.position); cam.a.copy(c.target); sporco = true; });
+  c.addEventListener('change', () => { sporco = true; });
   esplora.controlli = c;
   palco.classList.add('esplora');
-  if (tappaAttuale === 'somo') sito.imposta({ lotti: 1, colori: 1 });
+  sito.imposta({ lotti: 1, colori: 1 });
+  sito.mostra(1, { aggiorna: aggiornaSito });
   gsap.to([livello, '#etichette'], { autoAlpha: 0, duration: 0.6, ease: EASE });
 }
 function esciEsplora(istantaneo = false) {
   if (!esplora.attiva) return;
+  const qui = statoDaPunti(camera.position.clone(), esplora.controlli.target.clone(), 0);
+  qui.sole = esplora.salvata.sole;
   esplora.attiva = false;
   esplora.controlli.dispose();
   esplora.controlli = null;
@@ -607,14 +595,9 @@ function esciEsplora(istantaneo = false) {
   gsap.to([livello, '#etichette'], { autoAlpha: 1, duration: istantaneo ? 0 : 0.6, ease: EASE });
   const regia = PASSI_FOTO[TAPPE.passi[passi[passoAttuale].k].id] || {};
   sito.imposta({ lotti: 0, colori: 0, ...(regia.sito || {}) }, istantaneo);
-  const s = esplora.salvata, da = { p: cam.p.clone(), a: cam.a.clone(), sx: cam.sx };
-  if (istantaneo) { cam.p.copy(s.p); cam.a.copy(s.a); cam.sx = s.sx; sporco = true; return; }
-  const f = { v: 0 };
-  gsap.to(f, {
-    v: 1, duration: 1.8, ease: EASE,
-    onUpdate: () => { cam.p.lerpVectors(da.p, s.p, f.v); cam.a.lerpVectors(da.a, s.a, f.v); cam.sx = THREE.MathUtils.lerp(da.sx, s.sx, f.v); sporco = true; },
-  });
-  tieniVivo(2);
+  sito.mostra(!!(regia.sito && regia.sito.visibile), { istantaneo, aggiorna: aggiornaSito });
+  st = qui;
+  tieniVivo(vola(esplora.salvata, istantaneo) + 0.5);
 }
 
 const raggio = new THREE.Raycaster();
@@ -652,26 +635,26 @@ addEventListener('keydown', (e) => {
   else if (k === 'e' || k === 'E') entraEsplora();
 });
 
-// ───────────────────────────── disegno: scena (HDR) → nuvole (mezza risoluzione) → composizione → render
+
+// ───────────────────────────── disegno: scena (HDR, con la profondità) → atmosfera e composizione → render
 
 function disegna() {
   if (esplora.controlli) esplora.controlli.update();
   applicaCamera();
+  aggiornaLuce();
   aggiornaSegnaposti();
-  UN.uTempo.value = ora();
-  if (!render3d.coprente()) {
+  RUM.uTempo.value = ora();
+  if (!renderMondo.coprente() || voloAttivo || esplora.attiva) {
     renderer.setRenderTarget(composizione.rt);
     renderer.setClearColor(0x000000, 1);
     renderer.clear();
     renderer.render(scena, camera);
-    if (conNuvole) nuvole.disegna(renderer, camera);
-    else { renderer.setRenderTarget(nuvole.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); }
-    composizione.disegna(renderer, nuvole.rt.texture);
+    composizione.disegna(renderer, camera, CENTRO);
   } else {
     renderer.setRenderTarget(null);
     renderer.clear();
   }
-  render3d.disegna(renderer);
+  renderMondo.disegna(renderer, camera, composizione.rt.width, composizione.rt.height);
   sporco = false;
 }
 
@@ -680,7 +663,7 @@ function ciclo() {
   const adesso = performance.now(), dt = adesso - ultimo;
   ultimo = adesso;
   if (sporco || ora() < vivoFino || esplora.attiva) { misura(dt); disegna(); return; }
-  // da fermo bastano 30 fotogrammi al secondo per l'acqua e le nuvole che si muovono piano
+  // da fermo bastano 30 fotogrammi al secondo per l'acqua che si muove piano
   dispari = !dispari;
   if (dispari) disegna();
 }
@@ -688,18 +671,30 @@ function ciclo() {
 // ───────────────────────────── caricamento
 
 const RENDER = [...new Set(Object.values(PASSI_FOTO).map((x) => x.render?.nome).filter(Boolean))];
+const SOMO_T = { sat: 'somo', livello: 'dzilam', segmenti: 420, onde: 0.1, dettaglio: 1 };
 
 async function carica() {
   const barra = $('#caricamento-barra i');
   $('#caricamento-testo').textContent = ETICHETTE.caricamento;
+  const im = {}, tex = {};
+  const immagini = {
+    mondo: GLOBO.strati.mondo.file, mondoAcq: GLOBO.strati.mondo.acqua, demMondo: MAPPE.texture.mondo.rilievo.file,
+    europa: GLOBO.strati.europa.file, europaAcq: GLOBO.strati.europa.acqua,
+    messico: GLOBO.strati.messico.file, messicoAcq: GLOBO.strati.messico.acqua,
+    italia: SAT.tappe.italia.file, italiaAcq: SAT.tappe.italia.acqua, demItalia: MAPPE.texture.italia.rilievo.file, costaItalia: MAPPE.texture.italia.file,
+    yucatan: SAT.tappe.yucatan.file, yucatanAcq: SAT.tappe.yucatan.acqua, demYucatan: MAPPE.texture.yucatan.rilievo.file, costaYucatan: MAPPE.texture.yucatan.file,
+    dzilam: GLOBO.strati.dzilam.file, dzilamAcq: GLOBO.strati.dzilam.acqua,
+    somo: SAT.tappe.somo.file, demSomo: MAPPE.texture.dzilam.rilievo.file, costaSomo: MAPPE.texture.dzilam.file,
+    nuvole: GLOBO.nuvole.file,
+  };
   let fatti = 0;
-  const totali = Object.keys(TAPPE_FOTO).length * 5 + 3 + RENDER.length * 2 + 6;
+  const totali = Object.keys(immagini).length + 4 + RENDER.length * 2 + 6;
   const avanza = () => { fatti++; barra.style.transform = `scaleX(${Math.min(1, fatti / totali)})`; };
   const immagine = (src) => new Promise((ok, ko) => {
-    const im = new Image();
-    im.onload = () => { avanza(); ok(im); };
-    im.onerror = () => ko(new Error(`Immagine mancante: ${src}`));
-    im.src = risorsa(src);
+    const x = new Image();
+    x.onload = () => { avanza(); ok(x); };
+    x.onerror = () => ko(new Error(`Immagine mancante: ${src}`));
+    x.src = risorsa(src);
   });
   const loader = new THREE.TextureLoader();
   const caricaTexture = (url) => new Promise((ok, ko) => loader.load(risorsa(url), (t) => { avanza(); ok(t); }, undefined, ko));
@@ -709,56 +704,107 @@ async function carica() {
     document.fonts.load('italic 400 72px "Cormorant Garamond"'), document.fonts.load('400 32px Inter'), document.fonts.load('500 32px Inter'),
     document.fonts.load('600 32px Inter'),
   ]).then(avanza);
-
-  const im = {};
-  const tex = {};
   await Promise.all([
-    ...Object.entries(TAPPE_FOTO).flatMap(([nome, o]) => {
-      const L = MAPPE.texture[o.livello], S = SAT.tappe[o.sat];
-      return [
-        immagine(L.rilievo.file).then((x) => { im[`${nome}-dem`] = x; }),
-        immagine(L.file).then((x) => { im[`${nome}-costa`] = x; }),
-        immagine(S.file).then((x) => { im[`${nome}-sat`] = x; }),
-        caricaTexture(S.acqua).then((t) => { tex[`${nome}-acqua`] = t; }),
-      ];
-    }),
+    ...Object.entries(immagini).map(([k, f]) => immagine(f).then((x) => { im[k] = x; })),
+    caricaTexture(SAT.tappe.somo.acqua).then((t) => { tex.somoAcq = t; }),
     caricaTexture('mappe/sito-foto.jpg').then((t) => { tex.sitoFoto = t; }),
     caricaTexture('mappe/sito-maschere.png').then((t) => { tex.sitoMaschere = t; }),
     caricaTexture('img/beach-club-alto.jpg').then((t) => { tex.club = t; }),
-    render3d.carica(RENDER, caricaTexture),
+    ...RENDER.flatMap((n) => [immagine(`img/${n}.jpg`).then((x) => { im[`r:${n}`] = x; }),
+      immagine(`profondita/${n}.png`).then((x) => { im[`p:${n}`] = x; })]),
     pFont,
   ]);
   await new Promise((ok) => setTimeout(ok, 0));
-  nuvole.carica();
+  RUM.uRumore.value = rumoreNuvole(64);
   avanza();
   document.documentElement.style.setProperty('--ombra-palma', `url(${ombraPalma()})`);
-  scena.environment = ambienteGradiente(renderer, LUCE.ambiente, DIR_SOLE, 1);
-  scena.environmentIntensity = LUCE.intensitaAmbiente;
+  preparaCielo();
   avanza();
 
-  // ── i tre terreni
-  for (const [nome, o] of Object.entries(TAPPE_FOTO)) {
-    const L = MAPPE.texture[o.livello];
-    const t = new Terreno({
-      regione: SAT.tappe[o.sat].riquadro,
-      livello: { riquadro: L.riquadro, altezza_max: L.rilievo.altezza_max, profondita_max: L.rilievo.profondita_max },
-      larghezza: o.larghezza, segmenti: o.segmenti, scalaAltezza: o.scalaAltezza,
-      dem: campionatore(im[`${nome}-dem`]), costa: campionatore(im[`${nome}-costa`]),
-      tex: { sat: daImmagine(im[`${nome}-sat`]), acqua: tex[`${nome}-acqua`], dem: daImmagine(im[`${nome}-dem`]), costa: daImmagine(im[`${nome}-costa`]) },
-      oceano: o.oceano, nuvole: UN, sole: DIR_SOLE, cieloColori: { zenit: LUCE.cielo.zenit, orizzonte: LUCE.nebbia.colore, sole: LUCE.cielo.sole },
-      onde: o.onde, dettaglio: o.dettaglio,
-    });
-    t.gruppo.position.set(...o.posizione);
-    scena.add(t.gruppo);
-    t.gruppo.updateMatrixWorld(true);
-    terreni[nome] = t;
-    avanza();
-  }
-  scena.add(creaOceano());
+  // ── la luce del cielo per le cabañas: dallo stesso modello dell'atmosfera, a SOMO, con il sole di SOMO
+  const soleS = new THREE.Vector3(Math.sin(SOLE_SOMO[0] * Math.PI / 180) * Math.cos(SOLE_SOMO[1] * Math.PI / 180), Math.sin(SOLE_SOMO[1] * Math.PI / 180),
+    -Math.cos(SOLE_SOMO[0] * Math.PI / 180) * Math.cos(SOLE_SOMO[1] * Math.PI / 180));
+  const Lc = (az, el) => {
+    const d = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+    return radianzaCielo(0.05, d, soleS, LUCE.intensitaSole, LUCE.mie, 20);
+  };
+  const media = (lista) => lista.reduce((a, b) => a.map((x, k) => x + b[k] / lista.length), [0, 0, 0]);
+  const zen = Lc(0, 1.45), orz = media([0, 1, 2, 3, 4, 5, 6, 7].map((a) => Lc(a * Math.PI / 4, 0.12)));
+  const verso = Lc(SOLE_SOMO[0] * Math.PI / 180, 0.1);
+  const col = (v) => new THREE.Color().setRGB(v[0], v[1], v[2]);
+  const alone = verso.map((x, k) => Math.max(0, x - orz[k]));
+  scena.environment = ambienteGradiente(renderer, { zenit: col(zen), orizzonte: col(orz), terra: col(orz.map((x) => x * 0.25)), alone: col(alone) }, soleS, 1);
+  scena.environmentIntensity = LUCE.intensitaAmbienteSito;
+  avanza();
 
-  // ── SOMO: il sito sul terreno (1 unità = 100 m)
-  const tS = terreni.somo;
-  const satS = campionatore(im['somo-sat']);
+  // ── la Terra: il globo intero e le toppe di dettaglio
+  const T = (k, dati = false) => { const t = daImmagine(im[k]); if (dati) t.colorSpace = THREE.NoColorSpace; return t; };
+  NU = uniformiNuvole(T('nuvole', true));
+  SERENO.forEach((m, i) => impostaMaschera(NU, i, m.lon, m.lat, m.raggio, m.sfuma));
+  const luce = { ...LU, ...NU };
+  const G = GLOBO.strati;
+  const matGlobo = materialeSuperficie([
+    { sat: T('mondo'), acqua: T('mondoAcq'), box: G.mondo.riquadro, sfuma: 0, dem: { tex: T('demMondo'), box: MAPPE.texture.mondo.riquadro, altMax: MAPPE.texture.mondo.rilievo.altezza_max, profMax: MAPPE.texture.mondo.rilievo.profondita_max } },
+    { sat: T('europa'), acqua: T('europaAcq'), box: G.europa.riquadro, sfuma: 2.5 },
+    { sat: T('messico'), acqua: T('messicoAcq'), box: G.messico.riquadro, sfuma: 1.6 },
+  ], luce);
+  const globo = new THREE.Mesh(geometriaGlobo(512, 256), matGlobo);
+  globo.position.copy(CENTRO);
+  globo.renderOrder = -3;
+  scena.add(globo);
+  avanza();
+
+  // Italia: con il rilievo vero (Alpi e Appennini, un po' esagerato), che si spegne verso i bordi
+  const LI = MAPPE.texture.italia, boxI = SAT.tappe.italia.riquadro, sfI = 0.7;
+  const demI = campionatore(im.demItalia);
+  const quotaI = (lon, lat) => {
+    const r = demI((lon - LI.riquadro[0]) / (LI.riquadro[2] - LI.riquadro[0]), (LI.riquadro[3] - lat) / (LI.riquadro[3] - LI.riquadro[1]), 0);
+    const ex = Math.min(lon - boxI[0], boxI[2] - lon) * Math.cos(lat * Math.PI / 180), ey = Math.min(lat - boxI[1], boxI[3] - lat);
+    const w = THREE.MathUtils.smoothstep(ex, 0, sfI) * THREE.MathUtils.smoothstep(ey, 0, sfI);
+    return r * r * LI.rilievo.altezza_max * 0.01 * 1.8 * w;
+  };
+  const gI = geometriaToppa(boxI, 400, 344, quotaI);
+  const italia = new THREE.Mesh(gI, materialeSuperficie([
+    { sat: T('italia'), acqua: T('italiaAcq'), box: boxI, sfuma: sfI, dem: { tex: T('demItalia', true), box: LI.riquadro, altMax: LI.rilievo.altezza_max, profMax: LI.rilievo.profondita_max }, costa: { tex: T('costaItalia', true) } },
+  ], luce, { bordo: true }));
+  italia.position.copy(gI.userData.centro);
+  italia.renderOrder = -2;
+  scena.add(italia);
+  avanza();
+
+  // Yucatán e la costa di Dzilam (sotto SOMO): piatti, appena sotto il livello di SOMO
+  const LY = MAPPE.texture.yucatan, boxY = SAT.tappe.yucatan.riquadro;
+  const gY = geometriaToppa(boxY, 440, 360, () => -0.03);
+  const yucatan = new THREE.Mesh(gY, materialeSuperficie([
+    { sat: T('yucatan'), acqua: T('yucatanAcq'), box: boxY, sfuma: 0.5, dem: { tex: T('demYucatan', true), box: LY.riquadro, altMax: LY.rilievo.altezza_max, profMax: LY.rilievo.profondita_max }, costa: { tex: T('costaYucatan', true) } },
+    { sat: T('dzilam'), acqua: T('dzilamAcq'), box: G.dzilam.riquadro, sfuma: 0.14 },
+  ], luce, { bordo: true }));
+  yucatan.position.copy(gY.userData.centro);
+  yucatan.renderOrder = -2;
+  scena.add(yucatan);
+  avanza();
+
+  nuvole = creaNuvole(geometriaGlobo(256, 128, R + QUOTA_NUVOLE), LU, NU, RUM.uRumore.value);
+  nuvole.position.copy(CENTRO);
+  scena.add(nuvole);
+
+  // ── SOMO: la tappa di dettaglio (Sentinel-2 a 10 m), con la curvatura della Terra e i bordi sfumati
+  const L = MAPPE.texture[SOMO_T.livello], S = SAT.tappe.somo;
+  const cS = cieloPer(Math.sin(SOLE_SOMO[1] * Math.PI / 180));
+  const tS = new Terreno({
+    regione: S.riquadro, sfera: true, unitaPerKm: KM, curvatura: R, bordo: 0.12,
+    livello: { riquadro: L.riquadro, altezza_max: L.rilievo.altezza_max, profondita_max: L.rilievo.profondita_max },
+    segmenti: SOMO_T.segmenti, scalaAltezza: 0,
+    dem: campionatore(im.demSomo), costa: campionatore(im.costaSomo),
+    tex: { sat: daImmagine(im.somo), acqua: tex.somoAcq, dem: daImmagine(im.demSomo), costa: daImmagine(im.costaSomo) },
+    oceano: false, nuvole: RUM, sole: soleS,
+    cieloColori: { zenit: col(zen), orizzonte: col(cS.rif), sole: col(trasmissione(0.01, soleS.y, LUCE.mie)).multiplyScalar(2) },
+    onde: SOMO_T.onde, dettaglio: SOMO_T.dettaglio,
+  });
+  scena.add(tS.gruppo);
+  tS.gruppo.updateMatrixWorld(true);
+
+  const satS = campionatore(im.somo);
   const [mx, mz] = tS.locale(POSIZIONE_SOMO.lon, POSIZIONE_SOMO.lat);
   const nord = sito.locale.rotation.y;
   const coloreSat = (px, pz) => {
@@ -767,12 +813,19 @@ async function carica() {
     return new THREE.Color().setRGB(satS(u, v, 0), satS(u, v, 1), satS(u, v, 2), THREE.SRGBColorSpace);
   };
   sito.costruisci({
-    tex: { foto: tex.sitoFoto, maschere: tex.sitoMaschere }, uRumore: UN.uRumore, coloreSat,
-    cielo: { zenit: LUCE.cielo.zenit, orizzonte: LUCE.nebbia.colore, sole: LUCE.cielo.sole }, sole: DIR_SOLE, uTempo: UN.uTempo,
+    tex: { foto: tex.sitoFoto, maschere: tex.sitoMaschere }, uRumore: RUM.uRumore, coloreSat,
+    cielo: { zenit: col(zen), orizzonte: col(cS.rif), sole: col(verso) }, sole: soleS, uTempo: RUM.uTempo,
   });
   sito.gruppo.position.set(mx, 0.0102, mz);
   sito.gruppo.scale.setScalar(0.01);
   tS.gruppo.add(sito.gruppo);
+  // la selva vera intorno (e sul sito, finché il progetto non cresce)
+  foresta = creaForesta({
+    sat: satS, acqua: campionatore(tex.somoAcq.image), W: tS.W, D: tS.D, area: [mx - 15, mz - 20, mx + 15, mz + 14], passo: 0.11,
+    curvatura: R, dentro: (px, pz) => sito.pesoGiungla((px - mx) / 0.01, (pz - mz) / 0.01), uRumore: RUM.uRumore,
+  });
+  tS.gruppo.add(foresta.mesh);
+  console.log('foresta', foresta.conta);
   sito.gruppo.traverse((o) => {
     if (!o.isMesh) return;
     const sovrapposto = o === sito.riempimento || o === sito.bordo;
@@ -783,10 +836,8 @@ async function carica() {
   scena.updateMatrixWorld(true);
   avanza();
 
-  // ── punti di riferimento della camera
+  // ── punti di riferimento della camera vicino a SOMO
   rif.somo = sito.gruppo.getWorldPosition(new THREE.Vector3());
-  rif.italia = terreni.italia.gruppo.position.clone();
-  rif.yucatan = terreni.yucatan.gruppo.position.clone();
   rif.lotto = sito.centro(111, 0.6);
   // la cabaña del render: sul bordo sud del sito, verso il centro (la camera arriva da sud-est)
   const voto = (l) => l.centro[1] - 0.4 * Math.abs(l.centro[0] - 60);
@@ -794,26 +845,28 @@ async function carica() {
   rif.cabana = sito.centro(candidata.n, 3);
   rif.club = drappo.getWorldPosition(new THREE.Vector3());
 
-  // ── varchi nelle nuvole
-  Object.entries(TAPPE_FOTO).forEach(([nome, o], i) => {
-    const c = rif[nome], v = o.varco;
-    nuvole.tappa(i, c.x + v.x, c.z + v.z, v.a, v.b, v.anello, v.dentro, v.bordo);
-  });
+  // ── i render nel mondo: ognuno nel punto da cui è ripreso (la stessa inquadratura del suo passo)
+  for (const regia of Object.values(PASSI_FOTO)) {
+    const r = regia.render;
+    if (!r || !r.nome || renderMondo.voci[r.nome]) continue;
+    const c = camera.clone();
+    c.clearViewOffset();
+    posaCamera(posaDi(regia), c);
+    c.updateProjectionMatrix();
+    c.updateMatrixWorld();
+    renderMondo.aggiungi(r.nome, im[`r:${r.nome}`], im[`p:${r.nome}`], c, { ...r, quotaSuolo: r.quotaSuolo ?? rif.somo.y });
+  }
 
-  // ── luce del sole e ombre sul sito (si calcolano una volta: niente si muove)
-  sole.target.position.copy(rif.somo);
-  sole.position.copy(rif.somo).addScaledVector(DIR_SOLE, 60);
+  // ── ombre sul sito (si ricalcolano solo se il sole cambia)
   const sc = sole.shadow.camera;
   sc.left = -6.5; sc.right = 6.5; sc.top = 4.5; sc.bottom = -4.5; sc.near = 20; sc.far = 100;
   sc.updateProjectionMatrix();
-  sole.target.updateMatrixWorld();
-  renderer.shadowMap.needsUpdate = true;
 
   // ── rotte dirette verso Cancún
-  ROTTE.forEach((r0, k) => {
-    const A = terreni.italia.punto(LUOGHI[r0.da].lon, LUOGHI[r0.da].lat, 0.06);
-    const B = terreni.yucatan.punto(LUOGHI[r0.a].lon, LUOGHI[r0.a].lat, 0.06);
-    rotte.push(creaRotta(A, B, k ? -1 : 1));
+  ROTTE.forEach((r0) => {
+    const r = creaRotta(LUOGHI[r0.da], LUOGHI[r0.a]);
+    scena.add(r.gruppo);
+    rotte.push(r);
   });
   avanza();
 
@@ -834,6 +887,8 @@ window.__somo = {
   vai: (i, istantaneo = false) => { vai(i, { istantaneo }); },
   tempoManuale: () => {
     if (orologioManuale !== null) return;
+    gsap.killTweensOf('#caricamento');
+    gsap.set('#caricamento', { autoAlpha: 0 });
     orologioManuale = gsap.ticker.time;
     gsap.ticker.remove(gsap.updateRoot);
     gsap.ticker.remove(ciclo);
@@ -844,19 +899,28 @@ window.__somo = {
     disegna();
   },
   inMovimento: () => ora() < vivoFino,
-  camera: () => ({ p: cam.p.toArray(), a: cam.a.toArray(), sx: cam.sx }),
-  prova: (p, a, sx = 0) => { cam.p.set(...p); cam.a.set(...a); cam.sx = sx; disegna(); },
+  // fotogrammi di un passaggio: dal passo i (fermo) al passo i+1, ai tempi dati (secondi)
+  passaggio: async (i, tempi, scatta) => {
+    vai(i, { istantaneo: true });
+    window.__somo.avanzaTempo(0.01);
+    vai(i + 1);
+    let t = 0;
+    for (const x of tempi) { window.__somo.avanzaTempo(x - t); t = x; await scatta(x); }
+  },
+  stato: () => ({ ...st }),
+  imposta: (s) => { st = { ...st, ...s }; disegna(); },
+  posa: (regia) => posaDi(regia),
   rif: () => Object.fromEntries(Object.entries(rif).map(([k, v]) => [k, v.toArray()])),
   luce: (o) => {
     if (o.esposizione != null) renderer.toneMappingExposure = o.esposizione;
-    if (o.sole != null) sole.intensity = o.sole;
+    if (o.sole != null) { LU.uIntSole.value = o.sole; composizione.uniformi.uIntSole.value = o.sole; }
+    if (o.solePlacca != null) sole.intensity = o.solePlacca;
     if (o.ambiente != null) scena.environmentIntensity = o.ambiente;
-    if (o.nebbia != null) scena.fog.density = o.nebbia;
-    if (o.copertura != null) UN.uCopertura.value = o.copertura;
-    if (o.sigma != null) UN.uSigma.value = o.sigma;
-    if (o.luceNuvole != null) UN.uLuce.value = o.luceNuvole;
+    if (o.mie != null) { LU.uMie.value = o.mie; composizione.uniformi.uMie.value = o.mie; }
+    if (o.luminosita != null) LU.uLuminosita.value = o.luminosita;
+    if (o.rilievo != null) LU.uRilievo.value = o.rilievo;
     if (o.club != null) drappo.material.uniforms.uK.value = o.club;
-    if (o.nuvole != null) conNuvole = o.nuvole;
+    if (o.foschia != null) composizione.uniformi.uFoschia.value = o.foschia;
     disegna();
   },
 };

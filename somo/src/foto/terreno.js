@@ -3,7 +3,6 @@
 // superficie dell'acqua con i riflessi del cielo e il luccichio del sole, ombre delle nuvole.
 // Coordinate locali: x = est, y = alto, z = sud, in unità della scena; centrato sull'origine.
 import * as THREE from 'three';
-import { GLSL_DENSITA } from './nuvole.js';
 
 const lin = (h) => new THREE.Color(h);
 
@@ -18,9 +17,11 @@ export class Terreno {
     this.gruppo = new THREE.Group();
     const [lon0, lat0, lon1, lat1] = opz.regione;
     const latM = THREE.MathUtils.degToRad((lat0 + lat1) / 2);
-    const kmX = (lon1 - lon0) * 111.32 * Math.cos(latM), kmZ = (lat1 - lat0) * 110.54;
-    this.W = opz.larghezza;
-    this.D = opz.larghezza * (kmZ / kmX);
+    // con opz.sfera la Terra è la stessa sfera del globo (6371 km): la tappa combacia con le immagini intorno
+    const kmGrado = opz.sfera ? 6371 * Math.PI / 180 : null;
+    const kmX = (lon1 - lon0) * (kmGrado || 111.32) * Math.cos(latM), kmZ = (lat1 - lat0) * (kmGrado || 110.54);
+    this.W = opz.unitaPerKm ? kmX * opz.unitaPerKm : opz.larghezza;
+    this.D = this.W * (kmZ / kmX);
     this.unitaPerKm = this.W / kmX;
     const [R0, A0, R1, A1] = opz.livello.riquadro;
     // dalla uv della tappa alla uv del livello (rilievo e costa)
@@ -49,7 +50,9 @@ export class Terreno {
     const quote = new Float32Array((N + 1) * (M + 1));
     for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) {
       const k = j * (N + 1) + i, u = i / N, v = j / M, s = this._campiona(u, v);
-      pos.set([(u - 0.5) * W, s.y, (v - 0.5) * D], k * 3);
+      const x = (u - 0.5) * W, z = (v - 0.5) * D;
+      // la curvatura della Terra: ai bordi della tappa (10 km) il suolo scende di circa 7 m
+      pos.set([x, s.y - (o.curvatura ? (x * x + z * z) / (2 * o.curvatura) : 0), z], k * 3);
       uv.set([u, 1 - v], k * 2);
       quote[k] = s.y;
     }
@@ -76,7 +79,7 @@ export class Terreno {
       uOceano: { value: o.oceano ? 1 : 0 }, uScalaH: { value: o.scalaAltezza }, uDim: { value: new THREE.Vector2(W, D) },
       uTexelDem: { value: new THREE.Vector2(1 / T.dem.image.width, 1 / T.dem.image.height) },
       uMare1: { value: lin('#2a7f86') }, uMare2: { value: lin('#14506a') }, uMare3: { value: lin('#0b2f4c') },
-      uSoleDir: { value: o.sole }, uOmbraNuvole: { value: o.ombraNuvole ?? 0.55 }, uDettaglio: { value: o.dettaglio ?? 0 },
+      uSoleDir: { value: o.sole }, uDettaglio: { value: o.dettaglio ?? 0 }, uBordo: { value: o.bordo || 0 },
       ...o.nuvole,
     };
     const U = this.uniformi;
@@ -89,12 +92,12 @@ export class Terreno {
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>
 precision highp sampler3D;
-${GLSL_DENSITA}
 varying vec2 vUvT;
 varying vec3 vMondo;
+uniform sampler3D uRumore;
 uniform sampler2D uAcqua, uDem, uCosta;
 uniform vec4 uLiv;
-uniform float uAltMax, uProfMax, uOceano, uScalaH, uOmbraNuvole, uDettaglio;
+uniform float uAltMax, uProfMax, uOceano, uScalaH, uDettaglio, uBordo;
 uniform vec2 uDim, uTexelDem;
 uniform vec3 uMare1, uMare2, uMare3, uSoleDir;
 vec2 uvL() { return uLiv.xy + vec2(vUvT.x, 1.0 - vUvT.y) * uLiv.zw; }
@@ -127,7 +130,9 @@ float maschera(out float prof) {
   // dettaglio fine sulla terra (il satellite ha pixel da 10 m): visibile solo da vicino
   float dCam = length(cameraPosition - vMondo);
   float grana = texture(uRumore, vec3(vMondo.xz * 1.9, 0.31)).g * 0.6 + texture(uRumore, vec3(vMondo.xz * 6.3, 0.73)).g * 0.4;
-  diffuseColor.rgb *= mix(1.0, 0.82 + 0.36 * grana, (1.0 - acqua) * (1.0 - smoothstep(4.0, 30.0, dCam)) * uDettaglio);`)
+  diffuseColor.rgb *= mix(1.0, 0.82 + 0.36 * grana, (1.0 - acqua) * (1.0 - smoothstep(4.0, 30.0, dCam)) * uDettaglio);
+  // ai bordi la tappa si scioglie nelle immagini del globo che stanno sotto
+  if (uBordo > 0.0) diffuseColor.a *= smoothstep(0.0, uBordo, min(eb.x, eb.y * uDim.y / uDim.x));`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   if (uScalaH > 0.0) {
     vec2 q = uvL(), e = uTexelDem;
@@ -136,14 +141,12 @@ float maschera(out float prof) {
     vec3 nW = normalize(vec3(-dx, 1.0, -dz));
     normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
   }`)
-        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-  // ombra delle nuvole: la densità a metà strato, lungo la direzione del sole
-  vec3 pn = vMondo + uSoleDir * ((uBase + uCima) * 0.5 - vMondo.y) / max(uSoleDir.y, 0.05);
-  float dn = densita(vec3(pn.x, mix(uBase, uCima, 0.3), pn.z), false);
-  float om = 1.0 - uOmbraNuvole * smoothstep(0.02, 0.35, dn);
-  reflectedLight.directDiffuse *= om;
-  reflectedLight.directSpecular *= om;`);
+;
     };
+    if (o.bordo) {
+      mat.transparent = true;
+      mat.polygonOffset = true; mat.polygonOffsetFactor = -3; mat.polygonOffsetUnits = -3;
+    }
     this.superficie = new THREE.Mesh(geo, mat);
     this.superficie.receiveShadow = true;
     this.gruppo.add(this.superficie);
@@ -167,7 +170,7 @@ float maschera(out float prof) {
         uniform sampler3D uRumore;
         uniform sampler2D uAcqua, uDem, uCosta;
         uniform vec4 uLiv;
-        uniform float uAltMax, uTempo, uOnde, fogDensity, uOceano;
+        uniform float uAltMax, uTempo, uOnde, fogDensity, uOceano, uBordo;
         uniform vec2 uDim;
         uniform vec3 uSoleDir, uZenit, uOrizzonte, uColSoleA, fogColor, uFondo, uOrizzonteO;
         varying vec2 vUvT; varying vec3 vMondo;
@@ -181,6 +184,7 @@ float maschera(out float prof) {
           // ai bordi delle tappe sul mare si passa, senza giunture, allo stesso mare aperto che c'è intorno
           vec2 eb = min(vUvT, 1.0 - vUvT);
           float bordo = uOceano * (1.0 - smoothstep(0.0, 0.14, min(eb.x, eb.y * uDim.y / uDim.x)));
+          if (uBordo > 0.0) m *= smoothstep(0.0, uBordo, min(eb.x, eb.y * uDim.y / uDim.x));
           if (m < 0.01 && bordo < 0.002) discard;
           vec3 V = normalize(cameraPosition - vMondo);
           float dist = length(cameraPosition - vMondo);
@@ -217,8 +221,13 @@ float maschera(out float prof) {
           gl_FragColor = out4;
         }`,
     });
-    const pelo = new THREE.Mesh(new THREE.PlaneGeometry(W, D), acqua);
-    pelo.rotation.x = -Math.PI / 2;
+    const gp = new THREE.PlaneGeometry(W, D, 64, 64);
+    gp.rotateX(-Math.PI / 2);
+    if (o.curvatura) {
+      const P = gp.attributes.position;
+      for (let i = 0; i < P.count; i++) P.setY(i, -(P.getX(i) ** 2 + P.getZ(i) ** 2) / (2 * o.curvatura));
+    }
+    const pelo = new THREE.Mesh(gp, acqua);
     pelo.position.y = 0.002;
     pelo.renderOrder = 2;
     this.acqua = pelo;

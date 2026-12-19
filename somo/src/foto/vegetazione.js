@@ -205,7 +205,11 @@ function cabanaTonda() {
   const sol = new THREE.CylinderGeometry(4, 4, 0.3, 20); sol.translate(0, 3.15, 0); corpo.push(colora(sol, LEGNO));
   const sopra = new THREE.CylinderGeometry(2.9, 2.9, 2.4, 18); sopra.translate(0, 4.5, 0); corpo.push(colora(sopra, LEGNO));
   const v2 = new THREE.CylinderGeometry(2.94, 2.94, 1.6, 18, 1, true, -0.4, 2.2); v2.translate(0, 4.4, 0); vetri.push(colora(v2, '#ffffff'));
-  const tetto = new THREE.ConeGeometry(5.1, 4.4, 20); tetto.translate(0, 7.8, 0); corpo.push(colora(tetto, PAGLIA));
+  // tetto di paglia a due falde coniche (la gronda larga e un po' svasata, come nella palapa del render) e il pinnacolo
+  const gronda = new THREE.CylinderGeometry(4.3, 5.6, 1.5, 28, 1, true); gronda.translate(0, 6.15, 0); corpo.push(colora(gronda, '#94714a'));
+  const tetto = new THREE.ConeGeometry(4.45, 4.3, 28); tetto.translate(0, 9.05, 0); corpo.push(colora(tetto, PAGLIA));
+  const punta = new THREE.ConeGeometry(0.5, 1.1, 8); punta.translate(0, 11.5, 0); corpo.push(colora(punta, '#6e5233'));
+  const ringhiera = new THREE.TorusGeometry(3.55, 0.07, 4, 28); ringhiera.rotateX(Math.PI / 2); ringhiera.translate(0, 4.05, 0); corpo.push(colora(ringhiera, LEGNO));
   return [mergeGeometries(corpo), mergeGeometries(vetri)];
 }
 
@@ -217,7 +221,7 @@ export function creaCabanas(posti, aggiungiPaglia) {
   const tipi = [cabanaA(), cabanaTonda()];
   const matCorpo = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 });
   aggiungiPaglia?.(matCorpo);
-  const matVetri = new THREE.MeshStandardMaterial({ color: '#3a3430', emissive: '#ffa955', emissiveIntensity: 0.7, roughness: 0.2, side: THREE.DoubleSide });
+  const matVetri = new THREE.MeshStandardMaterial({ color: '#2e2a26', emissive: '#ffb066', emissiveIntensity: 0.32, roughness: 0.15, metalness: 0.1, side: THREE.DoubleSide });
   const gruppo = new THREE.Group();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), su = new THREE.Vector3(0, 1, 0);
   tipi.forEach(([corpo, vetri], k) => {

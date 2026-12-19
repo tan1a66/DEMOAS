@@ -165,20 +165,31 @@ export class SitoFoto {
     const chiome = new THREE.InstancedMesh(geometriaChioma(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), alberi.length);
     conRumore(uRumore, 0.9, 0.55)(chiome.material);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3(), c = new THREE.Color(), su = new THREE.Vector3(0, 1, 0);
+    // la selva intorno al sito sfuma nel satellite: verso il bordo gli alberi si diradano, si abbassano e prendono
+    // il colore del satellite (niente "torta" verde con i bordi dritti)
+    let gx0 = Infinity, gx1 = -Infinity, gz0 = Infinity, gz1 = -Infinity;
+    for (const [x, z] of MAQ.alberi_foto) { gx0 = Math.min(gx0, x); gx1 = Math.max(gx1, x); gz0 = Math.min(gz0, z); gz1 = Math.max(gz1, z); }
+    const ondulato = (x, z) => Math.sin(x * 0.013 + 1.7) * Math.cos(z * 0.017 - 0.4) * 45 + Math.sin(x * 0.041 + z * 0.029) * 20;
+    const pesoBordo = (x, z) => THREE.MathUtils.smoothstep(Math.min(x - gx0, gx1 - x, z - gz0, gz1 - z) + ondulato(x, z), 10, 260);
+    this.pesoGiungla = pesoBordo;
+    let n = 0;
     alberi.forEach(([x, z, rr, giungla], i) => {
+      const fb = giungla ? pesoBordo(x, z) : 1;
+      if (giungla && r() > fb * 1.15) { m4.makeScale(0, 0, 0); chiome.setMatrixAt(i, m4); return; }
+      n++;
       let px = x, pz = z;
       if (giungla) { // coordinate del gruppo (non ruotate) → sistema della pianta
         px = x * Math.cos(nord) - z * Math.sin(nord);
         pz = x * Math.sin(nord) + z * Math.cos(nord);
       }
-      const alto = giungla ? 0.9 + r() * 0.5 : 0.8 + r() * 0.3;
+      const alto = (giungla ? 0.9 + r() * 0.5 : 0.8 + r() * 0.3) * (0.3 + 0.7 * fb);
       q.setFromAxisAngle(su, r() * 6.28);
-      s.set(rr, rr * alto, rr);
-      m4.compose(v.set(px, giungla ? 3 + r() * 2 : 1.5, pz), q, s);
+      s.set(rr * (0.75 + 0.25 * fb), rr * alto, rr * (0.75 + 0.25 * fb));
+      m4.compose(v.set(px, giungla ? (3 + r() * 2) * fb : 1.5, pz), q, s);
       chiome.setMatrixAt(i, m4);
       c.copy(verdi[Math.floor(r() * verdi.length)]);
       const sat = coloreSat?.(px, pz);
-      if (sat) c.lerp(sat, 0.25);
+      if (sat) c.lerp(sat, giungla ? 0.9 - 0.45 * fb : 0.4);
       c.multiplyScalar(0.9 + r() * 0.2);
       chiome.setColorAt(i, c);
     });
@@ -264,6 +275,16 @@ export class SitoFoto {
       this.datiColori.set([c.r, c.g, c.b, a], k * 4);
     });
     this.texColori.needsUpdate = true;
+  }
+
+  /** Il progetto che cresce dal terreno (1) o che vi rientra (0). aggiorna: chiamata a ogni passo (ombre, ridisegno). */
+  mostra(v, { istantaneo = false, ritardo = 0, aggiorna = null } = {}) {
+    const L = this.locale;
+    gsap.killTweensOf(L.scale);
+    const fine = () => { L.visible = L.scale.y > 0.02; if (aggiorna) aggiorna(); };
+    if (istantaneo) { L.scale.y = v ? 1 : 0.001; fine(); return; }
+    if (v) L.visible = true;
+    gsap.to(L.scale, { y: v ? 1 : 0.001, duration: v ? 2.4 : 1.0, delay: ritardo, ease: v ? 'power3.out' : 'power2.in', onUpdate: fine, onComplete: fine });
   }
 
   /** Lotto di riferimento → posizione nel mondo. */
