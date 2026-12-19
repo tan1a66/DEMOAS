@@ -738,14 +738,35 @@ section[id] {
 .card-char {
   position: absolute;
   z-index: 1;
-  right: -4%;
-  bottom: -2%;
-  width: 56%;
+  right: 0;
+  top: 7%;
+  width: 44%;
   will-change: transform;
 }
-.card-char img {
+/* Retrato del personaje: foto bicolor (rojo y blanco o blanco y negro) en papel, con filete. */
+.char-photo {
+  position: relative;
+  margin: 0;
+  rotate: 4deg;
+  background: #fbfaf2;
+  padding: 6px;
+  box-shadow:
+    0 2px 4px rgba(60, 20, 10, 0.12),
+    0 20px 30px -16px rgba(60, 20, 10, 0.5);
+}
+.char-photo::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(153, 77, 56, 0.4);
+  pointer-events: none;
+}
+.char-photo img {
+  display: block;
   width: 100%;
+  aspect-ratio: 4 / 5;
   height: auto;
+  object-fit: cover;
 }
 
 .card-info {
@@ -1436,8 +1457,14 @@ section[id] {
     grid-area: char;
     position: relative;
     right: auto;
-    bottom: auto;
+    top: auto;
     width: 100%;
+    max-width: 300px;
+    justify-self: center;
+  }
+  .char-photo {
+    rotate: 3deg;
+    padding: 8px;
   }
   .card-info {
     padding: 0;

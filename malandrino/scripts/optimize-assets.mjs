@@ -8,6 +8,7 @@ import { readdirSync, mkdirSync, statSync, existsSync, writeFileSync, readFileSy
 import { join, dirname, parse } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { PERSONAJE_TONO } from '../src/config.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'assets');
@@ -24,6 +25,42 @@ const WIDTHS = [
   [/^sello-/, [160, 320]],
   [/./, [640, 1280]],
 ];
+
+// Ritratti dei personaggi: qualsiasi foto (anche a colori) diventa un bicromia del brand.
+const TONI = {
+  rojo: [[0, '#681410'], [0.42, '#8A2E24'], [1, '#F3F5E0']],
+  bn: [[0, '#111111'], [1, '#F3F5E0']],
+};
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+function lutFor(stops) {
+  const st = stops.map(([t, c]) => [t, hex(c)]);
+  const lut = [];
+  for (let v = 0; v < 256; v++) {
+    let t = v / 255;
+    t = t * 0.75 + t * t * (3 - 2 * t) * 0.25; // un po' di contrasto
+    let k = 0;
+    while (k < st.length - 2 && t > st[k + 1][0]) k++;
+    const [t0, c0] = st[k];
+    const [t1, c1] = st[k + 1];
+    const u = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+    lut.push(c0.map((c, i) => Math.round(c + (c1[i] - c) * u)));
+  }
+  return lut;
+}
+async function duotone(src, w, lut) {
+  const { data, info } = await sharp(src)
+    .resize({ width: w })
+    .flatten({ background: '#F3F5E0' })
+    .toColourspace('b-w')
+    .normalise({ lower: 1, upper: 99 })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const px = Buffer.alloc(info.width * info.height * 3);
+  for (let i = 0; i < info.width * info.height; i++) px.set(lut[data[i * info.channels]], i * 3);
+  return sharp(px, { raw: { width: info.width, height: info.height, channels: 3 } });
+}
+const tono = TONI[PERSONAJE_TONO] ? PERSONAJE_TONO : 'rojo';
+const LUT = lutFor(TONI[tono]);
 
 mkdirSync(OUT, { recursive: true });
 mkdirSync(dirname(MANIFEST), { recursive: true });
@@ -43,17 +80,22 @@ for (const file of files.sort()) {
   // Sempre le stesse misure (anche se l'originale è più piccolo), così i nomi dei file
   // sono stabili e l'HTML può usarli direttamente.
   const widths = WIDTHS.find(([re]) => re.test(name))[1];
+  const isChar = name.startsWith('personaje-');
+  // se cambia il tono, i ritratti vanno rifatti
+  const stale = isChar && previous[name]?.tono !== tono;
 
   for (const w of widths) {
     const out = join(OUT, `${name}-${w}.webp`);
-    if (existsSync(out) && statSync(out).mtimeMs >= srcTime) continue;
-    await sharp(src)
-      .resize({ width: w })
-      .webp(alpha ? { quality: 82, alphaQuality: 90, effort: 5 } : { quality: 76, effort: 5 })
-      .toFile(out);
+    if (!stale && existsSync(out) && statSync(out).mtimeMs >= srcTime) continue;
+    if (isChar) await (await duotone(src, w, LUT)).webp({ quality: 78, effort: 5 }).toFile(out);
+    else
+      await sharp(src)
+        .resize({ width: w })
+        .webp(alpha ? { quality: 82, alphaQuality: 90, effort: 5 } : { quality: 76, effort: 5 })
+        .toFile(out);
     converted++;
   }
-  manifest[name] = { w: meta.width, h: meta.height, widths, alpha };
+  manifest[name] = isChar ? { w: meta.width, h: meta.height, widths, alpha: false, tono } : { w: meta.width, h: meta.height, widths, alpha };
 }
 
 const json = JSON.stringify(manifest, null, 1);

@@ -24,3 +24,7 @@ export const UBICACION = {
     'https://www.google.com/maps/search/?api=1&query=' +
     encodeURIComponent('La Gran Manada, Calle 33A entre 56 y 58, San Juan Bautista, Mérida, Yucatán'),
 };
+
+// Retratos de los personajes (personaje-[id].jpg / .png): se colorean al construir el sitio.
+// 'rojo' = rojo y blanco (bordeaux y crema de la marca) · 'bn' = blanco y negro.
+export const PERSONAJE_TONO = 'rojo';

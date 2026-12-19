@@ -31,7 +31,7 @@ Per sostituire un file basta copiarne uno nuovo **con lo stesso nome** e rifare 
 |---|---|
 | `prod-01.png` … `prod-08.png` | **Foto vere** ritagliate dalle pagine del menù (sfondo trasparente). Sono le pizze che fluttuano nella hero e nella sezione Ordena. |
 | `menu-[id].jpg` | **Foto vere** dal menù per 11 piatti. Segnaposto tipografico ("Foto en camino") per `menu-la-familia.jpg` e `menu-pizza-burger.jpg`. |
-| `personaje-[id].png` | Segnaposto a incisione: da sostituire con le illustrazioni originali (PNG trasparente, bordeaux su crema). |
+| `personaje-[id].jpg` (o `.png`) | Segnaposto "Foto del personaje": da sostituire con il ritratto del personaggio. Va bene qualsiasi foto, anche a colori: alla build diventa **rosso e bianco** (bordeaux e crema) o **bianco e nero**, a seconda di `PERSONAJE_TONO` in `src/config.js` (`'rojo'` o `'bn'`). Viene ritagliata in 4:5, quindi conviene un ritratto verticale col viso al centro. |
 | `historia-01.jpg`, `historia-02.jpg` | Foto vere (mostrate in bianco e nero). `historia-03.jpg` è un segnaposto per il ritratto del pizzaiolo. |
 | `logo.png` | **Segnaposto**: sigillo tipografico. Da sostituire con il logo vero (personaggio che lancia la pizza, sfondo trasparente). |
 | `sello-cera.png` | Sigillo di ceralacca (ornamento, generato da `scripts/make-ornaments.mjs`). |
@@ -59,6 +59,10 @@ senza `--force`.
 ## Note
 
 - Il link "Cómo llegar" è una ricerca su Google Maps dell'indirizzo: da verificare col cliente.
+- Ritratti dei personaggi: foto di scena dei film e foto di attori sono protette (diritti dello
+  studio e diritto d'immagine dell'attore; in Messico l'uso commerciale dell'immagine di una persona
+  richiede il suo consenso). Per il sito pubblicato meglio foto con licenza, di pubblico dominio
+  (es. foto storiche) o scatti propri con lo staff "in personaggio".
 - Su desktop il pulsante WhatsApp fisso è sostituito da "Ordena" nella barra in alto.
 - Con `prefers-reduced-motion` non c'è intro e le pizze restano ferme.
 - I PNG dei ritagli sono stati fatti con `rembg` dalle foto del menù; per foto nuove servono PNG

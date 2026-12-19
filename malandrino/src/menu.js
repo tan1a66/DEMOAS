@@ -26,7 +26,7 @@ function cardHTML(item, i, total) {
         <figure class="photo">${img(`menu-${item.id}`, { sizes: '(min-width: 960px) 30vw, 68vw', alt: `${item.nombre}, foto del producto`, lazy: i > 1 })}</figure>
         ${item.especialidad ? `<span class="seal" aria-hidden="true"><img src="/img/sello-cera-320.webp" srcset="/img/sello-cera-160.webp 160w, /img/sello-cera-320.webp 320w" sizes="120px" width="320" height="320" alt="" decoding="async"></span>` : ''}
       </div>
-      <div class="card-char" aria-hidden="true">${img(`personaje-${item.id}`, { sizes: '(min-width: 960px) 24vw, 56vw', lazy: i > 1 })}</div>
+      <div class="card-char" aria-hidden="true"><figure class="char-photo">${img(`personaje-${item.id}`, { sizes: '(min-width: 960px) 22vw, 44vw', lazy: i > 1 })}</figure></div>
     </div>
     <div class="card-info">
       <p class="card-meta">${meta.join('')}</p>
