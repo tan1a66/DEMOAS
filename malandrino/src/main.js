@@ -1,0 +1,53 @@
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { createPizzas } from './hero/pizzas.js';
+import { runIntro } from './hero/intro.js';
+import { mountGuilloche, placeGuilloche } from './hero/guilloche.js';
+import { initMenu } from './menu.js';
+import { initSections } from './sections.js';
+
+gsap.registerPlugin(ScrollTrigger);
+gsap.config({ force3D: true });
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const withIntro = document.documentElement.classList.contains('intro');
+
+// Al recargar, empezar siempre arriba (la intro es la primera impresión).
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+if (!location.hash) window.scrollTo(0, 0);
+
+const hero = document.querySelector('.hero');
+const heroLogo = document.getElementById('hero-logo');
+
+// Filigrana guilloché dietro il sigillo (sotto le pizze).
+const guilloche = mountGuilloche(document.getElementById('guilloche'));
+const placeG = () => placeGuilloche(guilloche, heroLogo, hero, innerWidth >= 960 ? 1.95 : 1.8);
+placeG();
+let gT = 0;
+addEventListener('resize', () => {
+  cancelAnimationFrame(gT);
+  gT = requestAnimationFrame(placeG);
+});
+document.fonts?.ready.then(placeG);
+const pizzas = createPizzas({
+  root: document.getElementById('pizzas'),
+  hero,
+  protect: [
+    heroLogo,
+    document.querySelector('.wordmark'),
+    document.querySelector('.hero-nav'),
+    document.querySelector('.hero-tagline'),
+  ],
+  reduceMotion: reduce,
+});
+
+const introDone = runIntro({ pizzas, withIntro }).then(() => {
+  document.documentElement.classList.add('intro-done');
+  ScrollTrigger.refresh();
+});
+
+initMenu({ reduce });
+initSections({ reduce, introDone });
+
+// Si el usuario cambia el tamaño de letra o llegan las fuentes, recalcular posiciones.
+document.fonts?.ready.then(() => ScrollTrigger.refresh());

@@ -1,0 +1,364 @@
+// Pizzas flotantes de la hero, con profundidad:
+// - 3 planos (cerca / medio / lejos): tamaño, nitidez, velocidad, opacidad y sombra distintos;
+// - sombra suave (silueta desenfocada) que se desplaza con el movimiento, luz fija arriba;
+// - rotación lenta + inclinación en perspectiva (rotateX / rotateY);
+// - paralaje: ratón en escritorio, giroscopio en el teléfono (o movimiento automático lento);
+// - nunca tapan el logo ni los botones (zonas protegidas).
+// Solo se animan transform y opacity; los filtros son estáticos y se pintan una sola vez.
+
+import { gsap } from 'gsap';
+import { ratio, srcset, url } from '../img.js';
+
+const LAYERS = {
+  near: { size: 1, blur: 0, alpha: 1, speed: 1, par: 30, tilt: 12, shDist: 26, shBlur: 16, shAlpha: 0.34, z: 3, steam: true },
+  mid: { size: 0.68, blur: 0.4, alpha: 0.96, speed: 0.7, par: 16, tilt: 9, shDist: 15, shBlur: 11, shAlpha: 0.25, z: 2 },
+  far: { size: 0.44, blur: 2.2, alpha: 0.66, speed: 0.45, par: 7, tilt: 6, shDist: 8, shBlur: 7, shAlpha: 0.15, z: 1 },
+};
+
+// Posiciones (fracción de la hero). Todas son fotos reales recortadas (prod-01 … prod-08).
+// Móvil vertical: la columna central ocupa todo el ancho, así que las pizzas viven en la
+// franja de arriba (band 'top': y = fracción del espacio sobre el logo), a los lados del
+// sello ('side': y = fracción de la hero) y en la franja de abajo ('bottom': fracción del
+// espacio bajo la frase). Asoman por los bordes como en una portada de revista.
+// spin: solo las pizzas abiertas vistas desde arriba giran completas; las dobladas se mecen.
+const SLOTS_MOBILE = [
+  { img: 'prod-01', layer: 'near', x: 0.13, y: 0.42, band: 'top' },
+  { img: 'prod-02', layer: 'mid', x: 0.9, y: 0.36, band: 'top' },
+  { img: 'prod-03', layer: 'far', x: 0.53, y: 0.05, band: 'top', spin: true },
+  { img: 'prod-06', layer: 'mid', x: -0.02, y: 0.36, band: 'side' },
+  { img: 'prod-07', layer: 'mid', x: 1.02, y: 0.3, band: 'side' },
+  { img: 'prod-04', layer: 'near', x: 0.14, y: 0.62, band: 'bottom' },
+  { img: 'prod-05', layer: 'near', x: 0.88, y: 0.7, band: 'bottom' },
+  { img: 'prod-08', layer: 'far', x: 0.52, y: 0.95, band: 'bottom' },
+];
+const SLOTS_WIDE = [
+  { img: 'prod-01', layer: 'near', x: 0.15, y: 0.28 },
+  { img: 'prod-04', layer: 'mid', x: 0.1, y: 0.73 },
+  { img: 'prod-03', layer: 'far', x: 0.31, y: 0.1, spin: true },
+  { img: 'prod-06', layer: 'near', x: 0.85, y: 0.7 },
+  { img: 'prod-02', layer: 'mid', x: 0.87, y: 0.25 },
+  { img: 'prod-08', layer: 'far', x: 0.68, y: 0.09 },
+  { img: 'prod-05', layer: 'far', x: 0.28, y: 0.92 },
+  { img: 'prod-07', layer: 'far', x: 0.71, y: 0.93 },
+];
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// Caja de layout (sin transforms) de un elemento respecto a la hero.
+function layoutBox(el, root) {
+  let x = 0;
+  let y = 0;
+  let n = el;
+  while (n && n !== root) {
+    x += n.offsetLeft;
+    y += n.offsetTop;
+    n = n.offsetParent;
+  }
+  return { l: x, t: y, r: x + el.offsetWidth, b: y + el.offsetHeight };
+}
+
+export function createPizzas({ root, hero, protect, reduceMotion }) {
+  const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches;
+  let W = 0;
+  let H = 0;
+  let items = [];
+  let rects = [];
+  let running = false;
+  let started = false;
+  let builds = 0;
+  let mob = 1;
+  const bands = { top: 0, bottom: 0 };
+  let time = 0;
+  let last = 0;
+  const ptr = { x: 0, y: 0, tx: 0, ty: 0, mode: isTouch ? 'auto' : 'mouse' };
+  const origin = { x: 0, y: 0 };
+
+  function build() {
+    builds++;
+    const wide = W / H > 0.9 || W >= 900;
+    const slots = wide ? SLOTS_WIDE : SLOTS_MOBILE;
+    const base = wide ? clamp(Math.min(W * 0.2, H * 0.36), 200, 340) : clamp(Math.min(W * 0.41, H * 0.23), 112, 200);
+    // En el teléfono todo se mueve un poco menos: hay menos sitio alrededor del logo.
+    mob = wide ? 1 : 0.6;
+    root.innerHTML = '';
+    items = slots.map((s, i) => {
+      const L = LAYERS[s.layer];
+      const ar = ratio(s.img); // ancho / alto
+      // Mismo "peso" visual para todas: las alargadas un poco más anchas.
+      const w = base * L.size * Math.sqrt(ar / 1.15);
+      const h = w / ar;
+      const el = document.createElement('div');
+      el.className = `pz pz--${s.layer}`;
+      el.style.cssText = `width:${w}px;height:${h}px;z-index:${L.z};--b:${L.blur}px;--sb:${L.shBlur}px;--sa:${L.shAlpha}`;
+      const pick = w > 300 ? 640 : 320;
+      const src = url(s.img, pick);
+      const set = srcset(s.img);
+      const imgTag = `<img src="${src}" srcset="${set}" sizes="${Math.round(w)}px" alt="" draggable="false" decoding="async">`;
+      el.innerHTML =
+        `<div class="pz-sh">${imgTag}</div><div class="pz-body">${imgTag}</div>` +
+        (L.steam && !reduceMotion ? '<span class="pz-steam"><i></i><i></i><i></i></span>' : '');
+      root.appendChild(el);
+      const seed = i * 1.618;
+      const spin = !!s.spin;
+      return {
+        el,
+        sh: el.children[0],
+        body: el.children[1],
+        L,
+        w,
+        h,
+        ar,
+        sx: s.x * W,
+        sy: slotY(s),
+        x: s.x * W,
+        y: slotY(s),
+        amp: wide ? Math.min(W, H) * 0.035 * L.speed + 6 : Math.min(W, H) * 0.022 * L.speed + 4,
+        par: L.par * mob,
+        f: [0.11 + (i % 3) * 0.03, 0.07 + (i % 4) * 0.02, 0.09 + (i % 2) * 0.03, 0.05 + (i % 5) * 0.015].map((v) => v * (0.6 + L.speed * 0.6)),
+        ph: [seed, seed * 2.1, seed * 3.7, seed * 5.3],
+        // fotos reales: las dobladas casi derechas (la luz de la foto sigue siendo creíble)
+        rot0: spin ? ((i * 47) % 360) - 180 : ((i * 37) % 44) - 22,
+        spin,
+        spinSpeed: (i % 2 ? 1 : -1) * (4 + L.speed * 6),
+        wob: 7 + (i % 3) * 3,
+        // Solo la primera maquetación (la de la intro) sale desde la pizza lanzada.
+        k: started || builds > 1 ? 1 : 0,
+        alpha: L.alpha,
+      };
+    });
+  }
+
+  function slotY(s) {
+    if (s.band === 'top') return bands.top * s.y;
+    if (s.band === 'bottom') return bands.bottom + (H - bands.bottom) * s.y;
+    return s.y * H;
+  }
+
+  // Extensión (media caja) de una pieza girada `deg`, con margen interior (bordes transparentes).
+  function extent(it, deg, k = 1) {
+    const a = (deg * Math.PI) / 180;
+    const c = Math.abs(Math.cos(a));
+    const s = Math.abs(Math.sin(a));
+    const hw = (it.w / 2) * 0.93 * k;
+    const hh = (it.h / 2) * 0.93 * k;
+    return [hw * c + hh * s, hw * s + hh * c];
+  }
+
+  // Empuja el centro (x, y) fuera de las zonas protegidas.
+  function resolve(x, y, ex, ey) {
+    for (let pass = 0; pass < 3; pass++) {
+      for (const R of rects) {
+        const ox = Math.min(x + ex - R.l, R.r - (x - ex));
+        const oy = Math.min(y + ey - R.t, R.b - (y - ey));
+        if (ox <= 0 || oy <= 0) continue;
+        if (ox < oy) x += x < (R.l + R.r) / 2 ? -ox : ox;
+        else y += y < (R.t + R.b) / 2 ? -oy : oy;
+      }
+    }
+    return [x, y];
+  }
+
+  function measure() {
+    W = hero.clientWidth;
+    H = hero.clientHeight;
+    const wide = W / H > 0.9 || W >= 900;
+    const pad = wide ? Math.max(10, W * 0.02) : 5;
+    const boxes = protect.map((el) => el && layoutBox(el, hero)).filter(Boolean);
+    bands.top = Math.min(...boxes.map((r) => r.t));
+    bands.bottom = Math.max(...boxes.map((r) => r.b));
+    rects = boxes.map((r) => ({ l: r.l - pad, t: r.t - pad, r: r.r + pad, b: r.b + pad }));
+  }
+
+  // Coloca cada pieza: posición base ya alejada de las zonas protegidas con el margen
+  // de su deriva + paralaje, para que el movimiento no las haga entrar nunca.
+  function place() {
+    for (const it of items) {
+      const [ex, ey] = it.spin ? [it.w * 0.47, it.h * 0.47] : extent(it, Math.abs(it.rot0) + it.wob);
+      // margen = deriva + paralaje (en el teléfono, un tercio: la red de seguridad de render() hace el resto)
+      const m = mob < 1 ? (it.amp + it.par) * 0.35 + 2 : it.amp + it.par + 4;
+      [it.x, it.y] = resolve(it.sx, it.sy, ex + m, ey + m);
+    }
+  }
+
+  function layout() {
+    measure();
+    build();
+    place();
+    render(0);
+  }
+
+  function render(dt) {
+    time += dt;
+    const t = time;
+    // paralaje suavizado
+    if (!reduceMotion) {
+      if (ptr.mode === 'auto') {
+        ptr.tx = Math.sin(t * 0.33) * 0.55;
+        ptr.ty = Math.sin(t * 0.27 + 1) * 0.45;
+      }
+      const e = 1 - Math.exp(-dt * 4.5);
+      ptr.x += (ptr.tx - ptr.x) * e;
+      ptr.y += (ptr.ty - ptr.y) * e;
+    }
+    const lightX = W * 0.35;
+    const lightY = -H * 0.5;
+    for (const it of items) {
+      const { L, f, ph } = it;
+      const k = it.k;
+      const move = reduceMotion ? 0 : 1;
+      const dx = it.amp * (Math.sin(t * f[0] * 6.28 + ph[0]) * 0.65 + Math.sin(t * f[1] * 6.28 + ph[1]) * 0.35) * move;
+      const dy = it.amp * (Math.cos(t * f[2] * 6.28 + ph[2]) * 0.65 + Math.sin(t * f[3] * 6.28 + ph[3]) * 0.35) * move;
+      const px = ptr.x * it.par * move;
+      const py = ptr.y * it.par * move;
+      let angle = it.rot0 + (it.spin ? t * it.spinSpeed : Math.sin(t * 0.21 + ph[1]) * it.wob) * move;
+      let cx = it.x + dx + px;
+      let cy = it.y + dy + py;
+      // red de seguridad: si algo entrara en una zona protegida, se empuja fuera
+      const [ex, ey] = it.spin ? [it.w * 0.47, it.h * 0.47] : extent(it, angle);
+      [cx, cy] = resolve(cx, cy, ex, ey);
+      // intro: salen todas del punto donde explota la pizza lanzada
+      let scale = 1;
+      let alpha = it.alpha;
+      if (k < 1) {
+        cx = origin.x + (cx - origin.x) * k;
+        cy = origin.y + (cy - origin.y) * k;
+        scale = Math.max(0.001, k);
+        angle += (1 - k) * 420;
+        alpha *= Math.min(1, k * 2.2);
+      }
+      const tiltX = (Math.sin(t * 0.5 + ph[2]) * 0.35 - ptr.y) * L.tilt * move;
+      const tiltY = (Math.cos(t * 0.4 + ph[3]) * 0.35 + ptr.x) * L.tilt * move;
+      // sombra: alejada de la luz y menos desplazada por el paralaje (está "en el fondo")
+      let vx = cx - lightX;
+      let vy = cy - lightY;
+      const len = Math.hypot(vx, vy) || 1;
+      vx /= len;
+      vy /= len;
+      const sx = vx * L.shDist - px * 0.55;
+      const sy = vy * L.shDist * 1.15 - py * 0.55;
+      it.el.style.transform = `translate3d(${(cx - it.w / 2).toFixed(1)}px,${(cy - it.h / 2).toFixed(1)}px,0) scale(${scale.toFixed(3)})`;
+      it.el.style.opacity = alpha.toFixed(3);
+      it.sh.style.transform = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) rotate(${angle.toFixed(2)}deg) scale(0.97)`;
+      it.body.style.transform = `perspective(900px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) rotate(${angle.toFixed(2)}deg)`;
+    }
+  }
+
+  const tick = () => {
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - last) / 1000 || 0);
+    last = now;
+    render(dt);
+  };
+
+  function start() {
+    if (running || reduceMotion) return;
+    running = true;
+    last = performance.now();
+    gsap.ticker.add(tick);
+  }
+  function stop() {
+    if (!running) return;
+    running = false;
+    gsap.ticker.remove(tick);
+  }
+
+  /* ---------- entrada: paralaje ---------- */
+
+  if (!reduceMotion) {
+    if (!isTouch) {
+      window.addEventListener(
+        'pointermove',
+        (e) => {
+          if (e.pointerType !== 'mouse') return;
+          ptr.mode = 'mouse';
+          ptr.tx = clamp((e.clientX / window.innerWidth) * 2 - 1, -1, 1);
+          ptr.ty = clamp((e.clientY / window.innerHeight) * 2 - 1, -1, 1);
+        },
+        { passive: true },
+      );
+    } else {
+      setupGyro(ptr);
+    }
+  }
+
+  /* ---------- tamaño y visibilidad ---------- */
+
+  let resizeT = 0;
+  let lastW = 0;
+  const onResize = () => {
+    // En iPhone la barra de Safari cambia la altura al hacer scroll: solo re-maquetar si
+    // cambia el ancho (giro) o la altura de forma importante.
+    const w = hero.clientWidth;
+    const h = hero.clientHeight;
+    if (w === lastW && Math.abs(h - H) < 80) return;
+    lastW = w;
+    clearTimeout(resizeT);
+    resizeT = setTimeout(layout, 120);
+  };
+  window.addEventListener('resize', onResize, { passive: true });
+  lastW = hero.clientWidth;
+
+  new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : stop()), { threshold: 0 }).observe(hero);
+  document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+
+  return {
+    layout,
+    start,
+    items: () => items,
+    // Pone las pizzas en el punto de partida (la pizza lanzada) para la intro.
+    setOrigin(x, y) {
+      origin.x = x;
+      origin.y = y;
+    },
+    markStarted() {
+      started = true;
+      for (const it of items) it.k = 1;
+    },
+    renderNow: () => render(0),
+  };
+}
+
+/* ---------- giroscopio (iPhone pide permiso con un toque) ---------- */
+
+function setupGyro(ptr) {
+  let base = null;
+  let gotEvent = false;
+  const onOrient = (e) => {
+    if (e.beta == null || e.gamma == null) return;
+    gotEvent = true;
+    ptr.mode = 'gyro';
+    const angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    let x = e.gamma;
+    let y = e.beta;
+    if (angle === 90) [x, y] = [e.beta, -e.gamma];
+    else if (angle === -90 || angle === 270) [x, y] = [-e.beta, e.gamma];
+    if (!base) base = { x, y };
+    // se re-centra despacio: no importa cómo sostengas el teléfono
+    base.x += (x - base.x) * 0.01;
+    base.y += (y - base.y) * 0.01;
+    ptr.tx = clamp((x - base.x) / 18, -1, 1);
+    ptr.ty = clamp((y - base.y) / 18, -1, 1);
+  };
+  const listen = () => {
+    window.addEventListener('deviceorientation', onOrient, { passive: true });
+    setTimeout(() => {
+      if (!gotEvent) ptr.mode = 'auto';
+    }, 1500);
+  };
+  const DOE = window.DeviceOrientationEvent;
+  if (!DOE) return;
+  if (typeof DOE.requestPermission === 'function') {
+    // iOS 13+: solo se puede pedir dentro de un gesto del usuario.
+    const ask = () => {
+      window.removeEventListener('touchend', ask);
+      window.removeEventListener('click', ask);
+      DOE.requestPermission()
+        .then((state) => state === 'granted' && listen())
+        .catch(() => {});
+    };
+    window.addEventListener('touchend', ask, { passive: true });
+    window.addEventListener('click', ask);
+  } else {
+    listen();
+  }
+}
