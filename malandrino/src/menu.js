@@ -24,7 +24,7 @@ function cardHTML(item, i, total) {
     <div class="card-visual">
       <div class="card-photo">
         <figure class="photo">${img(`menu-${item.id}`, { sizes: '(min-width: 960px) 30vw, 68vw', alt: `${item.nombre}, foto del producto`, lazy: i > 1 })}</figure>
-        ${item.especialidad ? `<span class="seal" aria-hidden="true"><img src="/img/logo-360.webp" width="54" height="54" alt=""></span>` : ''}
+        ${item.especialidad ? `<span class="seal" aria-hidden="true"><img src="/img/sello-cera-320.webp" srcset="/img/sello-cera-160.webp 160w, /img/sello-cera-320.webp 320w" sizes="120px" width="320" height="320" alt="" decoding="async"></span>` : ''}
       </div>
       <div class="card-char" aria-hidden="true">${img(`personaje-${item.id}`, { sizes: '(min-width: 960px) 24vw, 56vw', lazy: i > 1 })}</div>
     </div>
@@ -80,9 +80,33 @@ export function initMenu({ reduce }) {
       info: el.querySelector('.card-info'),
     }));
     totalEl.textContent = pad(list.length);
+    stampSeals();
     carousel.scrollLeft = 0;
     updateCarousel();
     setupMotion();
+  }
+
+  /* ---------- sello de lacre: se "estampa" cuando la especialidad aparece ---------- */
+
+  let stampIO = null;
+  function stampSeals() {
+    stampIO?.disconnect();
+    const seals = [...track.querySelectorAll('.seal')];
+    if (reduce || !('IntersectionObserver' in window)) {
+      seals.forEach((el) => el.classList.add('stamped'));
+      return;
+    }
+    stampIO = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add('stamped');
+          stampIO.unobserve(e.target);
+        }
+      },
+      { threshold: 0.85 },
+    );
+    seals.forEach((el) => stampIO.observe(el));
   }
 
   /* ---------- móvil: transform ligado al scroll ---------- */

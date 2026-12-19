@@ -36,6 +36,7 @@ export async function runIntro({ pizzas, withIntro }) {
   const tagline = document.querySelector('.hero-tagline');
   const hint = document.querySelector('.scroll-hint');
   const guilloche = document.getElementById('guilloche');
+  const frame = document.getElementById('hero-frame');
   const chars = splitChars(wmTop);
 
   // Fuentes y logo listos antes de medir (evita saltos en el rótulo).
@@ -80,6 +81,7 @@ export async function runIntro({ pizzas, withIntro }) {
   gsap.set([wmSub, tagline, hint], { opacity: 0 });
   gsap.set(nav, { autoAlpha: 0, y: 22, scale: 0.94 });
   gsap.set(guilloche, { opacity: 0, scale: 0.62, rotation: -50 });
+  gsap.set(frame, { opacity: 0, scale: 1.035 });
   root.classList.remove('intro');
   pizzas.start();
 
@@ -102,7 +104,8 @@ export async function runIntro({ pizzas, withIntro }) {
   }
 
   // la filigrana se despliega cuando el sello se asienta
-  tl.to(guilloche, { opacity: 1, scale: 1, rotation: 0, duration: 1.9, ease: 'expo.out' }, 0.82);
+  tl.to(guilloche, { opacity: 1, scale: 1, rotation: 0, duration: 1.9, ease: 'expo.out' }, 0.82)
+    .to(frame, { opacity: 1, scale: 1, duration: 1.4, ease: 'expo.out' }, 1.1);
 
   // 2 · lanza la pizza
   tl.addLabel('toss', 1.42)
