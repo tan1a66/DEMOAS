@@ -32,11 +32,13 @@ float r(vec2 p) {
 void main() {
   if (uRivela < 0.001) discard;
   vec3 c = texture2D(uImg, vUv).rgb;
-  // si materializza dal centro verso i bordi, con un fronte irregolare (come una nebbia che si dirada)
+  // si condensa dal centro verso i bordi a macchie larghe e morbide, prima dove l'immagine ha più luce
+  // (come una nebbia che si dirada): nessun fronte netto, nessun riquadro
   vec2 d = (vUv - uCentro) * vec2(uAspetto, 1.0);
-  float n = r(vUv * vec2(7.0, 4.0)) * 0.6 + r(vUv * vec2(23.0, 13.0)) * 0.3 + r(vUv * vec2(61.0, 34.0)) * 0.1;
-  float soglia = length(d) * 0.5 + n * 0.5;
-  float a = smoothstep(soglia - 0.09, soglia + 0.09, uRivela * 1.3 - 0.1);
+  float n = r(vUv * vec2(3.0, 2.0)) * 0.55 + r(vUv * vec2(9.0, 5.0)) * 0.3 + r(vUv * vec2(27.0, 15.0)) * 0.15;
+  float luce = dot(texture2D(uImg, vUv, 4.0).rgb, vec3(0.299, 0.587, 0.114));
+  float soglia = length(d) * 0.45 + n * 0.45 - (luce - 0.45) * 0.18;
+  float a = smoothstep(soglia - 0.14, soglia + 0.14, uRivela * 1.3 - 0.15);
   if (a < 0.003) discard;
   gl_FragColor = vec4(c, a);
 }`;
@@ -45,6 +47,54 @@ const COMPOSITO = /* glsl */ `
 uniform sampler2D tRender;
 varying vec2 vUv;
 void main() { gl_FragColor = texture2D(tRender, vUv); }`;
+
+// Fusione mondo ↔ render durante i passaggi. Le due immagini non si sovrappongono e basta:
+// - le basse frequenze (luce e colore a grandi macchie) si scambiano: il render che compare prende i toni del satellite
+//   e del mondo intorno, il mondo che se ne va prende quelli del render; a fine passaggio ognuno torna se stesso.
+//   Così non c'è un bordo di colore: cambiano solo i dettagli, dentro la stessa luce.
+// - una scia di velocità verso il centro (zoom) lega il movimento dei due strati.
+const FUSIONE = /* glsl */ `
+uniform sampler2D tMondo, tRender;
+uniform float uZoom, uLod, uScambio, uLuce;
+varying vec2 vUv;
+vec3 bassa(sampler2D t, vec2 uv) {
+  // basse frequenze morbide: quattro letture alla mipmap alta, sfalsate
+  vec2 o = vec2(0.012, 0.02);
+  return 0.25 * (textureLod(t, uv + o * vec2(1, 1), uLod).rgb + textureLod(t, uv + o * vec2(-1, 1), uLod).rgb
+               + textureLod(t, uv + o * vec2(1, -1), uLod).rgb + textureLod(t, uv + o * vec2(-1, -1), uLod).rgb);
+}
+vec4 bassaR(vec2 uv) {
+  vec2 o = vec2(0.012, 0.02);
+  return 0.25 * (textureLod(tRender, uv + o * vec2(1, 1), uLod) + textureLod(tRender, uv + o * vec2(-1, 1), uLod)
+               + textureLod(tRender, uv + o * vec2(1, -1), uLod) + textureLod(tRender, uv + o * vec2(-1, -1), uLod));
+}
+void main() {
+  vec2 uv = vUv;
+  vec4 R = vec4(0.0); vec3 W = vec3(0.0);
+  if (uZoom > 0.0005) {
+    // scia: si legge lungo il raggio verso il centro, più forte ai bordi
+    const int N = 10;
+    for (int i = 0; i < N; i++) {
+      float t = float(i) / float(N - 1);
+      vec2 p = mix(uv, vec2(0.5), t * uZoom);
+      R += texture2D(tRender, p); W += texture2D(tMondo, p).rgb;
+    }
+    R /= float(N); W /= float(N);
+  } else { R = texture2D(tRender, uv); W = texture2D(tMondo, uv).rgb; }
+  float a = R.a;
+  vec3 Rc = a > 0.002 ? R.rgb / a : vec3(0.0);
+  vec3 lw = bassa(tMondo, uv);
+  vec4 lr4 = bassaR(uv);
+  vec3 lr = lr4.a > 0.02 ? lr4.rgb / lr4.a : lw;
+  float k = uScambio;
+  vec3 Ra = Rc + (lw - lr) * (1.0 - a) * k;
+  vec3 Wa = W + (lr - lw) * a * k * smoothstep(0.0, 0.3, lr4.a);
+  vec3 c = mix(Wa, Ra, a);
+  // un velo di luce a metà del passaggio, dove le due immagini si incontrano (come l'occhio che si adatta)
+  float m = 4.0 * a * (1.0 - a) * uLuce;
+  c = mix(c, 1.0 - (1.0 - c) * (1.0 - c), m * 0.35);
+  gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+}`;
 
 function leggiPixel(img) {
   const cv = document.createElement('canvas');
@@ -73,6 +123,15 @@ export class RenderMondo {
     this.quad.frustumCulled = false;
     this.scenaQuad = new THREE.Scene();
     this.scenaQuad.add(this.quad);
+    this.fusione = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      uniforms: { tMondo: { value: null }, tRender: { value: null }, uZoom: { value: 0 }, uLod: { value: 5.5 }, uScambio: { value: 1 }, uLuce: { value: 1 } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: FUSIONE, depthTest: false, depthWrite: false,
+    }));
+    this.fusione.frustumCulled = false;
+    this.scenaFusione = new THREE.Scene();
+    this.scenaFusione.add(this.fusione);
+    this.zoom = { v: 0 };
     this.camQuad = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   }
 
@@ -199,7 +258,7 @@ export class RenderMondo {
           gsap.to(vecchio.spinta, { v: 0.35, duration: ritE + 1.4, ease: 'power1.in' });
         }
         gsap.to(vecchio.u.uRivela, {
-          value: 0, duration: uscita === 'schermo' ? 1.1 : 0.8, delay: ritE, ease: 'power2.inOut',
+          value: 0, duration: uscita === 'schermo' ? 2.1 : 1.9, delay: ritE, ease: 'sine.inOut',
           onComplete: () => { vecchio.vista = null; },
         });
       }
@@ -215,16 +274,19 @@ export class RenderMondo {
       gsap.to(v.spinta, { v: 0, duration: durata + 0.4, delay: ritardo, ease: 'power2.out', onComplete: () => { v.vista = null; if (pronto) pronto(); } });
     } else v.vista = null;
     v.u.uRivela.value = 0;
-    gsap.to(v.u.uRivela, { value: 1, duration: durata, delay: ritardo, ease: 'power2.inOut', onComplete: () => { if (entrata !== 'schermo' && pronto) pronto(); } });
+    gsap.to(v.u.uRivela, { value: 1, duration: durata, delay: ritardo, ease: 'sine.inOut', onComplete: () => { if (entrata !== 'schermo' && pronto) pronto(); } });
   }
 
   attivo() { return Object.values(this.voci).some((v) => v.u.uRivela.value > 0.001); }
   coprente() { return Object.values(this.voci).some((v) => v.u.uRivela.value > 0.999 && !v.vista); }
+  /** Un render sta comparendo o sparendo sopra il mondo: serve il quadro del mondo per fonderli. */
+  inPassaggio() { return this.attivo() && !this.coprente(); }
 
-  disegna(renderer, camera, larghezza, altezza) {
+  /** mondo: la texture del quadro del mondo (con le mipmap) per fondere; null = posa semplice. */
+  disegna(renderer, camera, larghezza, altezza, mondo = null) {
     if (!this.attivo()) return;
     if (!this.rt) {
-      this.rt = new THREE.WebGLRenderTarget(larghezza, altezza, { samples: 4, depthBuffer: true });
+      this.rt = new THREE.WebGLRenderTarget(larghezza, altezza, { samples: 4, depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
       this.quad.material.uniforms.tRender.value = this.rt.texture;
     } else if (this.rt.width !== larghezza || this.rt.height !== altezza) this.rt.setSize(larghezza, altezza);
     const ordinate = Object.values(this.voci).filter((v) => v.u.uRivela.value > 0.001).sort((a, b) => a.mesh.renderOrder - b.mesh.renderOrder);
@@ -248,7 +310,19 @@ export class RenderMondo {
       v.mesh.visible = false;
     }
     renderer.setRenderTarget(null);
-    renderer.render(this.scenaQuad, this.camQuad);
+    if (mondo) {
+      const U = this.fusione.material.uniforms;
+      U.tMondo.value = mondo;
+      U.tRender.value = this.rt.texture;
+      // la scia segue il passaggio: massima a metà, nulla a riposo
+      let p = 0;
+      for (const v of ordinate) { const r = v.u.uRivela.value; p = Math.max(p, 4 * r * (1 - r)); }
+      U.uZoom.value = (ordinate.length > 1 ? 0.014 : 0.032) * p * p;   // tra due render la spinta è più leggera
+      // da un render all'altro il mondo non c'entra: niente scambio di toni con lui
+      U.uScambio.value = ordinate.length > 1 ? 0 : 1;
+      U.uLod.value = Math.log2(Math.max(larghezza, 1)) - 5.2;
+      renderer.render(this.scenaFusione, this.camQuad);
+    } else renderer.render(this.scenaQuad, this.camQuad);
     renderer.autoClear = auto;
   }
 }

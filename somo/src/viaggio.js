@@ -35,6 +35,7 @@ const geo = (lon, lat, km, rotta = 0, incl = 0, sx = 0.25) => ({ geo: { lon, lat
 const SOPRA_SOMO = { tappa: 'somo', da: [0, 45, 55], a: [0, 0, -4] };
 const SOPRA_DZILAM = { geo: { lon: -88.89, lat: 21.33, km: 9, rotta: 0, incl: 58 } };
 const SOPRA_BACALAR = { geo: { lon: -88.37, lat: 18.64, km: 26, rotta: 20, incl: 52 } };
+const SOPRA_MERIDA = { geo: { lon: -89.62, lat: 20.97, km: 14, rotta: 0, incl: 52 } };
 // Il punto (qualsiasi, a terra) da cui si guardano i render: la scena sotto non si vede.
 const A_TERRA = { tappa: 'cabana', da: [0.12, 0.017, 0.16], a: [0, 0.035, 0], sx: 0 };
 
@@ -45,6 +46,11 @@ export const RENDER_MONDO = {
   'somo-aereo': { camera: { tappa: 'somo', da: [0, 1.2, 6.54], a: [0, 0, 0], sx: 0 }, modo: 'suolo', cielo: 400, centro: [0.5, 0.42], respiro: 0.03 },
   'bungalow-1': prof(SOPRA_SOMO),
   'bungalow-2': prof(SOPRA_SOMO),
+  'bungalow-3': prof(SOPRA_SOMO),
+  'terrazza-bungalow': prof(SOPRA_SOMO, { lontano: 0.5 }),
+  pontile: prof(SOPRA_SOMO, { lontano: 0.5 }),
+  'interno-bungalow': prof(SOPRA_SOMO, { lontano: 0.4, cielo: 1.5 }),
+  'camera-legno': prof(SOPRA_SOMO, { lontano: 0.35, cielo: 1.5 }),
   'luogo-autentico': prof(SOPRA_SOMO, { lontano: 0.8 }),
   esperienziale: prof(SOPRA_SOMO, { lontano: 0.8 }),
   ingresso: prof(SOPRA_SOMO, { lontano: 0.7 }),
@@ -52,8 +58,15 @@ export const RENDER_MONDO = {
   'club-ristoranti': prof(SOPRA_SOMO, { lontano: 0.5 }),
   'club-eventi': prof(SOPRA_SOMO, { lontano: 0.5 }),
   'beach-club-terrazza': prof(SOPRA_SOMO, { lontano: 0.9, cielo: 5 }),
+  'beach-club-edificio': prof(SOPRA_SOMO, { lontano: 1.5, cielo: 6, tuffo: 0.85 }),   // dalla vista dall'alto: si scende poco
+  'beach-club-piscina': prof(SOPRA_SOMO, { lontano: 1.5, cielo: 10 }),
+  'spiaggia-calma': prof(SOPRA_SOMO, { lontano: 2.5, cielo: 12 }),
   'spiaggia-1': prof(SOPRA_SOMO, { lontano: 2.5, cielo: 12 }),
   'spiaggia-2': prof(SOPRA_SOMO, { lontano: 2.5, cielo: 12 }),
+  // foto vere dello Yucatán: dal satellite sopra Mérida alla foto, poi la costa e il cenote, e si riparte sopra Dzilam
+  merida: prof(SOPRA_MERIDA, { lontano: 2.5, cielo: 8 }),
+  'costa-yucatan': prof(SOPRA_DZILAM, { lontano: 2.5, cielo: 8 }),
+  cenote: prof(SOPRA_DZILAM, { lontano: 1.0, cielo: 3 }),
   'laguna-pontile': prof(SOPRA_DZILAM, { lontano: 2.5, cielo: 12 }),
   fenicotteri: prof(SOPRA_DZILAM, { lontano: 2.5, cielo: 12 }),
   'cartello-dzilam': prof(SOPRA_DZILAM, { lontano: 1.2, cielo: 6, taglio: [0.5, 0.42] }),
@@ -61,6 +74,7 @@ export const RENDER_MONDO = {
   'indigo-render-1': prof(SOPRA_BACALAR, { lontano: 1.2, cielo: 6 }),
   'indigo-render-2': prof(SOPRA_BACALAR, { lontano: 1.2, cielo: 6 }),
   'indigo-render-3': prof(SOPRA_BACALAR, { lontano: 1.2, cielo: 6 }),
+  'indigo-render-4': prof(SOPRA_BACALAR, { lontano: 1.2, cielo: 6 }),
 };
 
 const SITO = { visibile: 1, lotti: 1, colori: 1 };
@@ -92,7 +106,8 @@ export const VIAGGIO = [
   { id: 'applichiamo', camera: geo(-88.6, 20.7, 4200, 0, 10, 0.26), sole: SOLE_YUC, luoghi: ['yucatan'], volo: { durata: 4.5 } },
   { id: 'dove', camera: geo(-40, 33, 10500, 0, 0, 0.24), sole: SOLE_GLOBO, luoghi: ['roma', 'milano', 'cancun'], rotte: true, volo: { durata: 5.5 } },
   { id: 'risposte', camera: geo(-88.25, 20.75, 1180, 0, 18, 0.34), sole: SOLE_YUC, luoghi: ['merida', 'cancun', 'dzilam', 'golfo', 'caraibi'], volo: { picco: 11000, durata: 7 } },
-  { id: 'foto-yucatan', camera: geo(-89.4, 20.95, 380, 0, 38, 0.3), sole: SOLE_YUC, luoghi: ['merida'] },
+  { id: 'foto-yucatan', camera: geo(-89.62, 20.97, 60, 0, 40, 0.3), sole: SOLE_YUC, luoghi: ['merida'], volo: { durata: 5 }, pelle: 'render',
+    passi: { 1: { render: 'merida' }, 2: { render: 'costa-yucatan' }, 3: { render: 'cenote' } } },
 
   // ───────────── 4. Dzilam e la costa
   { id: 'contesto', camera: geo(-88.87, 21.33, 30, 0, 46, 0.26), sole: SOLE_SOMO, luoghi: ['dzilam', 'riserva', 'golfo'], volo: { durata: 6 } },
@@ -114,13 +129,14 @@ export const VIAGGIO = [
   // ───────────── 6. Chi c'è dietro: Bacalar e Ruiloba
   { id: 'chi-titolo', camera: geo(-88.5, 20.0, 950, 0, 12, 0.26), sole: SOLE_YUC, luoghi: ['dzilam', 'bacalar'], volo: { durata: 5 } },
   { id: 'jose-maria', camera: geo(-88.36, 18.66, 85, 340, 40, 0.08), sole: [255, 30], luoghi: ['bacalar'], volo: { durata: 5.5 } },
-  { id: 'indigo', render: 'indigo-render-1', passi: { 1: { render: 'indigo-render-2' }, 2: { render: 'indigo-render-3' } } },
+  { id: 'indigo', render: 'indigo-render-4', passi: { 1: { render: 'indigo-render-1' }, 2: { render: 'indigo-render-2' }, 3: { render: 'indigo-render-3' } } },
   { id: 'indigo-cantiere', camera: geo(-88.38, 18.68, 75, 20, 36, 0.08), sole: [255, 30], luoghi: ['bacalar'] },
   { id: 'ruiloba', camera: { tappa: 'somo', da: [-6, 22, 30], a: [0, 0, -2], sx: 0.1 }, sole: SOLE_SOMO, luoghi: ['ruiloba'], volo: { durata: 6.5 } },
   { id: 'notizie', camera: { tappa: 'somo', da: [6, 20, 28], a: [0, 0, -2], sx: 0.06 }, sole: SOLE_SOMO, luoghi: ['ruiloba'] },
 
   // ───────────── 7. Così nasce SOMO: i render
-  { id: 'tendenze', camera: geo(-88.9, 21.45, 22, 8, 72, 0), sole: SOLE_SOMO },
+  // dalla selva vicina (il verde del satellite) dentro il giardino del render: il colore non cambia
+  { id: 'tendenze', camera: { tappa: 'somo', da: [-1.5, 2.2, 9], a: [0, 0.4, -6], sx: 0 }, sole: SOLE_SOMO, volo: { durata: 5 } },
   { id: 'luogo', render: 'luogo-autentico', pelle: 'render' },
   { id: 'esperienziale', render: 'esperienziale', pelle: 'render' },
   { id: 'il-progetto', render: 'somo-aereo', pelle: 'render' },
@@ -129,13 +145,15 @@ export const VIAGGIO = [
   { id: 'mappa', camera: { tappa: 'somo', da: [1.5, 6.5, 7.5], a: [0.3, 0, 0], sx: 0.22 }, sole: SOLE_SOMO, sito: { visibile: 1, lotti: 1, colori: 0 } },
   { id: 'lotti', camera: { tappa: 'somo', da: [2.6, 3.9, 5.6], a: [0.3, 0, 0.3], sx: 0.2 }, sole: SOLE_SOMO, sito: SITO },
   { id: 'ingresso', render: 'ingresso', pelle: 'render' },
-  { id: 'bungalow', render: 'bungalow-1', passi: { 1: { render: 'bungalow-2' } }, pelle: 'render' },
+  // una passeggiata: fuori, la terrazza, il pontile, dentro
+  { id: 'bungalow', render: 'bungalow-1', pelle: 'render',
+    passi: { 1: { render: 'bungalow-2' }, 2: { render: 'bungalow-3' }, 3: { render: 'terrazza-bungalow' }, 4: { render: 'pontile' }, 5: { render: 'interno-bungalow' }, 6: { render: 'camera-legno' } } },
   { id: 'materiali', render: 'materiali', pelle: 'render' },   // la doccia (foto verticale) resta una stampa
   { id: 'club', render: 'club-ristoranti', passi: { 3: { render: 'club-eventi' } }, pelle: 'render' },
 
   // ───────────── 9. Il mare
-  { id: 'beach-club', camera: { tappa: 'club', da: [0.28, 3.3, 0], a: [0, 0, 0], sx: 0 }, sole: SOLE_SOMO, sito: { visibile: 1, lotti: 0 }, passi: { 1: { render: 'beach-club-terrazza' } }, pelle: 'render' },
-  { id: 'spiaggia', render: 'spiaggia-1', passi: { 1: { render: 'spiaggia-2' } }, pelle: 'render' },
+  { id: 'beach-club', camera: { tappa: 'club', da: [0.28, 3.3, 0], a: [0, 0, 0], sx: 0 }, sole: SOLE_SOMO, sito: { visibile: 1, lotti: 0 }, passi: { 1: { render: 'beach-club-edificio' }, 2: { render: 'beach-club-terrazza' }, 3: { render: 'beach-club-piscina' } }, pelle: 'render' },
+  { id: 'spiaggia', render: 'spiaggia-1', passi: { 1: { render: 'spiaggia-2' }, 2: { render: 'spiaggia-calma' } }, pelle: 'render' },
 
   // ───────────── 10. I lavori (il terreno oggi; con la linea del tempo il progetto cresce)
   { id: 'progressi', camera: giro(-15, 8, 4, [0, 0, 0], 0) },

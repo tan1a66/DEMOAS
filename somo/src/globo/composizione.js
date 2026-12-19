@@ -14,7 +14,7 @@ precision highp float;
 uniform sampler2D tScena, tProf;
 uniform mat4 uProjInv, uCamMondo;
 uniform vec3 uCam, uSole;
-uniform float uIntSole, uVignetta, uSaturazione, uStelle, uDisco, uFoschia;
+uniform float uIntSole, uVignetta, uSaturazione, uStelle, uDisco, uFoschia, uManuale, uEspo;
 varying vec2 vUv;
 ${GLSL_ATMO}
 
@@ -33,6 +33,15 @@ float stelle(vec3 d) {
   float r = length(f - o * 0.6);
   return smoothstep(0.32, 0.0, r) * (h - 0.9965) * 285.0 * (0.4 + hash(c + 9.2));
 }
+
+// tone mapping ACES e sRGB a mano (uguali a quelli di three) per quando si disegna in un bersaglio a parte
+vec3 tmFit(vec3 v) { vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
+vec3 tmAces(vec3 c) {
+  const mat3 I = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
+  const mat3 O = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
+  return clamp(O * tmFit(I * (c * uEspo / 0.6)), 0.0, 1.0);
+}
+vec3 tmSrgb(vec3 c) { return mix(pow(c, vec3(0.41666)) * 1.055 - vec3(0.055), c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }
 
 void main() {
   vec3 col = texture2D(tScena, vUv).rgb;
@@ -94,6 +103,7 @@ void main() {
   c = max(mix(vec3(l), c, uSaturazione), 0.0);
   vec2 q = vUv - 0.5;
   c *= 1.0 - uVignetta * smoothstep(0.25, 0.85, length(q * vec2(1.0, 0.75)) * 1.25);
+  if (uManuale > 0.5) c = tmSrgb(tmAces(c));
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -104,7 +114,7 @@ export class Composizione {
     this.uniformi = {
       tScena: { value: null }, tProf: { value: null }, uProjInv: { value: new THREE.Matrix4() }, uCamMondo: { value: new THREE.Matrix4() },
       uCam: { value: new THREE.Vector3() }, uSole: { value: new THREE.Vector3(0, 1, 0) }, uIntSole: { value: 22 },
-      uMie: { value: ATMO.BM }, uVignetta: { value: 0.2 }, uSaturazione: { value: 1.05 }, uStelle: { value: 0.5 }, uDisco: { value: 60 }, uFoschia: { value: 0.6 },
+      uMie: { value: ATMO.BM }, uManuale: { value: 0 }, uEspo: { value: 1 }, uVignetta: { value: 0.2 }, uSaturazione: { value: 1.05 }, uStelle: { value: 0.5 }, uDisco: { value: 60 }, uFoschia: { value: 0.6 },
     };
     const m = new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: this.uniformi, depthTest: false, depthWrite: false });
     m.toneMapped = true;
@@ -120,15 +130,28 @@ export class Composizione {
 
   dimensiona(w, h) { if (this.rt.width !== w || this.rt.height !== h) this.rt.setSize(w, h); }
 
-  /** camera: la camera della scena; centro: il centro della Terra nella scena (unità = 100 m). */
-  disegna(renderer, camera, centro) {
+  /** Il quadro finito (dopo atmosfera e tone mapping) in una texture con le mipmap: serve per fondere i render. */
+  quadro() {
+    const { width: w, height: h } = this.rt;
+    if (!this.rtQuadro) {
+      this.rtQuadro = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+      this.rtQuadro.texture.colorSpace = THREE.NoColorSpace;
+    } else if (this.rtQuadro.width !== w || this.rtQuadro.height !== h) this.rtQuadro.setSize(w, h);
+    return this.rtQuadro;
+  }
+
+  /** camera: la camera della scena; centro: il centro della Terra nella scena (unità = 100 m);
+   *  bersaglio: null = sullo schermo, altrimenti in quel bersaglio (con tone mapping e sRGB fatti qui). */
+  disegna(renderer, camera, centro, bersaglio = null) {
     const U = this.uniformi;
     U.tScena.value = this.rt.texture;
     U.tProf.value = this.rt.depthTexture;
     U.uProjInv.value.copy(camera.projectionMatrixInverse);
     U.uCamMondo.value.copy(camera.matrixWorld);
     U.uCam.value.copy(camera.position).sub(centro).multiplyScalar(0.1);
-    renderer.setRenderTarget(null);
+    U.uManuale.value = bersaglio ? 1 : 0;
+    U.uEspo.value = renderer.toneMappingExposure;
+    renderer.setRenderTarget(bersaglio);
     renderer.render(this.scena, this.cam);
   }
 }

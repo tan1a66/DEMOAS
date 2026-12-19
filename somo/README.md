@@ -36,7 +36,10 @@ Per la versione definitiva: `npm run build` e `npm run preview` (http://localhos
 
 - Testi, cifre, offerta, contatti: `content/it.js` (per lo spagnolo: copia in `content/es.js` e apri con `?lingua=es`).
 - Stato dei lotti e data della disponibilità: `data/lotti.json`.
-- Tue foto dello Yucatán e di Mérida: mettile in `public/foto/` e aggiungile in `content/it.js` (schermata `foto-yucatan`).
+- Foto e render nuovi dentro il mondo: copia il .jpg in `public/img/`, prepara la profondità con
+  `python3 tools/prepara_profondita.py nome` (gira in locale), poi aggiungilo in `src/viaggio.js`
+  (`RENDER_MONDO` e i `passi` della fermata). La fermata `foto-yucatan` ha oggi Mérida, la costa e un cenote.
+  Se è un render del progetto, aggiungi il nome in `src/immagini.js` (etichetta "Render illustrativo").
 - Ordine delle fermate, inquadrature, render e foto di ogni fermata: `src/viaggio.js`.
 
 ## Esportare

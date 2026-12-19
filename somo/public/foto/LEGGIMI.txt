@@ -1,1 +1,1 @@
-Metti qui le tue foto (jpg). Poi aggiungile in content/it.js, schermata "foto-yucatan", per esempio: immagini: [{ img: "foto/merida-1.jpg" }]
+Le foto nuove vanno in public/img (jpg) e si aggiungono in src/viaggio.js: vedi README.md, "Foto e render nuovi".

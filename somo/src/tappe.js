@@ -207,7 +207,7 @@ function schermataNelMondo(f) {
   const idImg = (im) => (typeof im === 'string' ? im : im.img);
   const dati = tridim.size && d0.immagini ? { ...d0, immagini: d0.immagini.filter((im) => !tridim.has(idImg(im))) } : d0;
   const s = creaSchermata(dati, ETICHETTE, CONTATTI);
-  if (s.salta) return null;
+  if (s.salta && !tridim.size) return null;
   let pelle = f.pelle || PELLI[d0.tipo] || 'targa';
   // elenchi numerati e testi lunghi: sul foglio, si leggono meglio che sul legno
   if (!f.pelle && pelle === 'targa' && (d0.numerato || (d0.testo || '').length + (d0.nota || '').length > 200)) pelle = 'foglio';
@@ -542,16 +542,20 @@ function cambiaScena(regia, prima, avanti, istantaneo) {
     // da un render all'altro: niente mondo in mezzo, si entra nel nuovo mentre il vecchio avanza e si dissolve
     ritR = 0.1;
     if (nomeV !== nomeR) {
-      renderMondo.mostra(nomeR, { ritardo: ritR, durata: 1.8, entrata: 'schermo', uscita: 'schermo', camera, pronto: () => avviaRespiro(respiroN) });
+      renderMondo.mostra(nomeR, { ritardo: ritR, durata: 2.3, entrata: 'schermo', uscita: 'schermo', camera, pronto: () => avviaRespiro(respiroN) });
       vola(arrivo, true, {});
       if (respiro) { respiro.kill(); respiro = null; }
     }
     durata = 0.4;
   } else if (!istantaneo && nomeR && agganciaN) {
-    // dal mondo dentro una foto ripresa a terra: niente volo, la foto entra davanti alla vista di adesso
-    ritR = 0.1;
-    renderMondo.mostra(nomeR, { ritardo: ritR, durata: 1.9, entrata: 'schermo', pronto: () => { vola(arrivo, true, { respiro: respiroN }); } });
-    durata = 0.4;
+    // dal mondo dentro una foto ripresa a terra: la camera si tuffa in avanti verso il luogo e, mentre è ancora in moto,
+    // la foto si condensa davanti (anche lei avanza): i due movimenti sono uno solo e il colore passa dall'uno all'altra
+    if (respiro) { respiro.kill(); respiro = null; }
+    if (voloAttivo) { voloAttivo.kill(); voloAttivo = null; }
+    const tuffo = gsap.to(st, { D: st.D * (RN.tuffo ?? 0.5), duration: 3.4, ease: 'power2.in', onUpdate: () => { sporco = true; } });
+    ritR = 0.5;
+    renderMondo.mostra(nomeR, { ritardo: ritR, durata: 2.8, entrata: 'schermo', pronto: () => { tuffo.kill(); vola(arrivo, true, { respiro: respiroN }); } });
+    durata = 0.6;
   } else {
     if (nomeV && !istantaneo) {
       renderMondo.mostra(null, { uscita: agganciaV ? 'schermo' : 'mondo', camera });
@@ -580,7 +584,8 @@ function cambiaScena(regia, prima, avanti, istantaneo) {
     }
   });
   // il render del club sulla costa compare solo quando ci si va (da lontano sembrerebbe una toppa)
-  const suClub = !!(regia.camera && regia.camera.tappa === 'club');
+  // entrando in un render dal club il drappo resta: la camera si tuffa verso di lui mentre la foto si condensa
+  const suClub = !!(regia.camera && regia.camera.tappa === 'club') || (!!nomeR && !!drappo && drappo.material.uniforms.uAlfa.value > 0.5);
   if (drappo) gsap.to(drappo.material.uniforms.uAlfa, { value: suClub ? 1 : 0, duration: istantaneo ? 0 : suClub ? 1.2 : 0.8, ease: EASE, overwrite: 'auto' });
   sito.imposta({ lotti: 0, colori: 0, ...(regia.sito || {}) }, istantaneo);
   const conSito = !!(regia.sito && regia.sito.visibile);
@@ -706,17 +711,19 @@ function disegna() {
   aggiornaLuce();
   aggiornaSegnaposti();
   RUM.uTempo.value = ora();
+  // mentre un render compare o sparisce il mondo si disegna in una texture, e i due si fondono (render-mondo.js)
+  const fondi = renderMondo.inPassaggio();
   if (!renderMondo.coprente() || voloAttivo || esplora.attiva) {
     renderer.setRenderTarget(composizione.rt);
     renderer.setClearColor(0x000000, 1);
     renderer.clear();
     renderer.render(scena, camera);
-    composizione.disegna(renderer, camera, CENTRO);
+    composizione.disegna(renderer, camera, CENTRO, fondi ? composizione.quadro() : null);
   } else {
     renderer.setRenderTarget(null);
     renderer.clear();
   }
-  renderMondo.disegna(renderer, camera, composizione.rt.width, composizione.rt.height);
+  renderMondo.disegna(renderer, camera, composizione.rt.width, composizione.rt.height, fondi ? composizione.rtQuadro.texture : null);
   sporco = false;
 }
 
@@ -967,7 +974,7 @@ window.__somo = {
   // fotogrammi di un passaggio: dal passo i (fermo) al passo i+1, ai tempi dati (secondi)
   passaggio: async (i, tempi, scatta) => {
     vai(i, { istantaneo: true });
-    window.__somo.avanzaTempo(0.01);
+    window.__somo.avanzaTempo(4);   // il passo i si assesta (dissolvenze, sito)
     vai(i + 1);
     let t = 0;
     for (const x of tempi) { window.__somo.avanzaTempo(x - t); t = x; await scatta(x); }

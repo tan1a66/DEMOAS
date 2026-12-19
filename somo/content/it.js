@@ -195,9 +195,9 @@ export default {
           ],
           fonti: 'Fonti: SEFOTUR, Observatorio Turístico de Yucatán, CEOWORLD Magazine',
         },
-        // Le tue foto dello Yucatán e di Mérida: mettile in public/foto e scrivile qui,
-        // per esempio { img: 'foto/merida-1.jpg', didascalia: 'Mérida' }. Se la lista è vuota la schermata non compare.
-        { id: 'foto-yucatan', tipo: 'galleria', titolo: 'Yucatán', immagini: [] },
+        // Foto vere dello Yucatán (dal PDF): diventano tridimensionali (src/viaggio.js, fermata 'foto-yucatan').
+        // Per mettere le tue: copiale in public/img come .jpg e prepara la profondità (tools/prepara_profondita.py).
+        { id: 'foto-yucatan', tipo: 'galleria', titolo: 'Yucatán', testo: 'Mérida, la costa del Golfo, i cenote', immagini: [{ img: 'merida' }, { img: 'costa-yucatan' }, { img: 'cenote' }] },
       ],
     },
 
@@ -433,7 +433,7 @@ export default {
           id: 'beach-club', tipo: 'luogo', titolo: 'Beach Club',
           // L'asterisco non ha una nota nel PDF originale: da completare.
           testo: 'Soggiorno annuale incluso per i proprietari*',
-          immagini: [{ img: 'beach-club-alto' }, { img: 'beach-club-terrazza' }],
+          immagini: [{ img: 'beach-club-terrazza' }],   // la vista dall'alto (beach-club-alto) è appoggiata sulla costa, nel mondo
         },
         { id: 'spiaggia', tipo: 'luogo', titolo: 'La spiaggia davanti al club', immagini: [{ img: 'spiaggia-1' }, { img: 'spiaggia-2' }] },
       ],
