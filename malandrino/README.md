@@ -31,7 +31,7 @@ Per sostituire un file basta copiarne uno nuovo **con lo stesso nome** e rifare 
 |---|---|
 | `prod-01.png` … `prod-08.png` | **Foto vere** ritagliate dalle pagine del menù (sfondo trasparente). Sono le pizze che fluttuano nella hero e nella sezione Ordena. |
 | `menu-[id].jpg` | **Foto vere** dal menù per 11 piatti. Segnaposto tipografico ("Foto en camino") per `menu-la-familia.jpg` e `menu-pizza-burger.jpg`. |
-| `personaje-[id].jpg` (o `.png`) | **Foto storiche di pubblico dominio** per 5 personaggi (vedi "Crediti fotografici" sotto). Gli altri 8 sono segnaposto "Foto del personaje": da sostituire con il ritratto del personaggio. Va bene qualsiasi foto, anche a colori: alla build diventa **rosso e bianco** (bordeaux e crema) o **bianco e nero**, a seconda di `PERSONAJE_TONO` in `src/config.js` (`'rojo'` o `'bn'`). Viene ritagliata in 4:5, quindi conviene un ritratto verticale col viso al centro. |
+| `personaje-[id].jpg` (o `.png`) | **Foto storiche di pubblico dominio** per tutti i 13 piatti (vedi "Crediti fotografici" sotto). Per cambiarne una basta un file nuovo con lo stesso nome. Va bene qualsiasi foto, anche a colori: alla build diventa **rosso e bianco** (bordeaux e crema) o **bianco e nero**, a seconda di `PERSONAJE_TONO` in `src/config.js` (`'rojo'` o `'bn'`). Viene ritagliata in 4:5, quindi conviene un ritratto verticale col viso al centro. |
 | `historia-01.jpg`, `historia-02.jpg` | Foto vere (mostrate in bianco e nero). `historia-03.jpg` è un segnaposto per il ritratto del pizzaiolo. |
 | `logo.png` | **Segnaposto**: sigillo tipografico. Da sostituire con il logo vero (personaggio che lancia la pizza, sfondo trasparente). |
 | `sello-cera.png` | Sigillo di ceralacca (ornamento, generato da `scripts/make-ornaments.mjs`). |
@@ -50,8 +50,10 @@ senza `--force`.
 
 ## Crediti fotografici (ritratti dei personaggi)
 
-Tutte da Wikimedia Commons, scelte solo se la pagina del file le dichiara di **pubblico dominio**.
+Scelte solo se la scheda ufficiale le dichiara di **pubblico dominio** o senza restrizioni note.
 Ritagliate in 4:5 e convertite in scala di grigi; il rosso e bianco si applica alla build.
+
+Da Wikimedia Commons:
 
 | Piatto | Foto | Autore / fonte | Licenza su Commons |
 |---|---|---|---|
@@ -61,17 +63,32 @@ Ritagliate in 4:5 e convertite in scala di grigi; il rosso e bianco si applica a
 | Bonny e Clide | Bonnie Parker e Clyde Barrow, 1933 ([file](https://commons.wikimedia.org/wiki/File:Bonnie_Parker_and_Clyde_Barrow.jpg)) | Attribuita a Buck Barrow, Library of Congress (cph.3c34474) | Pubblico dominio (autore morto nel 1933), Public Domain Mark 1.0 |
 | La Patrona | Donna italiana a Ellis Island, 1905-1914 ([file](https://commons.wikimedia.org/wiki/File:Italian_woman_-_DPLA_-_0da7db2ba74a9e197ac20101169d4374.jpg)) | Augustus F. Sherman (1865-1925), via DPLA / NYPL | Pubblico dominio negli USA, "No Copyright - United States" |
 
+Dalla Library of Congress, collezione FSA/OWI (foto del governo degli Stati Uniti, 1935-1944).
+Ogni scheda dice: "No known restrictions" ([note sui diritti](https://www.loc.gov/rr/print/res/071_fsab.html)).
+Sono persone comuni, non attori: i piatti con nomi da film hanno solo un ritratto d'epoca che ne richiama l'atmosfera.
+
+| Piatto | Foto | Fotografo | Scheda LoC |
+|---|---|---|---|
+| Don Malandrino | Due uomini alla porta del tribunale, Summersville (West Virginia), 1942 | John Collier Jr. | [2017823937](https://www.loc.gov/item/2017823937/) |
+| Don Vito | Il signor La Rosa, coltivatore italiano di ortaggi, Methuen (Massachusetts), 1941 | Jack Delano | [2017793164](https://www.loc.gov/item/2017793164/) |
+| Il Padrino | Nicola Vitone, americano di origine italiana, Southington (Connecticut), 1942 | Fenno Jacobs | [2017865299](https://www.loc.gov/item/2017865299/) |
+| Corleone | Un contadino siciliano, 1943 | Nick Parrino | [2017863778](https://www.loc.gov/item/2017863778/) |
+| Al Pacino | La signora Tucker prepara hot dog e caffè a una festa da ballo, Clayville (Rhode Island), 1940 | Jack Delano | [2017793097](https://www.loc.gov/item/2017793097/) |
+| Pizza Burger | Hamburger in un chiosco del National Rice Festival, Crowley (Louisiana), 1938 | Russell Lee | [2017737755](https://www.loc.gov/item/2017737755/) |
+| Doña Denise | La signora La Rosa, Methuen (Massachusetts), 1941 | Jack Delano | [2017793140](https://www.loc.gov/item/2017793140/) |
+| El Secreto | Signore che spettegolano in una drogheria, Washington, 1943 | Esther Bubley | [2017848067](https://www.loc.gov/item/2017848067/) |
+
 Da sapere prima di pubblicare il sito definitivo:
 
 - Tre foto (La Familia, El Rey de Nápoli, La Patrona) sono dichiarate di pubblico dominio **negli
   Stati Uniti**; Commons non garantisce lo stesso altrove (il sito è per il Messico).
 - Su Bonnie e Clyde, Hulton Archive / Getty Images rivendica il copyright della stessa immagine,
   anche se la pagina la considera libera.
-- Al Capone, Bonnie e Clyde e Francesco II sono persone reali: per un uso pubblicitario conviene
-  una verifica legale sul diritto d'immagine.
-- Restano segnaposto: Al Pacino, Don Vito, Il Padrino e Corleone (sono film e attori: niente foto
-  di scena né ritratti di attori), Don Malandrino, Doña Denise, El Secreto e Pizza Burger (per ora
-  nessuna foto di pubblico dominio adatta).
+- Tutte le foto ritraggono persone reali (alcune con nome e cognome nella didascalia originale):
+  "pubblico dominio" riguarda il diritto d'autore, non il diritto d'immagine. Per un uso
+  pubblicitario conviene una verifica legale.
+- Nessuna foto viene dai film né ritrae attori: per Al Pacino, Don Vito, Il Padrino e Corleone ci
+  sono solo ritratti d'epoca di persone comuni.
 
 ## Dove si cambia cosa
 
