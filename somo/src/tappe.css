@@ -62,10 +62,10 @@ em { font-style: normal; color: var(--accento); }
   box-shadow: 0 24px 54px rgba(10, 8, 5, 0.32), 0 6px 14px rgba(10, 8, 5, 0.22), inset 0 1px 0 rgba(255, 248, 230, 0.5), inset 0 -2px 0 rgba(80, 55, 30, 0.22);
   color: var(--inciso);
 }
+/* una luce morbida che scorre sul legno (niente ombre di foglie disegnate) */
 .targa::after {
-  content: ''; position: absolute; inset: -20%; pointer-events: none; mix-blend-mode: multiply; opacity: 0.3;
-  background: var(--ombra-palma) right top / 720px auto no-repeat;
-  animation: vento 9s ease-in-out infinite alternate; transform-origin: 90% 0;
+  content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light;
+  background: linear-gradient(112deg, rgba(255, 249, 236, 0.55) 0%, rgba(255, 249, 236, 0.12) 34%, rgba(255, 249, 236, 0) 52%, rgba(70, 46, 22, 0.28) 100%);
 }
 @keyframes vento { from { transform: rotate(-2.5deg) translate(0, 0); } to { transform: rotate(2deg) translate(-24px, 12px); } }
 .targa > * { position: relative; z-index: 1; }
@@ -182,8 +182,8 @@ body.registrazione #hud { display: none; }
   color: #3B3326;
 }
 .foglio::after {
-  content: ''; position: absolute; inset: -20%; pointer-events: none; mix-blend-mode: multiply; opacity: 0.16;
-  background: var(--ombra-palma) right top / 760px auto no-repeat; animation: vento 9s ease-in-out infinite alternate; transform-origin: 90% 0;
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 40%, rgba(120, 96, 64, 0.06) 100%);
 }
 .foglio > * { position: relative; z-index: 1; }
 .foglio .sopra { font: 600 28px/1.2 var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--verde); }
@@ -380,3 +380,69 @@ body.registrazione #hud { display: none; }
 
 /* da verificare (cifre da confermare): un bordo tratteggiato, solo con H */
 body.h .da-verificare { outline: 3px dashed #E8873A; outline-offset: 6px; }
+
+/* ───────────── il cursore: un anello sottile che segue il mouse (clic = avanti) */
+body, body * { cursor: none !important; }
+.cursore { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
+body.mouse-vivo .cursore { opacity: 1; }
+.cursore .anello {
+  position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%;
+  border: 1.5px solid rgba(250, 244, 232, 0.92); box-shadow: 0 0 0 1px rgba(30, 22, 14, 0.18), 0 2px 14px rgba(0, 0, 0, 0.25);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.45s ease, border-color 0.45s ease;
+}
+.cursore .anello::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgba(250, 244, 232, 0.95); }
+.cursore.giu .anello { transform: scale(0.78); }
+.cursore[data-modo='apri'] .anello, .cursore[data-modo='sposta'] .anello { transform: scale(2.2); background: rgba(250, 244, 232, 0.16); backdrop-filter: blur(2px); }
+.cursore[data-modo='esplora'] .anello { transform: scale(1.4); border-style: dashed; }
+.cursore .parola {
+  position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap;
+  font: 500 15px/1 var(--sans, 'Inter', sans-serif); letter-spacing: 0.14em; text-transform: uppercase; color: #faf4e8;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* ───────────── la tavola di legno a tutto schermo: solo legno e parole (la camera si è avvicinata alla targa) */
+.pannello.targa.legno-pieno {
+  left: 0; top: 0; right: 0; bottom: 0; width: auto !important; max-height: none; translate: none; border-radius: 0;
+  padding: 150px 260px 150px 230px; display: flex; flex-direction: column; justify-content: center; gap: 26px;
+  transform-origin: 9% 82%;
+  background:
+    radial-gradient(120% 90% at 30% 35%, rgba(255, 246, 228, 0.18), rgba(255, 246, 228, 0) 55%),
+    radial-gradient(140% 120% at 50% 50%, rgba(0, 0, 0, 0) 55%, rgba(48, 30, 14, 0.38) 100%),
+    var(--legno-fine) center / cover, #D1B48D;
+  box-shadow: none;
+}
+.pannello.targa.legno-pieno::before {
+  /* una cornice incisa, sottile */
+  content: ''; position: absolute; inset: 56px; border: 1.5px solid rgba(94, 67, 41, 0.32); border-radius: 2px; pointer-events: none;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 228, 0.35), 0 1px 0 rgba(255, 246, 228, 0.35);
+}
+.legno-pieno .sopra { font: 600 28px/1.2 var(--sans); letter-spacing: 0.32em; text-transform: uppercase; color: var(--verde); }
+.legno-pieno h1.titolo, .legno-pieno .titolo { font: 500 104px/1.0 var(--serif) !important; max-width: 1400px; letter-spacing: -0.01em; }
+.legno-pieno .testo { font: 400 38px/1.35 var(--sans); color: #4A3622; max-width: 1150px; }
+.legno-pieno .punti li, .legno-pieno .numerato li { font-size: 42px !important; }
+.legno-pieno .numerato small { font-size: 32px !important; }
+.legno-pieno .numerato .num { font-size: 62px !important; }
+.legno-pieno .punti, .legno-pieno .numerato { gap: 16px !important; max-width: 1300px; }
+
+/* ───────────── la scrivania dei documenti: noce, una luce calda, fogli da spostare e aprire */
+.scrivania { position: absolute; inset: 0; pointer-events: auto; background: var(--noce) center / cover, #4B3220; transform-origin: 62% 50%; }
+.luce-scrivania {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(60% 70% at 64% 46%, rgba(255, 222, 170, 0.26), rgba(255, 222, 170, 0) 70%),
+    radial-gradient(130% 120% at 50% 50%, rgba(0, 0, 0, 0) 50%, rgba(10, 5, 2, 0.55) 100%);
+}
+.scrivania .carta { position: absolute; left: 0; top: 0; }
+.scrivania .carta figure.figura {
+  position: relative; margin: 0; padding: 12px; background: #FBF8F2; border-radius: 2px; inset: auto; width: auto; height: auto;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.25), 0 14px 30px rgba(8, 4, 1, 0.5), 0 3px 8px rgba(8, 4, 1, 0.35);
+  transition: box-shadow 0.35s ease;
+}
+.scrivania .carta figure.figura img { display: block; width: 100%; height: auto; max-height: none; object-fit: contain; border-radius: 0; }
+.scrivania .carta:has(figure[style*="opacity: 0;"]), .scrivania .carta:has(figure[style*="visibility: hidden"]) { pointer-events: none; }
+.scrivania .carta.sollevata figure.figura { box-shadow: 0 2px 2px rgba(0, 0, 0, 0.2), 0 34px 60px rgba(8, 4, 1, 0.55), 0 10px 20px rgba(8, 4, 1, 0.35); }
+.scrivania .carta.aperta figure.figura { box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6); }
+.scrivania .carta .etichetta-render { display: none; }
+.velo-scrivania { position: absolute; inset: 0; background: rgba(16, 9, 4, 0.62); opacity: 0; visibility: hidden; z-index: 900; backdrop-filter: blur(3px); }
+.con-scrivania .blocco { z-index: 5; }
+.scrivania-aperta .scrivania { z-index: 6; }

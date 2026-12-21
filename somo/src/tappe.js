@@ -28,6 +28,8 @@ import { creaNuvole, uniformiNuvole, impostaMaschera, QUOTA_NUVOLE } from './glo
 import { trasmissione, cielo as radianzaCielo } from './globo/atmosfera.js';
 import { statoDaPunti, statoGeo, statoDaCamera, posaCamera, volo as pianoVolo } from './globo/volo.js';
 import { creaRotta } from './globo/rotte.js';
+import { creaAure } from './globo/aure.js';
+import { preparaScrivania, nocePiano } from './scrivania.js';
 import { LUCE, SERENO, ROTTE, CLUB, SOLE_SOMO } from './regia-foto.js';
 import { VIAGGIO, RENDER_MONDO } from './viaggio.js';
 import { LUOGHI, POSIZIONE_SOMO } from './regia.js';
@@ -53,6 +55,37 @@ document.documentElement.lang = modulo.default?.lingua || 'it';
 etichettaRender.textContent = TAPPE.render;
 credito.textContent = TAPPE.credito;
 $('#marchio').src = risorsa('img/somo-logo-sabbia.svg');
+// la tavola a tutto schermo: un'impiallacciatura di rovere chiaro, fibre sottili e poco contrasto (disegnata una volta)
+function legnoFine(W = 1920, H = 1080) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#DCC39E'); g.addColorStop(0.55, '#D1B48D'); g.addColorStop(1, '#C6A67F');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  let seme = 11;
+  const rnd = () => (seme = (seme * 16807) % 2147483647) / 2147483647;
+  const onda = (y0, f, amp, ph, px) => y0 + Math.sin(px * f + ph) * amp + Math.sin(px * f * 3.1 + ph * 2) * amp * 0.22;
+  for (let i = 0; i < 34; i++) {                       // fasce larghe e morbide
+    const y0 = rnd() * H, h = 18 + rnd() * 80, f = 0.0012 + rnd() * 0.002, amp = 4 + rnd() * 10, ph = rnd() * 6.3;
+    x.fillStyle = rnd() < 0.55 ? `rgba(120, 80, 44, ${0.03 + rnd() * 0.045})` : `rgba(246, 230, 200, ${0.04 + rnd() * 0.05})`;
+    x.beginPath();
+    for (let px = 0; px <= W; px += 32) x.lineTo(px, onda(y0, f, amp, ph, px));
+    for (let px = W; px >= 0; px -= 32) x.lineTo(px, onda(y0 + h, f, amp, ph, px));
+    x.fill();
+  }
+  for (let i = 0; i < 1500; i++) {                     // le fibre
+    const y0 = rnd() * H, a = 0.025 + rnd() * 0.07, scura = rnd() < 0.72;
+    x.strokeStyle = scura ? `rgba(92, 58, 30, ${a})` : `rgba(255, 242, 220, ${a * 0.9})`;
+    x.lineWidth = 0.5 + rnd() * 1.3;
+    const f = 0.0012 + rnd() * 0.0025, amp = 2 + rnd() * 8, ph = rnd() * 6.3;
+    x.beginPath();
+    for (let px = -16; px <= W + 16; px += 24) { const y = onda(y0, f, amp, ph, px); if (px < 0) x.moveTo(px, y); else x.lineTo(px, y); }
+    x.stroke();
+  }
+  return c.toDataURL('image/jpeg', 0.92);
+}
+document.documentElement.style.setProperty('--legno-fine', `url("${legnoFine()}")`);
+document.documentElement.style.setProperty('--noce', `url("${nocePiano()}")`);
 document.documentElement.style.setProperty('--legno-img', `url("${new URL(risorsa('img/legno.jpg'), location.href).href}")`);
 if (REGISTRA) document.body.classList.add('registrazione');
 
@@ -214,9 +247,11 @@ function schermataNelMondo(f) {
   const el = s.el;
   el.classList.add('didascalia', `pelle-${pelle}`, `tipo-${pelle}`);
   const blocco = document.createElement('div');
-  blocco.className = `blocco pannello${pelle === 'targa' || pelle === 'render' ? ' targa' : pelle === 'foglio' ? ' foglio' : ''}`;
+  blocco.className = `blocco pannello${pelle === 'targa' || pelle === 'render' ? ' targa' : pelle === 'foglio' ? ' foglio' : pelle === 'legno' ? ' targa legno-pieno' : ''}`;
   for (const ch of [...el.children]) if (!ch.matches('.media, .pila-media')) blocco.appendChild(ch);
   el.prepend(blocco);
+  // sui fogli e sulle targhe le fonti chiudono l'elenco: compaiono con l'ultima voce, sotto di lei
+  if ((pelle === 'foglio' || pelle === 'targa') && s.passi > 0) blocco.querySelectorAll('.fonti[data-r="0"]').forEach((x) => { x.dataset.r = String(s.passi); });
   blocco.querySelectorAll('.pila').forEach((x) => { x.classList.add('media', 'pila-media'); el.appendChild(x); });
   blocco.querySelectorAll('.immagini-colonna').forEach((x) => { if (x.querySelector('figure')) { x.classList.add('media'); el.appendChild(x); } else x.remove(); });
   el.querySelectorAll('.media').forEach((x) => x.classList.add(`n${x.querySelectorAll('figure').length}`));
@@ -245,6 +280,8 @@ for (const f of VIAGGIO) {
   const pan = el.querySelector('.pannello');
   if (pan) { pan.style.opacity = 0; pan._vis = false; }
   livello.appendChild(el);
+  // i documenti su una scrivania: si toccano, si spostano, si aprono
+  if (f.scrivania) el._scrivania = preparaScrivania(el, () => palco.getBoundingClientRect().width / LARGHEZZA);
   const k = fermate.length;
   const cambi = f.passi || {};
   const tot = Math.max(n, ...Object.keys(cambi).map(Number));
@@ -260,13 +297,50 @@ for (const f of VIAGGIO) {
   fermate.push({ f, el });
 }
 
+let legnoChiuso = -1e9;
+/**
+ * Fogli e targhe crescono con le voci: le voci non ancora dette non occupano spazio, così al primo clic non si
+ * vede un foglio grande e vuoto. Il pannello resta fermo dove starà alla fine e si allunga verso il basso.
+ */
+function ancoraPannello(el, pan) {
+  if (pan._ancorato) return;
+  pan._ancorato = true;
+  const re = el.getBoundingClientRect(), rp = pan.getBoundingClientRect();
+  const k = re.width / LARGHEZZA || 1;
+  pan.style.top = `${(rp.top - re.top) / k}px`;
+  pan.style.bottom = 'auto';
+  pan.style.translate = 'none';
+}
+const cresce = (pan) => !!pan && !pan.classList.contains('legno-pieno') && (pan.classList.contains('foglio') || pan.classList.contains('targa'));
+function voceDentro(pan, n) { return !!pan && pan.contains(n); }
+
 function mostraScheda(el, rr, ritardo, istantaneo) {
   const targa = el.querySelector('.pannello');
+  const pieno = targa && targa.classList.contains('legno-pieno');
+  const cresc = cresce(targa);
+  if (cresc) ancoraPannello(el, targa);
+  const h0 = cresc && targa._vis ? targa.offsetHeight : 0;
+  if (cresc) {
+    el.querySelectorAll('[data-r]').forEach((n) => {
+      if (voceDentro(targa, n)) n.style.display = Number(n.dataset.r) <= rr ? '' : 'none';
+    });
+    const h1 = targa.offsetHeight;
+    gsap.killTweensOf(targa, 'height');
+    if (h0 && !istantaneo && Math.abs(h1 - h0) > 1) gsap.fromTo(targa, { height: h0 }, { height: h1, duration: 0.8, ease: EASE, clearProps: 'height' });
+    else gsap.set(targa, { clearProps: 'height' });
+  }
   if (targa && !targa._vis) {
     targa._vis = true;
     gsap.killTweensOf(targa);
-    if (istantaneo) gsap.set(targa, { opacity: 1, x: 0 });
-    else gsap.fromTo(targa, { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.9, delay: ritardo, ease: EASE });
+    if (istantaneo) gsap.set(targa, { opacity: 1, x: 0, scale: 1 });
+    else if (pieno && performance.now() - legnoChiuso < 900) {
+      // da una tavola di legno all'altra: il legno resta, cambiano solo le parole
+      gsap.fromTo(targa, { opacity: 0, scale: 1 }, { opacity: 1, duration: 0.6, delay: 0.1, ease: EASE });
+    } else if (pieno) {
+      // la camera si avvicina alla targa finché il legno riempie lo schermo
+      gsap.fromTo(targa, { opacity: 0, scale: 0.34, x: 0 }, { opacity: 1, duration: 0.5, delay: ritardo, ease: 'power1.out' });
+      gsap.to(targa, { scale: 1, duration: 1.6, delay: ritardo, ease: 'power3.inOut' });
+    } else gsap.fromTo(targa, { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.9, delay: ritardo, ease: EASE });
   }
   let k = 0;
   el.querySelectorAll('[data-r]').forEach((n) => {
@@ -281,7 +355,12 @@ function mostraScheda(el, rr, ritardo, istantaneo) {
 }
 function nascondiScheda(el, istantaneo) {
   const targa = el.querySelector('.pannello');
-  if (targa) { targa._vis = false; gsap.killTweensOf(targa); gsap.to(targa, { opacity: 0, x: -24, duration: istantaneo ? 0 : 0.45, ease: EASE }); }
+  if (targa && targa.classList.contains('legno-pieno')) {
+    // si esce attraversando il legno: un poco più vicino, poi trasparente
+    if (targa._vis) legnoChiuso = performance.now();
+    targa._vis = false; gsap.killTweensOf(targa);
+    gsap.to(targa, { opacity: 0, scale: 1.06, duration: istantaneo ? 0 : 0.8, ease: 'power2.in' });
+  } else if (targa) { targa._vis = false; gsap.killTweensOf(targa); gsap.to(targa, { opacity: 0, x: -24, duration: istantaneo ? 0 : 0.45, ease: EASE }); }
   el.querySelectorAll('[data-r]').forEach((n) => { n._vis = false; gsap.killTweensOf(n); gsap.to(n, { opacity: 0, duration: istantaneo ? 0 : 0.4, ease: EASE }); });
 }
 
@@ -290,7 +369,7 @@ function nascondiScheda(el, istantaneo) {
 
 const sito = new SitoFoto();
 const rif = {};                                  // punti di riferimento della camera vicino a SOMO
-let drappo = null, nuvole = null, foresta = null;
+let drappo = null, nuvole = null, foresta = null, aure = null;
 
 function costaA(t, lon) {
   let ultimo = POSIZIONE_SOMO.lat;
@@ -483,6 +562,22 @@ function cieloPer(mu) {
   return { E: a.E.map((x, k) => x + (b.E[k] - x) * f), rif: a.rif.map((x, k) => x + (b.rif[k] - x) * f) };
 }
 
+// Le toppe di dettaglio si accendono avvicinandosi (quote in unità: KM per chilometro)
+let toppe = null;
+function aggiornaToppe() {
+  if (!toppe) return;
+  const alt = camera.position.distanceTo(CENTRO) - R;
+  const di = 1 - THREE.MathUtils.smoothstep(alt, 4200 * KM, 7500 * KM), dy = 1 - THREE.MathUtils.smoothstep(alt, 2600 * KM, 4800 * KM);
+  toppe.italia.material.uniforms.uDettaglio.value = di;
+  toppe.yucatan.material.uniforms.uDettaglio.value = dy;
+  // spente del tutto, sotto c'è il globo identico
+  toppe.italia.visible = di > 0.001;
+  toppe.yucatan.visible = dy > 0.001;
+  const U = toppe.globo.material.uniforms;
+  if (toppe.italia.visible) U.uRitaglio0.value.fromArray(toppe.italia.userData.box); else U.uRitaglio0.value.set(0, 0, 0, 0);
+  if (toppe.yucatan.visible) U.uRitaglio1.value.fromArray(toppe.yucatan.userData.box); else U.uRitaglio1.value.set(0, 0, 0, 0);
+}
+
 function aggiornaLuce() {
   const [az, el] = st.sole || SOLE_SOMO;
   soleIn(st.lon, st.lat, az, el, _sole);
@@ -561,7 +656,9 @@ function cambiaScena(regia, prima, avanti, istantaneo) {
       renderMondo.mostra(null, { uscita: agganciaV ? 'schermo' : 'mondo', camera });
       if (agganciaV) st = { ...posaDi({ camera: agganciaV, sole: regia.sole }) };
     }
-    durata = ferma ? 0 : vola(arrivo, istantaneo, { ...(avanti ? regia.volo : {}), respiro: nomeR && !agganciaN ? respiroN : 0 });
+    // una tavola di legno copre il mondo: la camera resta dov'è (il volo si fa dopo, verso la fermata seguente)
+    const legno = (regia.pelle === 'legno' || regia.scrivania) && !istantaneo;
+    durata = ferma || legno ? 0 : vola(arrivo, istantaneo, { ...(avanti ? regia.volo : {}), respiro: nomeR && !agganciaN ? respiroN : 0 });
     if (nomeR) {
       ritR = istantaneo ? 0 : Math.max(0, durata - 1.15);
       renderMondo.mostra(nomeR, { istantaneo, ritardo: ritR, durata: 2.1, entrata: 'mondo' });
@@ -591,6 +688,7 @@ function cambiaScena(regia, prima, avanti, istantaneo) {
   const conSito = !!(regia.sito && regia.sito.visibile);
   sito.mostra(conSito, { istantaneo, ritardo: conSito ? Math.max(0, durata - 2.0) : 0, aggiorna: aggiornaSito });
   mostraLuoghi(nomeR ? [] : regia.luoghi, istantaneo, Math.max(0.3, durata - 0.9));
+  if (aure) aure.mostra(nomeR ? [] : regia.aure || [], { istantaneo, ritardo: Math.max(0.2, durata - 1.4) });
   gsap.to(credito, { autoAlpha: nomeR ? 0 : 1, duration: istantaneo ? 0 : 0.8, ease: EASE });
 
   let ritardoTesto = istantaneo ? 0 : Math.max(0.3, durata - 1.1);
@@ -616,11 +714,13 @@ function vai(i, { istantaneo = false } = {}) {
     if (schedaAttuale) {
       const vecchia = schedaAttuale;
       nascondiScheda(vecchia, istantaneo);
+      if (vecchia._scrivania) vecchia._scrivania.esce(istantaneo);
       gsap.delayedCall(istantaneo ? 0 : 0.5, () => { if (schedaAttuale !== vecchia) vecchia.style.visibility = 'hidden'; });
     }
     schedaAttuale = el;
     el.style.visibility = 'visible';
-    mostraScheda(el, a.r, ritardo, istantaneo);
+    if (el._scrivania) el._scrivania.entra(istantaneo);
+    mostraScheda(el, a.r, el._scrivania ? Math.min(ritardo, 0.5) : ritardo, istantaneo);
   } else {
     mostraScheda(el, a.r, istantaneo || !da || da.s === a.s ? 0 : 0.5, istantaneo);
   }
@@ -686,6 +786,35 @@ palco.addEventListener('click', (e) => {
   gsap.to(schedaLotto, { y: py, autoAlpha: 1, duration: 0.5, ease: EASE });
 });
 
+// ───────────────────────────── il mouse: clic = avanti, clic destro = indietro (i tasti restano)
+// Gli oggetti che si toccano (documenti sulla scrivania, i lotti in esplorazione) hanno data-tocca e non fanno avanzare.
+const cursore = document.createElement('div');
+cursore.className = 'cursore';
+cursore.innerHTML = '<span class="anello"></span><span class="parola"></span>';
+document.body.appendChild(cursore);
+const cx = gsap.quickTo(cursore, 'x', { duration: 0.35, ease: 'power3.out' }), cy = gsap.quickTo(cursore, 'y', { duration: 0.35, ease: 'power3.out' });
+let premuto = null, fermoCursore = null;
+const toccabile = (el) => el && el.closest && el.closest('[data-tocca]');
+addEventListener('pointermove', (e) => {
+  cx(e.clientX); cy(e.clientY);
+  const b = palco.getBoundingClientRect();
+  renderMondo.guarda(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2);
+  document.body.classList.add('mouse-vivo');
+  const t = toccabile(e.target);
+  cursore.dataset.modo = t ? t.dataset.tocca : esplora.attiva ? 'esplora' : 'avanti';
+  cursore.querySelector('.parola').textContent = t ? (t.dataset.parola || '') : '';
+  clearTimeout(fermoCursore);
+  fermoCursore = setTimeout(() => document.body.classList.remove('mouse-vivo'), 2600);
+});
+addEventListener('pointerdown', (e) => { premuto = { x: e.clientX, y: e.clientY, t: performance.now() }; cursore.classList.add('giu'); });
+addEventListener('pointerup', () => cursore.classList.remove('giu'));
+addEventListener('click', (e) => {
+  if (e.button !== 0 || esplora.attiva || toccabile(e.target)) return;
+  if (premuto && Math.hypot(e.clientX - premuto.x, e.clientY - premuto.y) > 8) return;   // era un trascinamento
+  vai(passoAttuale + 1);
+});
+addEventListener('contextmenu', (e) => { e.preventDefault(); if (!esplora.attiva) vai(passoAttuale - 1); });
+
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key;
@@ -708,6 +837,7 @@ addEventListener('keydown', (e) => {
 function disegna() {
   if (esplora.controlli) esplora.controlli.update();
   applicaCamera();
+  aggiornaToppe();
   aggiornaLuce();
   aggiornaSegnaposti();
   RUM.uTempo.value = ora();
@@ -723,7 +853,8 @@ function disegna() {
     renderer.setRenderTarget(null);
     renderer.clear();
   }
-  renderMondo.disegna(renderer, camera, composizione.rt.width, composizione.rt.height, fondi ? composizione.rtQuadro.texture : null);
+  renderMondo.disegna(renderer, camera, composizione.rt.width, composizione.rt.height, fondi ? composizione.rtQuadro.texture : null,
+    { tempo: ora(), fermo: !voloAttivo && !esplora.attiva, vivo: !REGISTRA });
   sporco = false;
 }
 
@@ -817,11 +948,11 @@ async function carica() {
   SERENO.forEach((m, i) => impostaMaschera(NU, i, m.lon, m.lat, m.raggio, m.sfuma));
   const luce = { ...LU, ...NU };
   const G = GLOBO.strati;
-  const matGlobo = materialeSuperficie([
-    { sat: T('mondo'), acqua: T('mondoAcq'), box: G.mondo.riquadro, sfuma: 0, dem: { tex: T('demMondo'), box: MAPPE.texture.mondo.riquadro, altMax: MAPPE.texture.mondo.rilievo.altezza_max, profMax: MAPPE.texture.mondo.rilievo.profondita_max } },
-    { sat: T('europa'), acqua: T('europaAcq'), box: G.europa.riquadro, sfuma: 2.5 },
-    { sat: T('messico'), acqua: T('messicoAcq'), box: G.messico.riquadro, sfuma: 1.6 },
-  ], luce);
+  // le toppe di dettaglio ripetono sotto di sé gli strati del globo: ai loro bordi sono identiche al globo, niente riquadro
+  const S_MONDO = { sat: T('mondo'), acqua: T('mondoAcq'), box: G.mondo.riquadro, sfuma: 0, dem: { tex: T('demMondo'), box: MAPPE.texture.mondo.riquadro, altMax: MAPPE.texture.mondo.rilievo.altezza_max, profMax: MAPPE.texture.mondo.rilievo.profondita_max } };
+  const S_EUROPA = { sat: T('europa'), acqua: T('europaAcq'), box: G.europa.riquadro, sfuma: 2.5 };
+  const S_MESSICO = { sat: T('messico'), acqua: T('messicoAcq'), box: G.messico.riquadro, sfuma: 1.6 };
+  const matGlobo = materialeSuperficie([S_MONDO, S_EUROPA, S_MESSICO], luce, { ritagli: 2 });
   const globo = new THREE.Mesh(geometriaGlobo(512, 256), matGlobo);
   globo.position.copy(CENTRO);
   globo.renderOrder = -3;
@@ -839,7 +970,8 @@ async function carica() {
   };
   const gI = geometriaToppa(boxI, 400, 344, quotaI);
   const italia = new THREE.Mesh(gI, materialeSuperficie([
-    { sat: T('italia'), acqua: T('italiaAcq'), box: boxI, sfuma: sfI, dem: { tex: T('demItalia', true), box: LI.riquadro, altMax: LI.rilievo.altezza_max, profMax: LI.rilievo.profondita_max }, costa: { tex: T('costaItalia', true) } },
+    S_MONDO, S_EUROPA,
+    { dettaglio: true, sat: T('italia'), acqua: T('italiaAcq'), box: boxI, sfuma: 1.8, dem: { tex: T('demItalia', true), box: LI.riquadro, altMax: LI.rilievo.altezza_max, profMax: LI.rilievo.profondita_max }, costa: { tex: T('costaItalia', true) } },
   ], luce, { bordo: true }));
   italia.position.copy(gI.userData.centro);
   italia.renderOrder = -2;
@@ -850,14 +982,18 @@ async function carica() {
   const LY = MAPPE.texture.yucatan, boxY = SAT.tappe.yucatan.riquadro;
   const gY = geometriaToppa(boxY, 440, 360, () => -0.03);
   const yucatan = new THREE.Mesh(gY, materialeSuperficie([
-    { sat: T('yucatan'), acqua: T('yucatanAcq'), box: boxY, sfuma: 0.5, dem: { tex: T('demYucatan', true), box: LY.riquadro, altMax: LY.rilievo.altezza_max, profMax: LY.rilievo.profondita_max }, costa: { tex: T('costaYucatan', true) } },
-    { sat: T('dzilam'), acqua: T('dzilamAcq'), box: G.dzilam.riquadro, sfuma: 0.14 },
+    S_MONDO, S_MESSICO,
+    { dettaglio: true, sat: T('yucatan'), acqua: T('yucatanAcq'), box: boxY, sfuma: 1.2, dem: { tex: T('demYucatan', true), box: LY.riquadro, altMax: LY.rilievo.altezza_max, profMax: LY.rilievo.profondita_max }, costa: { tex: T('costaYucatan', true) } },
+    { dettaglio: true, sat: T('dzilam'), acqua: T('dzilamAcq'), box: G.dzilam.riquadro, sfuma: 0.14 },
   ], luce, { bordo: true }));
   yucatan.position.copy(gY.userData.centro);
   yucatan.renderOrder = -2;
   scena.add(yucatan);
+  italia.userData.box = boxI; yucatan.userData.box = boxY;
+  toppe = { italia, yucatan, globo };
   avanza();
 
+  aure = creaAure(scena, camera);
   nuvole = creaNuvole(geometriaGlobo(256, 128, R + QUOTA_NUVOLE), LU, NU, RUM.uRumore.value);
   nuvole.position.copy(CENTRO);
   scena.add(nuvole);
@@ -955,8 +1091,10 @@ async function carica() {
 
 window.__somo = {
   pronto: carica().catch((e) => { console.error(e); $('#caricamento-testo').textContent = `Errore: ${e.message}`; throw e; }),
-  passi: () => passi.map((p) => ({ c: p.k, s: 0, r: p.r, id: fermate[p.k].f.id, capitolo: 'viaggio' })),
+  passi: () => passi.map((p) => ({ c: p.k, s: 0, r: p.r, id: fermate[p.k].f.id, capitolo: 'viaggio', render: scene[p.s].render || null })),
   vai: (i, istantaneo = false) => { vai(i, { istantaneo }); },
+  passo: () => passoAttuale,
+  sguardo: (x, y, liberta = 0) => { renderMondo.sguardo.set(x, y); renderMondo.mira.set(x, y); renderMondo.liberta = liberta; disegna(); },
   tempoManuale: () => {
     if (orologioManuale !== null) return;
     gsap.killTweensOf('#caricamento');

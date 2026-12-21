@@ -25,12 +25,16 @@ Per la versione definitiva: `npm run build` e `npm run preview` (http://localhos
 
 | Tasto | Cosa fa |
 |---|---|
-| `→` o spazio | avanti di un clic (cambia il testo, o vola alla fermata successiva) |
-| `←` | indietro |
+| clic del mouse, `→` o spazio | avanti di un clic (cambia il testo, o vola alla fermata successiva) |
+| clic destro o `←` | indietro |
 | `Home` · `End` | inizio · ultima fermata (chiusura con il QR) |
 | `E` | esplora con il mouse (gira, avvicina, sposta) la pianta 3D di SOMO e clicca i lotti; `→` o `Esc` per tornare al percorso |
 | `H` | numero della fermata e cifre da verificare (bordo tratteggiato): lo vedi solo tu, se condividi la finestra non usarlo |
 | `F` | schermo intero |
+
+Con il mouse, oltre al clic:
+- **Render e foto:** muovendo il mouse la camera si guarda intorno dentro l'immagine (profondità vera, si vede la parallasse).
+- **Documenti** (fermate con la scrivania: documenti, regime, permessi, notizie): i fogli si trascinano, un clic li apre in grande, un clic fuori li rimette sulla scrivania. Un clic sul piano vuoto della scrivania va avanti come al solito.
 
 ## Cosa si cambia e dove
 
@@ -40,7 +44,12 @@ Per la versione definitiva: `npm run build` e `npm run preview` (http://localhos
   `python3 tools/prepara_profondita.py nome` (gira in locale), poi aggiungilo in `src/viaggio.js`
   (`RENDER_MONDO` e i `passi` della fermata). La fermata `foto-yucatan` ha oggi Mérida, la costa e un cenote.
   Se è un render del progetto, aggiungi il nome in `src/immagini.js` (etichetta "Render illustrativo").
-- Ordine delle fermate, inquadrature, render e foto di ogni fermata: `src/viaggio.js`.
+- Ordine delle fermate, inquadrature, render e foto di ogni fermata: `src/viaggio.js`. Per ogni fermata:
+  - `aure: ['italia', 'yucatan', ...]` accende l'aura dei contorni dei paesi (contorni in `src/data/geo/aure.json`,
+    rigenerati da Natural Earth con `python3 tools/prepara_aure.py`);
+  - `scrivania: true` mette i documenti della schermata su una scrivania da toccare;
+  - `pelle: 'legno'` mostra solo legno e parole: la camera si avvicina alla targa finché riempie lo schermo.
+- I fogli e le targhe crescono a ogni clic con le voci che compaiono; le fonti arrivano con l'ultima voce.
 
 ## Esportare
 

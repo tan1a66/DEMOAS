@@ -12,13 +12,15 @@ import { R, CENTRO, POLO, punto, versore } from './geo3d.js';
  *              costa?: { tex, box } }. Il primo strato di ogni pezzo copre tutto; gli altri si sfumano ai bordi.
  */
 function glslStrati(strati) {
-  const dich = [], corpo = [];
+  const dich = ['uniform float uDettaglio;'], corpo = [];
   strati.forEach((s, i) => {
     dich.push(`uniform sampler2D uSat${i}, uAcq${i};`, `uniform vec4 uBox${i};`);
     if (s.dem) dich.push(`uniform sampler2D uDem${i};`, `uniform vec4 uBoxD${i};`, `uniform float uAltMax${i}, uProfMax${i};`);
     if (s.costa) dich.push(`uniform sampler2D uCosta${i};`);
     const uv = `uvBox(g, uBox${i})`;
-    const w = i === 0 ? '1.0' : `pesoBox(g, uBox${i}, ${s.sfuma.toFixed(4)})`;
+    // gli strati di dettaglio (s.dettaglio) si spengono da lontano: a scala del globo non servono, e le loro
+    // immagini (altre date, altri colori) farebbero vedere il riquadro della toppa
+    const w = i === 0 ? '1.0' : `pesoBox(g, uBox${i}, ${s.sfuma.toFixed(4)})${s.dettaglio ? ' * uDettaglio' : ''}`;
     corpo.push(`{
       float w = ${w};
       if (w > 0.001) {
@@ -85,9 +87,11 @@ void main() {
 }`;
 
 /** Il materiale di un pezzo di superficie. luce: uniformi condivise (sole, cielo, nuvole). */
-export function materialeSuperficie(strati, luce, { bordo = false } = {}) {
+export function materialeSuperficie(strati, luce, { bordo = false, ritagli = 0 } = {}) {
   const S = glslStrati(strati);
-  const uniforms = { ...luce, ...uniformiStrati(strati) };
+  const uniforms = { ...luce, ...uniformiStrati(strati), uDettaglio: { value: 1 } };
+  // il globo non si disegna dove una toppa lo sostituisce (la toppa ripete i suoi strati: il bordo non si vede)
+  for (let i = 0; i < ritagli; i++) uniforms[`uRitaglio${i}`] = { value: new THREE.Vector4(0, 0, 0, 0) };
   const frag = /* glsl */ `
 precision highp float;
 precision highp sampler3D;
@@ -106,12 +110,17 @@ float pesoBox(vec2 g, vec4 b, float f) {
 float quota(sampler2D t, vec2 q, float m) { float r = texture2D(t, q).r; return r * r * m; }
 vec3 colMare(float p, vec2 g) {
   // dai colori veri delle immagini (sRGB ~ [24,52,74] sulla piattaforma, [15,28,50] al largo), in lineare
-  vec3 piatta = vec3(0.0095, 0.034, 0.068), scarpata = vec3(0.0062, 0.019, 0.047), abisso = vec3(0.0046, 0.0118, 0.032);
-  vec3 c = mix(piatta, scarpata, smoothstep(40.0, 400.0, p));
-  return mix(c, abisso, smoothstep(400.0, 3200.0, p));
+  // sotto costa più chiaro (il fondale basso si intuisce), poi il blu si fa profondo verso il largo
+  vec3 costa = vec3(0.030, 0.100, 0.140), piatta = vec3(0.015, 0.052, 0.090);
+  vec3 scarpata = vec3(0.0078, 0.025, 0.057), abisso = vec3(0.0056, 0.0145, 0.038);
+  vec3 c = mix(costa, piatta, smoothstep(15.0, 110.0, p));
+  c = mix(c, scarpata, smoothstep(110.0, 650.0, p));
+  return mix(c, abisso, smoothstep(650.0, 3200.0, p));
 }
+${Array.from({ length: ritagli }, (_, i) => `uniform vec4 uRitaglio${i};`).join('\n')}
 void main() {
   vec2 g = vGeo;
+  ${Array.from({ length: ritagli }, (_, i) => `if (uRitaglio${i}.z > uRitaglio${i}.x && g.x > uRitaglio${i}.x && g.x < uRitaglio${i}.z && g.y > uRitaglio${i}.y && g.y < uRitaglio${i}.w) discard;`).join('\n  ')}
   vec3 alb = vec3(0.0);
   float acqua = 0.0;
   vec2 pend = vec2(0.0);
@@ -140,20 +149,15 @@ void main() {
   float fres = 0.02 + 0.98 * pow(1.0 - max(dot(U, V), 0.0), 5.0);
   float spec = pow(max(dot(U, H), 0.0), n) * (n + 8.0) / 25.13 * (0.02 + 0.98 * pow(1.0 - max(dot(H, V), 0.0), 5.0));
   // da molto lontano il luccichio resta piccolo e tenue (altrimenti sembra una macchia sul globo)
-  spec *= mix(1.0, 0.1, smoothstep(4000.0, 40000.0, dist));
+  spec *= mix(1.0, 0.03, smoothstep(2500.0, 30000.0, dist));
   c += acqua * (sole * spec + uCielo * fres * smoothstep(-0.15, 0.2, mu));
   float alfa = 1.0;
-  ${bordo ? 'alfa = pesoBox(g, uBox0, ' + strati[0].sfuma.toFixed(4) + ');' : ''}
+  ${bordo && strati[0].sfuma > 0 ? 'alfa = pesoBox(g, uBox0, ' + strati[0].sfuma.toFixed(4) + ');' : ''}
   gl_FragColor = vec4(c, alfa);
 }`;
   const m = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: frag });
-  if (bordo) {
-    m.transparent = true;
-    m.depthWrite = true;
-    m.polygonOffset = true;
-    m.polygonOffsetFactor = -2;
-    m.polygonOffsetUnits = -2;
-  }
+  // (niente polygonOffset sulle toppe: falserebbe la profondità, e con lei la foschia dell'atmosfera: si vedrebbe il riquadro)
+  if (bordo && strati[0].sfuma > 0) m.transparent = true;
   return m;
 }
 
