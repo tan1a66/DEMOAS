@@ -32,6 +32,9 @@ Per la versione definitiva: `npm run build` e `npm run preview` (http://localhos
 | `H` | numero della fermata e cifre da verificare (bordo tratteggiato): lo vedi solo tu, se condividi la finestra non usarlo |
 | `F` | schermo intero |
 
+La pagina riempie tutta la finestra, come un sito: il mondo arriva ai bordi (anche sugli schermi 16:10 del Mac) e i
+testi restano in un riquadro 16:9 al centro. In basso una linea sottile mostra a che punto del percorso sei.
+
 Con il mouse, oltre al clic:
 - **Render e foto:** muovendo il mouse la camera si guarda intorno dentro l'immagine (profondità vera, si vede la parallasse).
 - **Documenti** (fermate con la scrivania: documenti, regime, permessi, notizie): i fogli si trascinano, un clic li apre in grande, un clic fuori li rimette sulla scrivania. Un clic sul piano vuoto della scrivania va avanti come al solito.

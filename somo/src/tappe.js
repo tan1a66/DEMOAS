@@ -49,6 +49,13 @@ const REGISTRA = new URLSearchParams(location.search).has('registra');
 
 const $ = (s) => document.querySelector(s);
 const palco = $('#palco'), livello = $('#didascalie'), etichettaRender = $('#etichetta-render'), hud = $('#hud');
+const lente = document.createElement('div');
+lente.id = 'lente';
+palco.insertBefore(lente, livello);
+const percorso = document.createElement('div');
+percorso.id = 'percorso';
+percorso.innerHTML = '<i></i>';
+palco.insertBefore(percorso, $('#caricamento'));
 const credito = $('#credito'), schedaLotto = $('#scheda-lotto');
 document.title = TAPPE.titolo;
 document.documentElement.lang = modulo.default?.lingua || 'it';
@@ -123,12 +130,32 @@ const rotte = [];
 
 // ───────────────────────────── palco 1920×1080 e qualità adattiva
 
+// Come un sito: il mondo riempie tutta la finestra, senza bande nere. I testi restano in un riquadro 16:9 al
+// centro (1920×1080 "di palco", scalato per starci intero); legno, scrivania, logo e crediti arrivano ai bordi.
 let sporco = true, rapportoMax = 1.25;
+let scala = 1, PW = LARGHEZZA, PH = ALTEZZA;
+const FOV = 34;
 function adatta() {
-  const scala = Math.min(innerWidth / LARGHEZZA, innerHeight / ALTEZZA);
-  palco.style.transform = `translate(${(innerWidth - LARGHEZZA * scala) / 2}px, ${(innerHeight - ALTEZZA * scala) / 2}px) scale(${scala})`;
+  scala = Math.min(innerWidth / LARGHEZZA, innerHeight / ALTEZZA);
+  PW = Math.max(LARGHEZZA, Math.round(innerWidth / scala));
+  PH = Math.max(ALTEZZA, Math.round(innerHeight / scala));
+  const ox = (PW - LARGHEZZA) / 2, oy = (PH - ALTEZZA) / 2;
+  palco.style.width = `${PW}px`;
+  palco.style.height = `${PH}px`;
+  palco.style.transform = `scale(${scala})`;
+  palco.style.setProperty('--fx', `${ox}px`);
+  palco.style.setProperty('--fy', `${oy}px`);
+  livello.style.left = `${ox}px`;
+  livello.style.top = `${oy}px`;
+  renderer.domElement.style.width = `${PW}px`;
+  renderer.domElement.style.height = `${PH}px`;
+  // più alta del 16:9 (i Mac sono 16:10): si tiene il campo orizzontale del 16:9 e si vede un po' più di cielo e di terra
+  camera.aspect = PW / PH;
+  const a16 = LARGHEZZA / ALTEZZA;
+  camera.fov = camera.aspect < a16 ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * a16 / camera.aspect)) : FOV;
+  camera.updateProjectionMatrix();
   renderer.setPixelRatio(Math.min(rapportoMax, (window.devicePixelRatio || 1) * scala));
-  renderer.setSize(LARGHEZZA, ALTEZZA, false);
+  renderer.setSize(PW, PH, false);
   const v = renderer.getDrawingBufferSize(new THREE.Vector2());
   composizione.dimensiona(v.x, v.y);
   rotte.forEach((r) => r.risoluzione(v.x, v.y));
@@ -275,13 +302,16 @@ for (const f of VIAGGIO) {
     ({ el, passi: n } = x);
   }
   el.dataset.fermata = f.id;
+  // titoli e frasi entrano parola per parola
+  el.querySelectorAll('.blocco h1[data-r], .blocco .frase[data-r]').forEach(spezzaParole);
+  if (el.matches('.tipo-cielo, .tipo-apertura')) el.querySelectorAll('.blocco [data-r]').forEach((n) => { if (!n._parole && !n.matches('img') && n.textContent.trim()) spezzaParole(n); });
   el.style.visibility = 'hidden';
   el.querySelectorAll('[data-r]').forEach((q) => { q.style.opacity = 0; q._vis = false; });
   const pan = el.querySelector('.pannello');
   if (pan) { pan.style.opacity = 0; pan._vis = false; }
   livello.appendChild(el);
   // i documenti su una scrivania: si toccano, si spostano, si aprono
-  if (f.scrivania) el._scrivania = preparaScrivania(el, () => palco.getBoundingClientRect().width / LARGHEZZA);
+  if (f.scrivania) el._scrivania = preparaScrivania(el, () => scala);
   const k = fermate.length;
   const cambi = f.passi || {};
   const tot = Math.max(n, ...Object.keys(cambi).map(Number));
@@ -298,6 +328,64 @@ for (const f of VIAGGIO) {
 }
 
 let legnoChiuso = -1e9;
+
+// ── Le entrate: niente scatti. Le parole si sciolgono da un velo sfocato, una dopo l'altra; i testi si scoprono
+// con una sfumatura che scorre; le stampe si posano; i pannelli scendono piano e un riflesso di luce li attraversa.
+function spezzaParole(n) {
+  if (n._parole) return;
+  const parole = [];
+  (function giro(nodo) {
+    for (const c of [...nodo.childNodes]) {
+      if (c.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        for (const p of c.textContent.split(/(\s+)/)) {
+          if (!p) continue;
+          if (/^\s+$/.test(p)) { frag.appendChild(document.createTextNode(p)); continue; }
+          const w = document.createElement('span');
+          w.className = 'parola-v';
+          w.textContent = p;
+          frag.appendChild(w);
+          parole.push(w);
+        }
+        c.replaceWith(frag);
+      } else if (c.nodeType === 1 && !c.matches('img, svg, br')) giro(c);
+    }
+  })(n);
+  n._parole = parole;
+}
+function rivelaVoce(n, ritardo) {
+  if (n._parole && n._parole.length) {
+    gsap.set(n, { opacity: 1, y: 0 });
+    gsap.fromTo(n._parole, { opacity: 0, y: '0.32em', filter: 'blur(10px)' },
+      { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.5, delay: ritardo, ease: 'power3.out', stagger: Math.min(0.075, 0.9 / n._parole.length), clearProps: 'filter' });
+    return;
+  }
+  if (n.matches('img.logo')) {
+    gsap.fromTo(n, { opacity: 0, scale: 1.07, filter: 'blur(16px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 2.6, delay: ritardo, ease: 'power3.out', clearProps: 'filter' });
+    return;
+  }
+  if (n.matches('figure, .figura, img, .pila') || n.querySelector(':scope > img')) {
+    gsap.fromTo(n, { opacity: 0, y: 46, scale: 1.035, filter: 'blur(10px)' }, { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 1.6, delay: ritardo, ease: 'expo.out', clearProps: 'filter' });
+    return;
+  }
+  n.classList.add('svela');
+  gsap.fromTo(n, { opacity: 0, y: 14, filter: 'blur(6px)', '--m': 0 },
+    { opacity: 1, y: 0, filter: 'blur(0px)', '--m': 1, duration: 1.3, delay: ritardo, ease: 'power3.out', clearProps: 'filter', onComplete: () => n.classList.remove('svela') });
+}
+function mostraVoceSubito(n, vis) {
+  n.classList.remove('svela');
+  gsap.set(n, { opacity: vis ? 1 : 0, y: 0, scale: 1, filter: 'none', '--m': 1 });
+  if (n._parole) gsap.set(n._parole, { opacity: 1, y: 0, filter: 'none' });
+}
+/** Un riflesso di luce che attraversa una volta il legno o la carta appena posati. */
+function luccica(pan, ritardo, durata = 1.9) {
+  let r = pan.querySelector(':scope > .riflesso');
+  if (!r) { r = document.createElement('i'); r.className = 'riflesso'; pan.appendChild(r); }
+  gsap.killTweensOf(r);
+  gsap.fromTo(r, { xPercent: -110 }, { xPercent: 175, duration: durata, delay: ritardo, ease: 'power2.inOut' });
+}
+const lastra = (el, pan) => pan.classList.contains('targa') || pan.classList.contains('foglio') || el.classList.contains('tipo-chiusura');
+
 /**
  * Fogli e targhe crescono con le voci: le voci non ancora dette non occupano spazio, così al primo clic non si
  * vede un foglio grande e vuoto. Il pannello resta fermo dove starà alla fine e si allunga verso il basso.
@@ -329,18 +417,28 @@ function mostraScheda(el, rr, ritardo, istantaneo) {
     if (h0 && !istantaneo && Math.abs(h1 - h0) > 1) gsap.fromTo(targa, { height: h0 }, { height: h1, duration: 0.8, ease: EASE, clearProps: 'height' });
     else gsap.set(targa, { clearProps: 'height' });
   }
+  let attesa = 0;
   if (targa && !targa._vis) {
     targa._vis = true;
     gsap.killTweensOf(targa);
-    if (istantaneo) gsap.set(targa, { opacity: 1, x: 0, scale: 1 });
+    if (istantaneo) gsap.set(targa, { opacity: 1, x: 0, y: 0, scale: 1, filter: 'none' });
     else if (pieno && performance.now() - legnoChiuso < 900) {
       // da una tavola di legno all'altra: il legno resta, cambiano solo le parole
-      gsap.fromTo(targa, { opacity: 0, scale: 1 }, { opacity: 1, duration: 0.6, delay: 0.1, ease: EASE });
+      gsap.fromTo(targa, { opacity: 0, scale: 1, y: 0, filter: 'none' }, { opacity: 1, duration: 0.6, delay: 0.1, ease: EASE });
+      attesa = 0.2;
     } else if (pieno) {
-      // la camera si avvicina alla targa finché il legno riempie lo schermo
-      gsap.fromTo(targa, { opacity: 0, scale: 0.34, x: 0 }, { opacity: 1, duration: 0.5, delay: ritardo, ease: 'power1.out' });
-      gsap.to(targa, { scale: 1, duration: 1.6, delay: ritardo, ease: 'power3.inOut' });
-    } else gsap.fromTo(targa, { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.9, delay: ritardo, ease: EASE });
+      // la camera si avvicina alla targa finché il legno riempie lo schermo, poi la luce scorre sul legno
+      gsap.fromTo(targa, { opacity: 0, scale: 0.34, x: 0, y: 0, filter: 'none' }, { opacity: 1, duration: 0.6, delay: ritardo, ease: 'power1.out' });
+      gsap.to(targa, { scale: 1, duration: 1.9, delay: ritardo, ease: 'expo.inOut' });
+      luccica(targa, ritardo + 1.3, 2.6);
+      attesa = 1.0;
+    } else if (lastra(el, targa)) {
+      // si posa: scende di poco, si mette a fuoco, poi un riflesso la attraversa
+      gsap.fromTo(targa, { opacity: 0, x: 0, y: 34, scale: 0.982, filter: 'blur(12px)' },
+        { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 1.5, delay: ritardo, ease: 'expo.out', clearProps: 'filter' });
+      luccica(targa, ritardo + 0.5);
+      attesa = 0.35;
+    } else gsap.fromTo(targa, { opacity: 0 }, { opacity: 1, duration: 0.5, delay: ritardo, ease: 'power2.out' });
   }
   let k = 0;
   el.querySelectorAll('[data-r]').forEach((n) => {
@@ -348,9 +446,10 @@ function mostraScheda(el, rr, ritardo, istantaneo) {
     if (vis === n._vis) return;
     n._vis = vis;
     gsap.killTweensOf(n);
-    if (istantaneo) gsap.set(n, { opacity: vis ? 1 : 0, y: 0 });
-    else if (vis) gsap.fromTo(n, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.7, delay: ritardo + (targa ? 0.25 : 0) + 0.1 * k++, ease: EASE });
-    else gsap.to(n, { opacity: 0, duration: 0.3, ease: EASE });
+    if (n._parole) gsap.killTweensOf(n._parole);
+    if (istantaneo) mostraVoceSubito(n, vis);
+    else if (vis) rivelaVoce(n, ritardo + attesa + 0.13 * k++);
+    else gsap.to(n, { opacity: 0, filter: 'blur(4px)', duration: 0.35, ease: 'power2.in', onComplete: () => gsap.set(n, { filter: 'none' }) });
   });
 }
 function nascondiScheda(el, istantaneo) {
@@ -360,8 +459,18 @@ function nascondiScheda(el, istantaneo) {
     if (targa._vis) legnoChiuso = performance.now();
     targa._vis = false; gsap.killTweensOf(targa);
     gsap.to(targa, { opacity: 0, scale: 1.06, duration: istantaneo ? 0 : 0.8, ease: 'power2.in' });
-  } else if (targa) { targa._vis = false; gsap.killTweensOf(targa); gsap.to(targa, { opacity: 0, x: -24, duration: istantaneo ? 0 : 0.45, ease: EASE }); }
-  el.querySelectorAll('[data-r]').forEach((n) => { n._vis = false; gsap.killTweensOf(n); gsap.to(n, { opacity: 0, duration: istantaneo ? 0 : 0.4, ease: EASE }); });
+  } else if (targa) {
+    // si dissolve: un poco più su, un poco più lontana, fuori fuoco
+    targa._vis = false; gsap.killTweensOf(targa);
+    if (istantaneo) gsap.set(targa, { opacity: 0, filter: 'none' });
+    else gsap.to(targa, { opacity: 0, y: -14, scale: 0.988, filter: 'blur(8px)', duration: 0.65, ease: 'power2.in', onComplete: () => gsap.set(targa, { filter: 'none' }) });
+  }
+  el.querySelectorAll('[data-r]').forEach((n) => {
+    n._vis = false; gsap.killTweensOf(n);
+    if (n._parole) gsap.killTweensOf(n._parole);
+    if (istantaneo) mostraVoceSubito(n, false);
+    else gsap.to(n, { opacity: 0, filter: 'blur(5px)', duration: 0.5, ease: 'power2.in', onComplete: () => gsap.set(n, { filter: 'none' }) });
+  });
 }
 
 
@@ -463,7 +572,7 @@ function aggiornaSegnaposti() {
     s.el.style.opacity = o;
     if (o < 0.001) continue;
     _v.copy(s.p).project(camera);
-    const x = (_v.x * 0.5 + 0.5) * LARGHEZZA, y = (-_v.y * 0.5 + 0.5) * ALTEZZA;
+    const x = (_v.x * 0.5 + 0.5) * PW, y = (-_v.y * 0.5 + 0.5) * PH;
     s.el.style.transform = `translate(${x}px, ${y}px)`;
   }
 }
@@ -492,7 +601,7 @@ function posaDi(regia) {
 
 function applicaCamera() {
   if (!esplora.attiva) posaCamera(st, camera, bersaglio);
-  camera.setViewOffset(LARGHEZZA, ALTEZZA, -(esplora.attiva ? 0 : st.sx) * LARGHEZZA, 0, LARGHEZZA, ALTEZZA);
+  camera.setViewOffset(PW, PH, -(esplora.attiva ? 0 : st.sx) * LARGHEZZA, 0, PW, PH);
   const dc = camera.position.distanceTo(CENTRO), alt = Math.max(dc - R, 0.001);
   const dist = esplora.attiva ? camera.position.distanceTo(esplora.controlli.target) : st.D;
   camera.near = THREE.MathUtils.clamp(Math.min(alt * 0.5, dist * 0.05), 0.003, 2e5);
@@ -523,6 +632,10 @@ function vola(arrivo, istantaneo, opz = {}) {
     return 0;
   }
   const piano = pianoVolo(st, arrivo, { picco: opz.picco ? opz.picco * KM : 0, durata: opz.durata });
+  // come attraverso un obiettivo: i bordi si scuriscono appena mentre si vola, e si riaprono all'arrivo
+  const d = piano.durata;
+  gsap.killTweensOf(lente);
+  if (d > 1.6) gsap.timeline().to(lente, { opacity: 1, duration: d * 0.4, ease: 'sine.inOut' }).to(lente, { opacity: 0, duration: d * 0.5, ease: 'sine.inOut' }, d * 0.5);
   const f = { t: 0 };
   voloAttivo = gsap.to(f, {
     t: 1, duration: piano.durata, ease: 'none',
@@ -716,7 +829,7 @@ function vai(i, { istantaneo = false } = {}) {
       const vecchia = schedaAttuale;
       nascondiScheda(vecchia, istantaneo);
       if (vecchia._scrivania) vecchia._scrivania.esce(istantaneo);
-      gsap.delayedCall(istantaneo ? 0 : 0.5, () => { if (schedaAttuale !== vecchia) vecchia.style.visibility = 'hidden'; });
+      gsap.delayedCall(istantaneo ? 0 : 0.75, () => { if (schedaAttuale !== vecchia) vecchia.style.visibility = 'hidden'; });
     }
     schedaAttuale = el;
     el.style.visibility = 'visible';
@@ -727,6 +840,7 @@ function vai(i, { istantaneo = false } = {}) {
   }
   hud.textContent = `${a.k + 1}/${fermate.length} · ${f.id}${a.r ? ` (${a.r + 1})` : ''} · ${i + 1}/${passi.length}${qualita.livello ? ` · q${qualita.livello}` : ''}`;
   document.body.dataset.passo = f.id;
+  gsap.to(percorso.firstChild, { scaleX: passi.length > 1 ? i / (passi.length - 1) : 1, duration: istantaneo ? 0 : 1.6, ease: 'expo.inOut', overwrite: 'auto' });
 }
 
 // ───────────────────────────── esplorazione (E): vicino a SOMO giri, avvicini, clicchi un lotto
@@ -780,8 +894,8 @@ palco.addEventListener('click', (e) => {
   const statoNome = { disponibile: ETICHETTE.disponibile, riservato: ETICHETTE.riservato }[l.dati.stato] || ETICHETTE.venduto;
   schedaLotto.innerHTML = `<p class="numero">${l.n}</p><p>${euro.format(l.dati.m2)} ${ETICHETTE.metriQuadri}</p>`
     + `<p>${euro.format(l.dati.prezzo)} €</p><p><i style="display:inline-block;width:22px;height:22px;border-radius:4px;margin-right:12px;vertical-align:-3px;background:${COLORI_LOTTI[l.dati.stato] || COLORI_LOTTI.venduto}"></i>${statoNome}</p>`;
-  const px = THREE.MathUtils.clamp((x * 0.5 + 0.5) * LARGHEZZA + 30, 20, LARGHEZZA - 420);
-  const py = THREE.MathUtils.clamp((-y * 0.5 + 0.5) * ALTEZZA - 120, 20, ALTEZZA - 300);
+  const px = THREE.MathUtils.clamp((x * 0.5 + 0.5) * PW + 30, 20, PW - 420);
+  const py = THREE.MathUtils.clamp((-y * 0.5 + 0.5) * PH - 120, 20, PH - 300);
   gsap.killTweensOf(schedaLotto);
   gsap.set(schedaLotto, { x: px, y: py + 12 });
   gsap.to(schedaLotto, { y: py, autoAlpha: 1, duration: 0.5, ease: EASE });

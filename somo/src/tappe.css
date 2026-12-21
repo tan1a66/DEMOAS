@@ -20,13 +20,15 @@ body:not(.h) { cursor: none; }
 body:not(.h) #palco.esplora { cursor: grab; }
 
 #palco {
+  --fx: 0px; --fy: 0px;   /* quanto la finestra sborda dal riquadro 16:9 dei testi, in pixel di palco */
   position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
   transform-origin: 0 0; overflow: hidden; background: #0d141a;
   font-size: 32px; line-height: 1.35;
 }
 #palco > * { position: absolute; }
-#scena { left: 0; top: 0; width: 1920px; height: 1080px; display: block; }
-#etichette, #didascalie, #velo { inset: 0; }
+#scena { left: 0; top: 0; width: 100%; height: 100%; display: block; }
+#etichette, #velo { inset: 0; }
+#didascalie { left: 0; top: 0; width: 1920px; height: 1080px; }
 #etichette, #didascalie { pointer-events: none; }
 #velo { background: var(--inchiostro); opacity: 0; pointer-events: none; }
 em { font-style: normal; color: var(--accento); }
@@ -97,7 +99,13 @@ em { font-style: normal; color: var(--accento); }
 .tipo-cielo .testo { font: 450 38px/1.35 var(--sans); max-width: 1150px; color: #FFF6E8; text-shadow: 0 1px 2px rgba(18, 10, 3, 0.6), 0 2px 24px rgba(18, 10, 3, 0.7); }
 
 /* apertura: il logo sul cielo */
-.tipo-apertura .blocco { left: 120px; top: 50%; translate: 0 -50%; gap: 26px; }
+.tipo-apertura .blocco { left: 50%; top: 50%; translate: -50% -50%; gap: 30px; align-items: center; text-align: center; }
+/* una penombra morbida dietro il logo, perché si legga sopra qualsiasi terra */
+.tipo-apertura .blocco { isolation: isolate; }
+.tipo-apertura .blocco::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 1700px; height: 980px; translate: -50% -50%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(6, 10, 14, 0.5), rgba(6, 10, 14, 0.22) 55%, rgba(6, 10, 14, 0) 100%);
+}
 .tipo-apertura .logo { width: 560px; display: block; filter: drop-shadow(0 4px 30px rgba(40, 20, 5, 0.45)); }
 .tipo-apertura .sotto { font: 500 30px/1.3 var(--sans); letter-spacing: 0.3em; text-transform: uppercase; color: #FFF6E8; text-shadow: 0 1px 16px rgba(40, 20, 5, 0.6); }
 
@@ -404,8 +412,9 @@ body.mouse-vivo .cursore { opacity: 1; }
 
 /* ───────────── la tavola di legno a tutto schermo: solo legno e parole (la camera si è avvicinata alla targa) */
 .pannello.targa.legno-pieno {
-  left: 0; top: 0; right: 0; bottom: 0; width: auto !important; max-height: none; translate: none; border-radius: 0;
-  padding: 150px 260px 150px 230px; display: flex; flex-direction: column; justify-content: center; gap: 26px;
+  left: calc(-1 * var(--fx)); top: calc(-1 * var(--fy)); right: calc(-1 * var(--fx)); bottom: calc(-1 * var(--fy));
+  width: auto !important; max-height: none; translate: none; border-radius: 0;
+  padding: calc(150px + var(--fy)) calc(260px + var(--fx)) calc(150px + var(--fy)) calc(230px + var(--fx)); display: flex; flex-direction: column; justify-content: center; gap: 26px;
   transform-origin: 9% 82%;
   background:
     radial-gradient(120% 90% at 30% 35%, rgba(255, 246, 228, 0.18), rgba(255, 246, 228, 0) 55%),
@@ -427,9 +436,11 @@ body.mouse-vivo .cursore { opacity: 1; }
 .legno-pieno .punti, .legno-pieno .numerato { gap: 16px !important; max-width: 1300px; }
 
 /* ───────────── la scrivania dei documenti: noce, una luce calda, fogli da spostare e aprire */
-.scrivania { position: absolute; inset: 0; pointer-events: auto; background: var(--noce) center / cover, #4B3220; transform-origin: 62% 50%; }
+.scrivania { position: absolute; inset: 0; pointer-events: auto; transform-origin: 62% 50%; }
+/* il noce arriva fino ai bordi della finestra; i fogli restano nel riquadro dei testi */
+.scrivania::before { content: ''; position: absolute; inset: calc(-1 * var(--fy) - 60px) calc(-1 * var(--fx) - 60px); background: var(--noce) center / cover, #4B3220; }
 .luce-scrivania {
-  position: absolute; inset: 0; pointer-events: none;
+  position: absolute; inset: calc(-1 * var(--fy)) calc(-1 * var(--fx)); pointer-events: none;
   background:
     radial-gradient(60% 70% at 64% 46%, rgba(255, 222, 170, 0.26), rgba(255, 222, 170, 0) 70%),
     radial-gradient(130% 120% at 50% 50%, rgba(0, 0, 0, 0) 50%, rgba(10, 5, 2, 0.55) 100%);
@@ -445,6 +456,26 @@ body.mouse-vivo .cursore { opacity: 1; }
 .scrivania .carta.sollevata figure.figura { box-shadow: 0 2px 2px rgba(0, 0, 0, 0.2), 0 34px 60px rgba(8, 4, 1, 0.55), 0 10px 20px rgba(8, 4, 1, 0.35); }
 .scrivania .carta.aperta figure.figura { box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6); }
 .scrivania .carta .etichetta-render { display: none; }
-.velo-scrivania { position: absolute; inset: 0; background: rgba(16, 9, 4, 0.62); opacity: 0; visibility: hidden; z-index: 900; backdrop-filter: blur(3px); }
+.velo-scrivania { position: absolute; inset: calc(-1 * var(--fy) - 60px) calc(-1 * var(--fx) - 60px); background: rgba(16, 9, 4, 0.62); opacity: 0; visibility: hidden; z-index: 900; backdrop-filter: blur(3px); }
 .con-scrivania .blocco { z-index: 5; }
 .scrivania-aperta .scrivania { z-index: 6; }
+
+/* ───────────── transizioni: velo che scorre sui testi, parole che si sciolgono, riflesso, lente, percorso */
+.parola-v { display: inline-block; will-change: transform, opacity, filter; }
+.svela {
+  -webkit-mask-image: linear-gradient(100deg, #000 calc(var(--m, 1) * 140% - 40%), transparent calc(var(--m, 1) * 140%));
+  mask-image: linear-gradient(100deg, #000 calc(var(--m, 1) * 140% - 40%), transparent calc(var(--m, 1) * 140%));
+}
+.pannello.targa, .pannello.foglio, .tipo-chiusura .pannello { overflow: hidden; }
+.pannello > .riflesso {
+  position: absolute; top: -10%; bottom: -10%; left: 0; width: 60%; z-index: 2; pointer-events: none;
+  background: linear-gradient(104deg, rgba(255, 249, 238, 0) 28%, rgba(255, 249, 238, 0.26) 50%, rgba(255, 249, 238, 0) 72%);
+  transform: translateX(-110%);
+}
+#lente {
+  inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse 78% 72% at 50% 50%, rgba(4, 7, 10, 0) 52%, rgba(4, 7, 10, 0.5) 100%);
+}
+#percorso { left: 0; right: 0; bottom: 0; height: 3px; background: rgba(243, 234, 219, 0.1); pointer-events: none; transition: opacity 1.2s; }
+#percorso i { display: block; height: 100%; transform-origin: 0 0; transform: scaleX(0); background: linear-gradient(90deg, rgba(243, 234, 219, 0.15), rgba(243, 234, 219, 0.8)); }
+body[data-passo="arrivo"] #percorso, body.registrazione #percorso { opacity: 0; }
