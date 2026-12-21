@@ -19,6 +19,7 @@ const MANIFEST = join(ROOT, 'src', 'generated', 'assets.json');
 const WIDTHS = [
   [/^logo/, [360, 720]],
   [/^prod-/, [320, 640]],
+  [/^plato-/, [480, 960]],
   [/^menu-/, [480, 800]],
   [/^personaje-/, [400, 800]],
   [/^historia-/, [480, 960]],
@@ -105,7 +106,8 @@ for (const file of files.sort()) {
   // sono stabili e l'HTML può usarli direttamente.
   const widths = WIDTHS.find(([re]) => re.test(name))[1];
   const isChar = name.startsWith('personaje-');
-  const isProd = name.startsWith('prod-');
+  // ritagli (sfondo trasparente): pizze della hero e piatti della ruota del menù
+  const isProd = /^(prod|plato)-/.test(name);
   // se cambia il tono, i ritratti vanno rifatti
   const stale = isChar && previous[name]?.tono !== tono;
 

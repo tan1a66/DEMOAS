@@ -3,7 +3,8 @@
 // - sombra suave (silueta desenfocada) que se desplaza con el movimiento, luz fija arriba;
 // - rotación lenta + inclinación en perspectiva (rotateX / rotateY);
 // - paralaje: ratón en escritorio, giroscopio en el teléfono (o movimiento automático lento);
-// - nunca tapan el logo ni los botones (zonas protegidas).
+// - nunca tapan el logo ni los botones (zonas protegidas);
+// - siempre enteras: ninguna sale por los bordes de la hero (si no cabe, se hace más pequeña).
 // Solo se animan transform y opacity; los filtros son estáticos y se pintan una sola vez.
 
 import { gsap } from 'gsap';
@@ -21,17 +22,18 @@ const LAYERS = {
 // Móvil vertical: la columna central ocupa todo el ancho, así que las pizzas viven en la
 // franja de arriba (band 'top': y = fracción del espacio sobre el logo), a los lados del
 // sello ('side': y = fracción de la hero) y en la franja de abajo ('bottom': fracción del
-// espacio bajo la frase). Asoman por los bordes como en una portada de revista.
+// espacio bajo la frase). Ninguna se corta: place() las encoge hasta que caben enteras.
 // spin: solo las pizzas abiertas vistas desde arriba giran completas; las dobladas se mecen.
 const SLOTS_MOBILE = [
-  { img: 'prod-01', layer: 'near', x: 0.13, y: 0.42, band: 'top' },
-  { img: 'prod-02', layer: 'mid', x: 0.9, y: 0.36, band: 'top' },
-  { img: 'prod-03', layer: 'far', x: 0.53, y: 0.05, band: 'top', spin: true },
-  { img: 'prod-06', layer: 'mid', x: -0.02, y: 0.36, band: 'side' },
-  { img: 'prod-07', layer: 'mid', x: 1.02, y: 0.3, band: 'side' },
-  { img: 'prod-04', layer: 'near', x: 0.14, y: 0.62, band: 'bottom' },
-  { img: 'prod-05', layer: 'near', x: 0.88, y: 0.7, band: 'bottom' },
-  { img: 'prod-08', layer: 'far', x: 0.52, y: 0.95, band: 'bottom' },
+  { img: 'prod-01', layer: 'near', x: 0.13, y: 0.5, band: 'top' },
+  { img: 'prod-03', layer: 'far', x: 0.5, y: 0.45, band: 'top', spin: true },
+  { img: 'prod-02', layer: 'near', x: 0.87, y: 0.5, band: 'top' },
+  // debajo del ecuador del sello, donde el círculo deja más sitio a los lados
+  { img: 'prod-06', layer: 'mid', x: 0.1, y: 0.4, band: 'side' },
+  { img: 'prod-07', layer: 'mid', x: 0.9, y: 0.4, band: 'side' },
+  { img: 'prod-04', layer: 'mid', x: 0.12, y: 0.5, band: 'bottom' },
+  { img: 'prod-08', layer: 'far', x: 0.5, y: 0.55, band: 'bottom' },
+  { img: 'prod-05', layer: 'mid', x: 0.88, y: 0.5, band: 'bottom' },
 ];
 const SLOTS_WIDE = [
   { img: 'prod-01', layer: 'near', x: 0.15, y: 0.28 },
@@ -45,6 +47,11 @@ const SLOTS_WIDE = [
 ];
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Il sigillo segnaposto è rotondo: gli angoli del suo riquadro restano liberi per le pizze.
+// Con il logo definitivo (se non è un cerchio) mettere false.
+const LOGO_ROUND = true;
+// distanza minima dal bordo della hero (px)
+const EDGE = 4;
 
 // Caja de layout (sin transforms) de un elemento respecto a la hero.
 function layoutBox(el, root) {
@@ -79,9 +86,10 @@ export function createPizzas({ root, hero, protect, reduceMotion }) {
     builds++;
     const wide = W / H > 0.9 || W >= 900;
     const slots = wide ? SLOTS_WIDE : SLOTS_MOBILE;
-    const base = wide ? clamp(Math.min(W * 0.2, H * 0.36), 200, 340) : clamp(Math.min(W * 0.41, H * 0.23), 112, 200);
-    // En el teléfono todo se mueve un poco menos: hay menos sitio alrededor del logo.
-    mob = wide ? 1 : 0.6;
+    const base = wide ? clamp(Math.min(W * 0.2, H * 0.36), 200, 340) : clamp(Math.min(W * 0.3, H * 0.17), 90, 160);
+    // En el teléfono todo se mueve menos: hay poco sitio alrededor del logo, y cada píxel de
+    // movimiento es un píxel menos de pizza (tienen que caber enteras).
+    mob = wide ? 1 : 0.15;
     root.innerHTML = '';
     items = slots.map((s, i) => {
       const L = LAYERS[s.layer];
@@ -117,8 +125,10 @@ export function createPizzas({ root, hero, protect, reduceMotion }) {
         sy: slotY(s),
         x: s.x * W,
         y: slotY(s),
-        amp: wide ? Math.min(W, H) * 0.035 * L.speed + 6 : Math.min(W, H) * 0.022 * L.speed + 4,
+        amp: wide ? Math.min(W, H) * 0.035 * L.speed + 6 : Math.min(W, H) * 0.006 * L.speed + 2,
         par: L.par * mob,
+        // en el teléfono la sombra cae más cerca (las pizzas son pequeñas y el sitio, poco)
+        shDist: L.shDist * (wide ? 1 : 0.45),
         f: [0.11 + (i % 3) * 0.03, 0.07 + (i % 4) * 0.02, 0.09 + (i % 2) * 0.03, 0.05 + (i % 5) * 0.015].map((v) => v * (0.6 + L.speed * 0.6)),
         ph: [seed, seed * 2.1, seed * 3.7, seed * 5.3],
         // fotos reales: las dobladas casi derechas (la luz de la foto sigue siendo creíble)
@@ -149,10 +159,31 @@ export function createPizzas({ root, hero, protect, reduceMotion }) {
     return [hw * c + hh * s, hw * s + hh * c];
   }
 
-  // Empuja el centro (x, y) fuera de las zonas protegidas.
+  // Empuja el centro (x, y) fuera de las zonas protegidas (rectángulos y, si es redondo, el sello).
   function resolve(x, y, ex, ey) {
     for (let pass = 0; pass < 3; pass++) {
       for (const R of rects) {
+        if (R.circle) {
+          // punto de la pieza más cercano al centro del sello
+          const qx = clamp(R.cx, x - ex, x + ex);
+          const qy = clamp(R.cy, y - ey, y + ey);
+          let dx = qx - R.cx;
+          let dy = qy - R.cy;
+          let d = Math.hypot(dx, dy);
+          if (d >= R.r) continue;
+          if (d < 0.001) {
+            dx = x - R.cx || 0.001;
+            dy = y - R.cy;
+            d = Math.hypot(dx, dy);
+            const push = R.r + Math.max(ex, ey) - d;
+            x += (dx / d) * push;
+            y += (dy / d) * push;
+          } else {
+            x += (dx / d) * (R.r - d);
+            y += (dy / d) * (R.r - d);
+          }
+          continue;
+        }
         const ox = Math.min(x + ex - R.l, R.r - (x - ex));
         const oy = Math.min(y + ey - R.t, R.b - (y - ey));
         if (ox <= 0 || oy <= 0) continue;
@@ -163,6 +194,28 @@ export function createPizzas({ root, hero, protect, reduceMotion }) {
     return [x, y];
   }
 
+  function hits(x, y, ex, ey) {
+    return rects.some((R) => {
+      if (R.circle) return Math.hypot(clamp(R.cx, x - ex, x + ex) - R.cx, clamp(R.cy, y - ey, y + ey) - R.cy) < R.r - 0.5;
+      return x + ex > R.l + 0.5 && x - ex < R.r - 0.5 && y + ey > R.t + 0.5 && y - ey < R.b - 0.5;
+    });
+  }
+
+  // Mantiene la pieza (y su sombra, que cae hacia abajo) dentro de la hero.
+  function bound(x, y, ex, ey, it) {
+    const sx = it.shDist * 0.5;
+    const sb = it.shDist * 1.1;
+    const x0 = EDGE + ex + sx;
+    const x1 = W - EDGE - ex - sx;
+    const y0 = EDGE + ey;
+    const y1 = H - EDGE - ey - sb;
+    return [x0 <= x1 ? clamp(x, x0, x1) : W / 2, y0 <= y1 ? clamp(y, y0, y1) : H / 2];
+  }
+  const fits = (x, y, ex, ey, it) => {
+    const [bx, by] = bound(x, y, ex, ey, it);
+    return Math.abs(bx - x) < 0.5 && Math.abs(by - y) < 0.5 && !hits(x, y, ex, ey);
+  };
+
   function measure() {
     W = hero.clientWidth;
     H = hero.clientHeight;
@@ -171,17 +224,37 @@ export function createPizzas({ root, hero, protect, reduceMotion }) {
     const boxes = protect.map((el) => el && layoutBox(el, hero)).filter(Boolean);
     bands.top = Math.min(...boxes.map((r) => r.t));
     bands.bottom = Math.max(...boxes.map((r) => r.b));
-    rects = boxes.map((r) => ({ l: r.l - pad, t: r.t - pad, r: r.r + pad, b: r.b + pad }));
+    rects = boxes.map((r, i) =>
+      i === 0 && LOGO_ROUND
+        ? { circle: true, cx: (r.l + r.r) / 2, cy: (r.t + r.b) / 2, r: (Math.min(r.r - r.l, r.b - r.t) / 2) * 0.97 + pad }
+        : { l: r.l - pad, t: r.t - pad, r: r.r + pad, b: r.b + pad },
+    );
   }
 
-  // Coloca cada pieza: posición base ya alejada de las zonas protegidas con el margen
-  // de su deriva + paralaje, para que el movimiento no las haga entrar nunca.
+  // Coloca cada pieza: posición base ya alejada de las zonas protegidas y de los bordes con el
+  // margen de su deriva + paralaje, para que el movimiento no las haga entrar ni salir nunca.
+  // Si no cabe entera en su sitio, se reduce un poco y se vuelve a probar.
   function place() {
     for (const it of items) {
-      const [ex, ey] = it.spin ? [it.w * 0.47, it.h * 0.47] : extent(it, Math.abs(it.rot0) + it.wob);
-      // margen = deriva + paralaje (en el teléfono, un tercio: la red de seguridad de render() hace el resto)
-      const m = mob < 1 ? (it.amp + it.par) * 0.35 + 2 : it.amp + it.par + 4;
-      [it.x, it.y] = resolve(it.sx, it.sy, ex + m, ey + m);
+      const m = it.amp + it.par + 2;
+      let fit = 1;
+      for (let tries = 0; tries < 14; tries++) {
+        const [ex, ey] = it.spin ? [it.w * 0.47 * fit, it.h * 0.47 * fit] : extent(it, Math.abs(it.rot0) + it.wob, fit);
+        let [x, y] = [it.sx, it.sy];
+        for (let pass = 0; pass < 4; pass++) {
+          [x, y] = resolve(x, y, ex + m, ey + m);
+          [x, y] = bound(x, y, ex + m, ey + m, it);
+        }
+        [it.x, it.y] = [x, y];
+        if (fits(x, y, ex + m, ey + m, it)) break;
+        fit *= 0.9;
+      }
+      if (fit < 1) {
+        it.w *= fit;
+        it.h *= fit;
+        it.el.style.width = `${it.w}px`;
+        it.el.style.height = `${it.h}px`;
+      }
     }
   }
 
@@ -218,9 +291,10 @@ export function createPizzas({ root, hero, protect, reduceMotion }) {
       let angle = it.rot0 + (it.spin ? t * it.spinSpeed : Math.sin(t * 0.21 + ph[1]) * it.wob) * move;
       let cx = it.x + dx + px;
       let cy = it.y + dy + py;
-      // red de seguridad: si algo entrara en una zona protegida, se empuja fuera
+      // red de seguridad: si algo entrara en una zona protegida o saliera por un borde, se corrige
       const [ex, ey] = it.spin ? [it.w * 0.47, it.h * 0.47] : extent(it, angle);
       [cx, cy] = resolve(cx, cy, ex, ey);
+      [cx, cy] = bound(cx, cy, ex, ey, it);
       // intro: salen todas del punto donde explota la pizza lanzada
       let scale = 1;
       let alpha = it.alpha;
@@ -239,8 +313,8 @@ export function createPizzas({ root, hero, protect, reduceMotion }) {
       const len = Math.hypot(vx, vy) || 1;
       vx /= len;
       vy /= len;
-      const sx = vx * L.shDist - px * 0.55;
-      const sy = vy * L.shDist * 1.15 - py * 0.55;
+      const sx = vx * it.shDist - px * 0.55;
+      const sy = vy * it.shDist * 1.15 - py * 0.55;
       it.el.style.transform = `translate3d(${(cx - it.w / 2).toFixed(1)}px,${(cy - it.h / 2).toFixed(1)}px,0) scale(${scale.toFixed(3)})`;
       it.el.style.opacity = alpha.toFixed(3);
       it.sh.style.transform = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) rotate(${angle.toFixed(2)}deg) scale(0.97)`;

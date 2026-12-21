@@ -72,9 +72,14 @@ export function initSections({ reduce, introDone }) {
   });
 
   /* ---------- Ordena: pizzas que flotan con el scroll ---------- */
+  // en el teléfono el recorrido es corto: las pizzas no salen nunca de la sección (siempre enteras)
   const ordena = document.querySelector('.ordena');
-  gsap.fromTo('.ordena-pizza--a', { yPercent: 30, rotation: -25 }, { yPercent: -35, rotation: 35, ease: 'none', scrollTrigger: { trigger: ordena, start: 'top bottom', end: 'bottom top', scrub: 0.8 } });
-  gsap.fromTo('.ordena-pizza--b', { yPercent: 40, rotation: 12 }, { yPercent: -30, rotation: -14, ease: 'none', scrollTrigger: { trigger: ordena, start: 'top bottom', end: 'bottom top', scrub: 0.8 } });
+  gsap.matchMedia().add({ desk: '(min-width: 960px)', phone: '(max-width: 959px)' }, (ctx) => {
+    const k = ctx.conditions.desk ? 1 : 0.3;
+    const st = { trigger: ordena, start: 'top bottom', end: 'bottom top', scrub: 0.8 };
+    gsap.fromTo('.ordena-pizza--a', { yPercent: 30 * k, rotation: -25 }, { yPercent: -35 * k, rotation: 35, ease: 'none', scrollTrigger: st });
+    gsap.fromTo('.ordena-pizza--b', { yPercent: 40 * k, rotation: 12 }, { yPercent: -30 * k, rotation: -14, ease: 'none', scrollTrigger: { ...st } });
+  });
 
   /* ---------- Ubicación: el mapa se dibuja y cae el pin ---------- */
   const roads = gsap.utils.toArray('#ubi-map .roads path');

@@ -49,6 +49,23 @@ const introDone = runIntro({ pizzas, withIntro }).then(() => {
   ScrollTrigger.refresh();
 });
 
+// Enlaces internos (#menu, #ubicacion…): scroll suave por JS. En CSS no hay
+// scroll-behavior: smooth porque frenaría las paradas de la rueda del menú.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
+  const id = a.getAttribute('href').slice(1);
+  const target = id && document.getElementById(id);
+  if (!target) return;
+  e.preventDefault();
+  target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  history.pushState(null, '', `#${id}`);
+  if (a.classList.contains('skip-link')) {
+    target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+  }
+});
+
 initHours();
 initMenu({ reduce });
 initCart({ reduce });

@@ -32,7 +32,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-behavior: smooth;
+  /* niente scroll-behavior: smooth: si scontra con le fermate della ruota del menù
+     (i link interni scorrono dolci via JS, in main.js) */
   background: var(--crema-calda);
 }
 
@@ -596,7 +597,7 @@ section[id] {
   color: var(--bordeaux);
   transition: color 0.35s var(--ease);
 }
-.tabs button[aria-selected='true'] {
+.tabs button[aria-current='true'] {
   color: var(--crema-menu);
 }
 .tab-ink {
@@ -633,17 +634,9 @@ section[id] {
   display: none;
 }
 
-/* Lista de platos: en el teléfono, una tarjeta tras otra en vertical (scroll normal).
-   overflow-x: clip corta lo que entra desde los lados sin crear un área de scroll
-   (si no, el teléfono haría zoom hacia afuera y las pestañas dejarían de quedarse fijas). */
-.carousel {
-  position: relative;
+/* Lista de platos (solo con movimiento reducido): una tarjeta tras otra en vertical. */
+.cat-list {
   overflow-x: clip;
-}
-@supports not (overflow-x: clip) {
-  .carousel {
-    overflow-x: hidden;
-  }
 }
 .track {
   list-style: none;
@@ -679,42 +672,23 @@ section[id] {
 .card-visual {
   grid-area: visual;
   position: relative;
-  height: min(80vw, 400px);
-  min-height: 230px;
+  height: min(64vw, 340px);
+  min-height: 200px;
 }
-.card-photo {
+/* el plato: foto real recortada, sin marco */
+.card-dish {
   position: absolute;
   z-index: 2;
-  left: 0;
+  left: -2%;
   top: 0;
   bottom: 0;
-  aspect-ratio: 600 / 731;
-  max-width: 70%;
-  will-change: transform;
+  width: 76%;
 }
-.photo {
-  position: relative;
-  margin: 0;
+.card-dish > img {
   width: 100%;
   height: 100%;
-  rotate: -2.5deg;
-  background: #fbfaf2;
-  padding: 7px;
-  box-shadow:
-    0 2px 4px rgba(60, 20, 10, 0.12),
-    0 22px 34px -16px rgba(60, 20, 10, 0.55);
-}
-.photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.photo::after {
-  content: '';
-  position: absolute;
-  inset: 3px;
-  border: 1px solid rgba(153, 77, 56, 0.4);
-  pointer-events: none;
+  object-fit: contain;
+  filter: drop-shadow(0 16px 14px rgba(60, 20, 10, 0.3));
 }
 .seal {
   position: absolute;
@@ -752,13 +726,18 @@ section[id] {
     transform: none;
   }
 }
+.card-dish .seal {
+  right: 6%;
+  top: 0;
+  width: 74px;
+  height: 74px;
+}
 .card-char {
   position: absolute;
   z-index: 1;
   right: 0;
-  top: 7%;
-  width: 44%;
-  will-change: transform;
+  top: 4%;
+  width: 34%;
 }
 /* Retrato del personaje: foto bicolor (rojo y blanco o blanco y negro) en papel, con filete. */
 .char-photo {
@@ -851,6 +830,222 @@ section[id] {
   margin-right: 1px;
   vertical-align: 0.5em;
 }
+
+/* ---------- la rueda del menú (menu-wheel.js) ----------
+   Cada categoría ocupa la pantalla y se queda fija: el scroll gira la rueda, una parada
+   por plato. Los tamaños y posiciones los calcula menu-wheel.js. */
+.wheel {
+  /* espacio ocupado arriba (barra + pestañas fijas) y abajo (botón de WhatsApp) */
+  --wheel-top: calc(var(--topbar-h) + var(--safe-t) + 66px);
+  --wheel-bottom: calc(82px + var(--safe-b));
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 520px;
+  overflow: hidden;
+}
+.wheel-probe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  visibility: hidden;
+  pointer-events: none;
+}
+.wheel-probe--t {
+  height: var(--wheel-top);
+}
+.wheel-probe--b {
+  height: var(--wheel-bottom);
+}
+.wheel-dial {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.wheel-dishes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.dish {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 50%;
+  transform: translate3d(-200vw, 0, 0);
+  will-change: transform, opacity;
+}
+.dish-sh,
+.dish-body {
+  position: absolute;
+  inset: 0;
+}
+.dish-body {
+  will-change: transform;
+}
+.dish-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.dish-sh img {
+  position: absolute;
+  left: calc(var(--pad, 0) * -100%);
+  top: 0;
+  width: calc((1 + 2 * var(--pad, 0)) * 100%);
+  max-width: none;
+  height: auto;
+  margin-top: calc(var(--pad, 0) * -100%);
+  opacity: 0.4;
+}
+/* sello de lacre de las especialidades: en la esquina del retrato, como una foto sellada */
+.winfo .seal {
+  right: -18px;
+  top: -18px;
+  width: 46px;
+  height: 46px;
+  rotate: 14deg;
+}
+.wheel-intro {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: min(80vw, 520px);
+  text-align: center;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+.wheel .cat-title {
+  font-size: clamp(2.3rem, 10.5vw, 3.4rem);
+}
+.wheel .cat-note {
+  max-width: 21ch;
+  font-size: 0.82rem;
+}
+.wheel-hint {
+  margin: 12px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font: 600 0.6rem/1 var(--font-sans);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--terracotta);
+}
+.wheel-hint span {
+  width: 1px;
+  height: 26px;
+  background: linear-gradient(currentColor, rgba(153, 77, 56, 0));
+  transform-origin: 50% 0;
+  animation: wheel-hint 1.8s var(--ease) infinite;
+}
+@keyframes wheel-hint {
+  0% {
+    transform: scaleY(0);
+    opacity: 1;
+  }
+  60% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+.wheel-info {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  z-index: 25;
+  left: calc(22px + var(--safe-l));
+  right: calc(22px + var(--safe-r));
+  top: 0;
+}
+.winfo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.winfo.is-on {
+  pointer-events: auto;
+}
+.winfo-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+.winfo-head .char-photo {
+  flex: none;
+  width: 76px;
+  padding: 4px;
+  margin: 0 2px 6px 0;
+}
+.winfo .card-name {
+  font-size: clamp(2.4rem, 11vw, 3.4rem);
+}
+.winfo .card-ing {
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.winfo .card-buy {
+  margin-top: 12px;
+}
+@media (max-height: 720px) and (max-width: 959px) {
+  .winfo .card-name {
+    font-size: 2.2rem;
+  }
+  .winfo .card-ing {
+    font-size: 0.84rem;
+    line-height: 1.4;
+  }
+  .winfo-head .char-photo {
+    width: 62px;
+  }
+  .winfo .card-buy {
+    margin-top: 8px;
+  }
+}
+/* teléfonos bajos (iPhone SE de primera generación, o con el teclado/barras grandes):
+   textos más compactos y sin retrato, para que el plato no quede diminuto */
+@media (max-height: 620px) and (max-width: 959px) {
+  .winfo-head .char-photo {
+    display: none;
+  }
+  .winfo .card-meta {
+    font-size: 0.58rem;
+  }
+  .winfo .card-name {
+    font-size: 1.95rem;
+  }
+  .winfo .card-ing {
+    font-size: 0.78rem;
+    line-height: 1.35;
+  }
+  .winfo .card-nota {
+    font-size: 0.78rem;
+    margin-top: 2px;
+  }
+  .winfo .price {
+    font-size: 1.35rem;
+  }
+  .winfo .card-buy {
+    margin-top: 6px;
+  }
+}
 /* ============================================================
    3 · ORDENA
    ============================================================ */
@@ -863,7 +1058,8 @@ section[id] {
     radial-gradient(90% 60% at 50% 40%, rgba(104, 20, 16, 0.55), rgba(17, 17, 17, 0) 70%),
     var(--nero);
   color: var(--crema-calda);
-  padding: 96px 22px 104px;
+  /* margen arriba y abajo para las dos pizzas, que se ven siempre enteras */
+  padding: 150px 22px 176px;
   text-align: center;
 }
 .ordena-inner {
@@ -943,16 +1139,16 @@ section[id] {
   opacity: 0.7;
 }
 .ordena-pizza--a {
-  width: 46vw;
+  width: 34vw;
   max-width: 340px;
-  left: -16vw;
-  top: -6%;
+  left: 6vw;
+  top: 26px;
 }
 .ordena-pizza--b {
-  width: 52vw;
+  width: 40vw;
   max-width: 420px;
-  right: -20vw;
-  bottom: -4%;
+  right: 6vw;
+  bottom: 34px;
 }
 
 /* ============================================================
@@ -1465,10 +1661,7 @@ section[id] {
   top: 0;
   width: 56px;
   height: 56px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid var(--crema-menu);
-  box-shadow: 0 10px 22px -8px rgba(60, 10, 6, 0.55);
+  object-fit: contain;
   pointer-events: none;
 }
 
@@ -1681,9 +1874,7 @@ html[data-open='no'] .cart-closed-note {
   align-self: start;
   width: 56px;
   height: 56px;
-  border-radius: 50%;
-  object-fit: cover;
-  box-shadow: 0 6px 14px -8px rgba(60, 10, 6, 0.6);
+  object-fit: contain;
 }
 .cl-info {
   grid-area: info;
@@ -1997,12 +2188,16 @@ html:not(.has-cart) .cart-clear {
   .card-visual {
     display: contents;
   }
-  .card-photo {
+  .card-dish {
     grid-area: photo;
     position: relative;
-    max-width: none;
+    left: auto;
     width: 100%;
     height: auto;
+  }
+  .card-dish .seal {
+    width: 110px;
+    height: 110px;
   }
   .card-char {
     grid-area: char;
@@ -2031,6 +2226,37 @@ html:not(.has-cart) .cart-clear {
     height: 124px;
     right: -38px;
     top: -36px;
+  }
+  .wheel {
+    --wheel-bottom: 28px;
+  }
+  .winfo .seal {
+    right: -30px;
+    top: -28px;
+    width: 70px;
+    height: 70px;
+  }
+  .wheel .cat-title {
+    font-size: clamp(3.4rem, 4.4vw, 4.6rem);
+  }
+  .wheel .cat-note {
+    font-size: 0.95rem;
+    max-width: 28ch;
+  }
+  .wheel-info {
+    left: 55%;
+    right: auto;
+    width: min(560px, 39vw);
+  }
+  .winfo-head .char-photo {
+    width: 128px;
+    padding: 6px;
+  }
+  .winfo .card-name {
+    font-size: clamp(3.4rem, 4.6vw, 4.8rem);
+  }
+  .winfo .card-ing {
+    font-size: 1.02rem;
   }
   /* en escritorio se pide desde el botón Ordena de la barra superior */
   .wa-bar {

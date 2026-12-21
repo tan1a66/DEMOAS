@@ -39,6 +39,26 @@ produzione, anche quello personalizzato). Altrove: `SITE_URL=https://dominio.com
 WhatsApp tiene in memoria le anteprime: se il link era già stato mandato prima, la nuova immagine
 può comparire solo dopo un po'.
 
+## Menú: la ruota
+
+Ogni categoria (Malandrinos, Delicias Dulces) è una **ruota** (`src/menu-wheel.js`). La sezione
+resta ferma mentre si scorre e lo scroll fa girare la ruota, con una **fermata per piatto**:
+
+- fermata 0: la ruota intera, piccola, intorno al titolo della categoria;
+- fermate 1…N: zoom sul piatto, grande, che fluttua piano; sotto (telefono) o a destra
+  (desktop, il piatto a sinistra del nome) numero, nome, ingredienti, prezzo e "Agregar".
+
+Quando ci si ferma a metà, la pagina scivola alla fermata più vicina nella direzione dello
+scroll. Nelle fermate i piatti vicini sono fuori dallo schermo: nessun piatto resta tagliato.
+Le pestañas portano alla categoria e seguono lo scroll. Con `prefers-reduced-motion` il menù è
+una lista verticale normale, senza ruota.
+
+Lunghezza dello scroll per fermata: `stepPx` in `src/menu-wheel.js`; dimensioni e posizioni:
+`layout()` nello stesso file.
+
+Niente `scroll-behavior: smooth` in CSS: si scontra con le fermate. I link interni (`#menu`,
+`#ubicacion`…) scorrono dolci via JS (`src/main.js`).
+
 ## Pedido por WhatsApp (carrello)
 
 - Nelle schede del menù "Agregar" aggiunge il piatto; poi + / − cambiano la quantità.
@@ -83,7 +103,8 @@ Per sostituire un file basta copiarne uno nuovo **con lo stesso nome** e rifare 
 | File | Stato |
 |---|---|
 | `prod-01.png` … `prod-08.png` | **Foto vere** ritagliate dalle pagine del menù (sfondo trasparente). Sono le pizze che fluttuano nella hero e nella sezione Ordena. |
-| `menu-[id].jpg` | **Foto vere** dal menù per 11 piatti. Segnaposto tipografico ("Foto en camino") per `menu-la-familia.jpg` e `menu-pizza-burger.jpg`. |
+| `plato-[id].png` | **Foto vere ritagliate** (sfondo trasparente, senza cornice): sono i piatti della ruota del menù e del pedido. 12 su 13. `plato-la-familia.png` è un segnaposto (disco di carta "Foto en camino"): manca la foto. Pizza Burger viene dalla foto con le mani: mani tolte, la punta del pollice dentro il ripieno è coperta con ripieno vero clonato accanto (come il timbro clone), nessun pixel inventato. La foto di partenza è piccola (316 px): conviene l'originale. Anche la foto di Don Malandrino è tagliata su un lato. |
+| `menu-[id].jpg` | Le foto del menù con cornice da cui vengono i ritagli. Il sito non le usa più (restano come originali; il file HTML unico non le include). |
 | `personaje-[id].jpg` (o `.png`) | **Foto storiche di pubblico dominio** per tutti i 13 piatti (vedi "Crediti fotografici" sotto). Per cambiarne una basta un file nuovo con lo stesso nome. Va bene qualsiasi foto, anche a colori: alla build diventa **rosso e bianco** (bordeaux e crema) o **bianco e nero**, a seconda di `PERSONAJE_TONO` in `src/config.js` (`'rojo'` o `'bn'`). Viene ritagliata in 4:5, quindi conviene un ritratto verticale col viso al centro. |
 | `historia-01.jpg`, `historia-02.jpg` | Foto vere (mostrate in bianco e nero). `historia-03.jpg` è un segnaposto per il ritratto del pizzaiolo. |
 | `logo.png` | **Segnaposto**: sigillo tipografico. Da sostituire con il logo vero (personaggio che lancia la pizza, sfondo trasparente). |
@@ -95,11 +116,19 @@ Nessun cibo è disegnato: `scripts/make-placeholders.mjs` crea solo i segnaposto
 (logo, schede "Foto en camino", personaggi, foto Historia) e non sovrascrive mai i file esistenti
 senza `--force`.
 
+### Foto nuove dei piatti
+
+Per ogni piatto serve un PNG **già scontornato** (sfondo trasparente), salvato come
+`assets/plato-[id].png`. Alla build vengono create da sole le misure WebP e l'ombra sfocata.
+Meglio foto grandi (almeno 1500 px di lato), dall'alto o di tre quarti, su fondo chiaro e uniforme.
+
 ### Quando arriva il logo definitivo
 
 1. Copia il logo in `assets/logo.png` (quadrato, sfondo trasparente) e lancia `npm run og`
    (anteprima del link e icone).
-2. In `src/hero/intro.js` imposta `LOGO_ENTRY = 'run'` (entra correndo invece di rotolare) e
+2. Se il logo non è tondo, in `src/hero/pizzas.js` metti `LOGO_ROUND = false` (le pizze della
+   hero girano intorno a un rettangolo invece che a un cerchio).
+3. In `src/hero/intro.js` imposta `LOGO_ENTRY = 'run'` (entra correndo invece di rotolare) e
    `TOSS_FROM` sul punto della mano/pizza del personaggio (frazione del riquadro, es. `{ x: 0.66, y: 0.2 }`).
 
 ## Crediti fotografici (ritratti dei personaggi)
@@ -152,6 +181,8 @@ Da sapere prima di pubblicare il sito definitivo:
 - Testi dell'anteprima del link: meta `og:` in `index.html`; immagine: `scripts/make-og.mjs`
 - Colori e font: variabili all'inizio di `src/styles.css` (identità visiva del brief)
 - Pizze della hero (posizioni, livelli di profondità): `SLOTS_MOBILE` / `SLOTS_WIDE` in `src/hero/pizzas.js`
+  (restano sempre intere dentro la hero e non coprono mai logo, testi e bottoni)
+- Ruota del menù: `src/menu-wheel.js`; schede dei piatti: `src/menu.js`
 - Filigrana guilloché: `src/hero/guilloche.js`
 
 ## Note

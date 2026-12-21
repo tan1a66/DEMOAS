@@ -3,7 +3,8 @@
 // le foto e le illustrazioni vere basta copiarle in /assets con lo stesso nome.
 //
 // Niente cibo disegnato: le pizze della hero (prod-01 … prod-08) sono SOLO foto vere
-// ritagliate, e una foto del menù che manca è una scheda tipografica "Foto en camino".
+// ritagliate, e una foto del menù che manca è una scheda tipografica "Foto en camino"
+// (plato-[id].png, il ritaglio della ruota del menù: un disco di carta col nome).
 //
 //   node scripts/make-placeholders.mjs          crea solo i file mancanti
 //   node scripts/make-placeholders.mjs --force  rigenera tutti i segnaposto
@@ -137,6 +138,24 @@ function menuPhoto(item) {
   return svg(W, H, b);
 }
 
+/* ------------------------- piatto ritagliato che manca (PNG trasparente) */
+
+// Il piatto della ruota del menù è un ritaglio senza cornice. Se manca, un disco di carta
+// con il nome e "Foto en camino" (nessun cibo disegnato), con la stessa sagoma tonda.
+function platoPhoto(item) {
+  const W = 960;
+  const H = 700;
+  const cx = W / 2;
+  const cy = H / 2;
+  let b = `<ellipse cx="${cx}" cy="${cy}" rx="${W / 2 - 8}" ry="${H / 2 - 8}" fill="${C.cremaMenu}"/>`;
+  b += `<ellipse cx="${cx}" cy="${cy}" rx="${W / 2 - 30}" ry="${H / 2 - 30}" fill="none" stroke="${C.terracotta}" stroke-width="2.5" stroke-dasharray="2 10" stroke-linecap="round"/>`;
+  b += `<text x="${cx}" y="${cy - 10}" font-family="${SCRIPT}" font-size="128" fill="${C.bordeauxScuro}" text-anchor="middle">${item.nombre.replace(/&/g, '&amp;')}</text>`;
+  b += `<path d="M${cx - 80},${cy + 34}H${cx + 80}" stroke="${C.terracotta}" stroke-width="2"/>`;
+  b += `<text x="${cx}" y="${cy + 92}" font-family="${FONT}" font-weight="600" font-size="28" letter-spacing="10" fill="${C.bordeaux}" text-anchor="middle">FOTO EN CAMINO</text>`;
+  b += label(cx, H - 70, `plato-${item.id}.png`, C.terracotta, 18, 'middle').replace('fill=', 'opacity=".6" fill=');
+  return svg(W, H, b);
+}
+
 /* ---------------------------------- historia: foto del pizzaiolo che manca */
 
 function historia(n) {
@@ -167,6 +186,7 @@ let made = 0;
 made += (await write('logo.png', logo(), 'png')) ? 1 : 0;
 for (const item of MENU) {
   made += (await write(`menu-${item.id}.jpg`, menuPhoto(item), 'jpg')) ? 1 : 0;
+  made += (await write(`plato-${item.id}.png`, platoPhoto(item), 'png')) ? 1 : 0;
   // il ritratto vero può essere .jpg o .png: se ce n'è uno, niente segnaposto
   const other = ['png', 'jpeg', 'webp'].some((x) => existsSync(join(OUT, `personaje-${item.id}.${x}`)));
   if (!other) made += (await write(`personaje-${item.id}.jpg`, personaje(item), 'jpg')) ? 1 : 0;

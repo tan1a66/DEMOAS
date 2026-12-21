@@ -94,10 +94,11 @@ async function og() {
 
   // pizze vere ai lati, che escono dalla cornice (mai sopra al testo)
   const spots = [
-    { f: 'prod-01.png', w: 330, rot: -14, x: -70, y: -60 },
-    { f: 'prod-04.png', w: 270, rot: 16, x: -50, y: 405 },
-    { f: 'prod-08.png', w: 340, rot: 10, x: 900, y: -70 },
-    { f: 'prod-05.png', w: 300, rot: -16, x: 930, y: 350 },
+    // pizzas enteras, dentro de la imagen (nada cortado en los bordes)
+    { f: 'prod-01.png', w: 250, rot: -12, x: 34, y: 34 },
+    { f: 'prod-04.png', w: 230, rot: 14, x: 46, y: 392 },
+    { f: 'prod-08.png', w: 262, rot: 9, x: 906, y: 40 },
+    { f: 'prod-05.png', w: 236, rot: -14, x: 924, y: 384 },
   ];
   const layers = [];
   for (const s of spots) {

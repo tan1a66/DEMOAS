@@ -21,7 +21,11 @@ const dataUri = (buf, type) => `data:${type};base64,${buf.toString('base64')}`;
 // --- immagini: una per nome ---------------------------------------------------------------
 const manifest = JSON.parse(readFileSync(join(ROOT, 'src/generated/assets.json'), 'utf8'));
 const IMG = {};
+// le foto con cornice del menù (menu-*.jpg) restano in /assets come originali, ma il sito
+// mostra i ritagli (plato-*.png): non servono nel file unico
+const UNUSED = /^menu-/;
 for (const [name, m] of Object.entries(manifest)) {
+  if (UNUSED.test(name)) continue;
   const fit = m.widths.filter((w) => w <= MAX_W);
   const w = fit.length ? Math.max(...fit) : Math.min(...m.widths);
   IMG[name] = dataUri(read(`img/${name}-${w}.webp`), 'image/webp');

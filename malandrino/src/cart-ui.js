@@ -27,7 +27,7 @@ function lineHTML(l) {
   const { item, qty, sub } = l;
   return `
     <li class="cart-line" data-id="${item.id}">
-      <img src="${url(`menu-${item.id}`, 480)}" alt="" width="56" height="56" loading="lazy" decoding="async">
+      <img src="${url(`plato-${item.id}`, 480)}" alt="" width="56" height="56" loading="lazy" decoding="async">
       <p class="cl-info"><b>${item.nombre}</b><small>${money(item.precio)} c/u</small></p>
       <div class="stepper stepper--sm" role="group" aria-label="${item.nombre}: cantidad">
         <button type="button" data-act="dec" aria-label="Quitar un ${item.nombre}">${MINUS}</button>
@@ -116,8 +116,7 @@ export function initCart({ reduce }) {
 
   // una miniatura del producto vuela hasta la bolsa de la barra
   function fly(from, id) {
-    const card = from.closest('.card');
-    const src = card?.querySelector('.photo img')?.currentSrc || url(`menu-${id}`, 480);
+    const src = url(`plato-${id}`, 480);
     const a = from.getBoundingClientRect();
     // la barra puede estar entrando: se apunta a su posición final
     const r = barIcon.getBoundingClientRect();

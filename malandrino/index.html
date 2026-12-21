@@ -113,21 +113,14 @@
         </header>
 
         <div class="tabs-wrap">
-          <div class="tabs" role="tablist" aria-label="Categorías del menú" id="tabs">
-            <button type="button" role="tab" aria-selected="true" aria-controls="track" data-cat="malandrinos">Malandrinos</button>
-            <button type="button" role="tab" aria-selected="false" aria-controls="track" data-cat="dulces">Delicias Dulces</button>
+          <nav class="tabs" aria-label="Categorías del menú" id="tabs">
+            <button type="button" aria-current="true" data-cat="malandrinos">Malandrinos</button>
+            <button type="button" aria-current="false" data-cat="dulces">Delicias Dulces</button>
             <span class="tab-ink" aria-hidden="true"></span>
-          </div>
+          </nav>
         </div>
 
-        <div class="cat-head" id="cat-head">
-          <h3 class="cat-title" id="cat-title">Malandrinos</h3>
-          <p class="cat-note" id="cat-note"></p>
-        </div>
-
-        <div class="carousel">
-          <ol class="track" id="track" aria-live="polite"></ol>
-        </div>
+        <div class="menu-body" id="menu-body"></div>
 
       </section>
 
