@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="es" class="is-splash">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La Klave Dance · Escuela de ritmos cubanos en Mérida</title>
+<meta name="description" content="Escuela de baile y movimiento en Mérida, Yucatán, especializada en ritmos cubanos: salsa, reparto, bachata y cumbia para todos los niveles.">
+<meta name="theme-color" content="#e38a37">
+<link rel="icon" href="logo.webp" type="image/webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   La Klave Dance · stile
+   Colori del brand, legno (palissandro --wd, miele --wl) e bambù (--bb):
+   le tre texture vengono disegnate in canvas all'avvio e assegnate come variabili.
+   ========================================================================== */
+:root {
+  --ink: #2a1608;
+  --cream: #f6e6c6;
+  --paper: #fff7e8;
+  --c-sb: #b3175c;  /* Salsa Básico */
+  --c-si: #e8731c;  /* Salsa Intermedio */
+  --c-rc: #1f4fb5;  /* Reparto Cubano */
+  --c-te: #16857f;  /* Talleres */
+  --c-bc: #cf2b2b;  /* Bachata y Cumbia */
+  --c-pe: #8a4a18;  /* Privadas y eventos */
+  --gold: #ffd27a;
+  --s1: #ffe7aa;
+  --s2: #e38a37;
+  --wd: none;
+  --wl: none;
+  --bb: none;
+  --bar-h: 76px;
+  --f-title: 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
+  --f-text: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --bevel-d: inset 0 1px 0 rgba(255, 214, 180, .38), inset 0 -3px 0 rgba(0, 0, 0, .32), inset 0 0 0 1px rgba(30, 8, 2, .45);
+  --bevel-l: inset 0 1px 0 rgba(255, 246, 220, .7), inset 0 -3px 0 rgba(110, 56, 12, .38), inset 0 0 0 1px rgba(110, 56, 12, .4);
+  --lift: 0 18px 36px -18px rgba(70, 24, 4, .6), 0 6px 14px -6px rgba(70, 24, 4, .35);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html.is-splash { overflow: hidden; }
+body {
+  margin: 0;
+  font: 400 17px/1.6 var(--f-text);
+  color: var(--ink);
+  background: var(--s2);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+img { max-width: 100%; display: block; }
+main, footer { overflow-x: hidden; overflow-x: clip; } /* le decorazioni che sbordano non allargano la pagina sul telefono */
+a { color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--c-sb); outline-offset: 3px; border-radius: 6px; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wrap { width: min(1180px, 100% - 40px); margin-inline: auto; position: relative; }
+
+/* --- Sfondo: cielo + canvas 3D ------------------------------------------ */
+#sky {
+  position: fixed; inset: 0; z-index: -3;
+  background: radial-gradient(ellipse at 50% 45%, var(--s1) 0%, var(--s2) 100%);
+}
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none; display: block; }
+.grain {
+  position: fixed; inset: -50%; z-index: 90; pointer-events: none; opacity: .055;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+  mix-blend-mode: multiply;
+}
+
+/* --- Legno e bambù -------------------------------------------------------- */
+.wood-d {
+  background: #5a2216 var(--wd) center / 512px auto;
+  color: var(--cream);
+  box-shadow: var(--bevel-d), var(--lift);
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, .45);
+}
+.wood-l {
+  background: #d9a35e var(--wl) center / 512px auto;
+  color: #3b1a06;
+  box-shadow: var(--bevel-l), 0 10px 22px -12px rgba(70, 30, 5, .6);
+  text-shadow: 0 1px 0 rgba(255, 232, 186, .55);
+}
+.bamboo { background: #c2a94a var(--bb) left center / auto 100% repeat-x; }
+.listello {
+  display: block; width: 150px; height: 11px; margin: 14px 0 0; border-radius: 6px;
+  box-shadow: 0 5px 10px -5px rgba(60, 30, 5, .55), inset 0 0 0 1px rgba(80, 60, 10, .25);
+}
+.center .listello { margin-inline: auto; }
+.rail {
+  height: 22px; border-radius: 12px; margin: 0 0 30px;
+  box-shadow: 0 8px 14px -8px rgba(60, 30, 5, .6), inset 0 0 0 1px rgba(80, 60, 10, .3);
+  position: relative;
+}
+.rail::before, .rail::after { /* legature di corda */
+  content: ''; position: absolute; top: -3px; width: 10px; height: 28px; border-radius: 4px;
+  background: repeating-linear-gradient(160deg, #6b4a22 0 3px, #9c7340 3px 6px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .3);
+}
+.rail::before { left: 12%; } .rail::after { right: 12%; }
+
+/* --- Bottoni -------------------------------------------------------------- */
+.btn {
+  --mx: 0px; --my: 0px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  border: 0; border-radius: 999px; padding: 14px 26px; cursor: pointer;
+  font: 600 16px/1.1 var(--f-text); letter-spacing: .02em; text-decoration: none;
+  transform: translate(var(--mx), var(--my));
+  transition: transform .35s var(--ease), filter .25s, box-shadow .25s;
+  white-space: nowrap;
+}
+.btn:hover { filter: brightness(1.1) saturate(1.05); }
+.btn:active { transform: translate(var(--mx), calc(var(--my) + 2px)); }
+.btn svg { width: 20px; height: 20px; flex: none; }
+.btn-xl { padding: 20px 38px; font-size: 19px; }
+.btn-lg { padding: 17px 30px; font-size: 17px; }
+.btn-ghost {
+  background: rgba(255, 247, 232, .55); color: var(--ink);
+  box-shadow: inset 0 0 0 2px rgba(42, 22, 8, .7);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.btn-wa {
+  background: linear-gradient(180deg, #2fdc6f, #17b257); color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -3px 0 rgba(0, 60, 20, .3), 0 10px 20px -10px rgba(10, 90, 40, .7);
+  text-shadow: 0 1px 0 rgba(0, 60, 20, .35);
+}
+.link-btn {
+  background: none; border: 0; padding: 8px 4px; cursor: pointer; font-weight: 500;
+  text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1.5px;
+}
+.mag { will-change: transform; }
+
+/* --- Cursore personalizzato ----------------------------------------------- */
+.cursor, .cursor-dot { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 200; border-radius: 50%; display: none; }
+.has-cursor .cursor, .has-cursor .cursor-dot { display: block; }
+.cursor {
+  width: 38px; height: 38px; margin: -19px 0 0 -19px; background: #fff; mix-blend-mode: difference;
+  transition: width .3s var(--ease), height .3s var(--ease), margin .3s var(--ease), opacity .3s;
+}
+.cursor.big { width: 74px; height: 74px; margin: -37px 0 0 -37px; }
+.cursor.hide { opacity: 0; }
+.cursor-dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: #fff; mix-blend-mode: difference; }
+.has-cursor, .has-cursor * { cursor: none !important; }
+.has-cursor input, .has-cursor textarea { cursor: text !important; }
+
+/* --- Ingresso (splash) ---------------------------------------------------- */
+.splash {
+  position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 24px;
+  background:
+    radial-gradient(circle at 50% 44%, rgba(255, 238, 200, .35) 0%, rgba(255, 238, 200, 0) 42%),
+    radial-gradient(ellipse at 50% 50%, rgba(90, 30, 8, 0) 40%, rgba(90, 30, 8, .45) 100%);
+  transition: opacity 1s var(--ease), visibility 1s;
+}
+.splash.out { opacity: 0; visibility: hidden; }
+.splash-center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; perspective: 900px; }
+.splash-logo {
+  width: min(62vw, 46vh, 380px); height: auto; aspect-ratio: 1;
+  filter: drop-shadow(0 28px 34px rgba(70, 22, 4, .5));
+  transform: rotateX(var(--lx, 0deg)) rotateY(var(--ly, 0deg));
+  transition: transform .5s var(--ease);
+  animation: logoIn 1.4s var(--ease) both;
+}
+@keyframes logoIn { from { opacity: 0; transform: scale(.86) rotateX(18deg); } }
+.splash-kicker {
+  margin: 0; font: 600 14px/1.3 var(--f-text); letter-spacing: .28em; text-transform: uppercase;
+  text-shadow: 0 0 18px rgba(255, 244, 222, .95), 0 0 4px rgba(255, 244, 222, .9);
+}
+.splash-actions { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.splash-actions .link-btn { color: var(--ink); text-shadow: 0 0 12px rgba(255, 244, 222, .95); }
+.splash-sound { margin: 0; font-size: 13px; opacity: .85; text-shadow: 0 0 12px rgba(255, 244, 222, .95); }
+.splash-top { position: absolute; top: max(18px, env(safe-area-inset-top)); right: 20px; }
+.splash-foot {
+  position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); left: 0; right: 0; margin: 0; text-align: center;
+  font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #fff6ea;
+  text-shadow: 0 1px 10px rgba(60, 20, 4, .8);
+}
+.play-dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 210, 122, .25); box-shadow: inset 0 0 0 1.5px rgba(255, 210, 122, .8); }
+.play-dot svg { width: 10px; height: 10px; margin-left: 2px; }
+
+/* contenuto nascosto durante l'ingresso */
+.bar, main, footer { transition: opacity 1.2s var(--ease) .25s, visibility 0s; }
+.is-splash .bar, .is-splash main, .is-splash footer { opacity: 0; visibility: hidden; }
+
+/* --- Selettore lingua ------------------------------------------------------ */
+.lang {
+  display: inline-flex; padding: 4px; border-radius: 999px; gap: 2px;
+  background: rgba(255, 247, 232, .7); box-shadow: inset 0 0 0 1.5px rgba(42, 22, 8, .35);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.lang button {
+  border: 0; background: transparent; border-radius: 999px; padding: 7px 12px; cursor: pointer;
+  font: 600 13px/1 var(--f-text); letter-spacing: .1em;
+}
+.lang button[aria-pressed="true"] {
+  background: #5a2216 var(--wd) center / 300px auto; color: var(--cream);
+  box-shadow: var(--bevel-d), 0 4px 8px -4px rgba(60, 20, 4, .6);
+}
+
+/* --- Barra in alto ---------------------------------------------------------- */
+.bar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 80;
+  background: rgba(255, 246, 228, .78);
+  backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  transition: background .6s, color .6s, opacity 1.2s var(--ease) .25s;
+}
+.bar::after { content: ''; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px; background: #c2a94a var(--bb) left center / auto 100% repeat-x; box-shadow: 0 6px 10px -4px rgba(40, 20, 0, .35); }
+.bar-in { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px; padding: 12px 22px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+.brand img { width: 46px; height: 46px; filter: drop-shadow(0 3px 5px rgba(60, 20, 4, .35)); }
+.brand span { font: 400 26px/1 var(--f-title); letter-spacing: .04em; padding-top: 3px; }
+.nav { display: flex; justify-content: center; gap: 4px; }
+.nav a {
+  position: relative; text-decoration: none; padding: 9px 13px; border-radius: 999px;
+  font: 500 15px/1 var(--f-text); white-space: nowrap; transition: background .25s;
+}
+.nav a:hover { background: rgba(42, 22, 8, .08); }
+.nav a.active { background: rgba(42, 22, 8, .1); }
+.nav a.active::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--c-sb); }
+.bar-actions { display: flex; align-items: center; gap: 10px; }
+.bar .btn-wa { padding: 10px 16px; font-size: 15px; }
+.music-btn {
+  --mx: 0px; --my: 0px;
+  width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer; position: relative;
+  display: grid; place-items: center; transform: translate(var(--mx), var(--my)); transition: transform .35s var(--ease);
+}
+.music-btn svg { width: 20px; height: 20px; }
+.music-btn .slash { position: absolute; width: 26px; height: 2.5px; background: currentColor; border-radius: 2px; transform: rotate(-45deg); box-shadow: 0 0 0 1.5px rgba(255, 232, 186, .7); }
+.music-btn[aria-pressed="true"] .slash { display: none; }
+.music-btn .eq { position: absolute; bottom: 7px; display: none; gap: 2px; align-items: flex-end; height: 8px; }
+.music-btn[aria-pressed="true"] .eq { display: flex; }
+.music-btn .eq b { width: 2.5px; height: 100%; background: var(--gold); border-radius: 1px; animation: eq .8s ease-in-out infinite; }
+.music-btn .eq b:nth-child(2) { animation-delay: -.3s; } .music-btn .eq b:nth-child(3) { animation-delay: -.55s; }
+@keyframes eq { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+.music-btn[aria-pressed="true"] svg { transform: translateY(-3px); }
+.bar.dark { background: rgba(26, 14, 38, .72); color: #fff3e2; }
+.bar.dark .lang { background: rgba(255, 247, 232, .14); box-shadow: inset 0 0 0 1.5px rgba(255, 240, 220, .3); }
+.bar.dark .nav a:hover, .bar.dark .nav a.active { background: rgba(255, 240, 220, .14); }
+.bar.dark .nav a.active::after { background: var(--gold); }
+
+/* --- Sezioni ---------------------------------------------------------------- */
+.sec { position: relative; padding: clamp(80px, 11vh, 128px) 0; scroll-margin-top: calc(var(--bar-h) - 10px); }
+.sec[data-theme="dark"] { color: #fff6ea; }
+.kicker { margin: 0 0 6px; font: 600 13px/1.3 var(--f-text); letter-spacing: .26em; text-transform: uppercase; }
+.h2 { margin: 0; font: 400 clamp(52px, 7.4vw, 104px)/.9 var(--f-title); letter-spacing: .01em; }
+.sec-head { position: relative; max-width: 760px; margin-bottom: 44px; isolation: isolate; }
+.sec-head::before { content: ''; position: absolute; inset: -60px -90px; z-index: -1; pointer-events: none; }
+.sec-head p { margin: 16px 0 0; font-size: 18px; max-width: 54ch; }
+.sec[data-theme="light"] .halo, .sec[data-theme="light"] .sec-head { text-shadow: 0 0 24px rgba(255, 244, 222, .95), 0 0 6px rgba(255, 244, 222, .9); }
+.sec[data-theme="light"] .sec-head::before { background: radial-gradient(closest-side, rgba(255, 243, 220, .72), rgba(255, 243, 220, 0)); }
+.sec[data-theme="dark"] .halo, .sec[data-theme="dark"] .sec-head { text-shadow: 0 2px 20px rgba(14, 4, 20, .9), 0 0 5px rgba(14, 4, 20, .7); }
+.sec[data-theme="dark"] .sec-head::before { background: radial-gradient(closest-side, rgba(20, 8, 26, .55), rgba(20, 8, 26, 0)); }
+.sec[data-theme="dark"] .kicker { color: var(--gold); }
+
+/* --- Home --------------------------------------------------------------------- */
+#inicio { padding: calc(var(--bar-h) + 40px) 0 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
+.hero { flex: 1; display: grid; grid-template-columns: 1.08fr .92fr; gap: 56px; align-items: center; padding-bottom: 70px; }
+.hero-text { position: relative; isolation: isolate; }
+.hero-text::before { content: ''; position: absolute; inset: -80px -120px -60px -140px; z-index: -1; background: radial-gradient(closest-side, rgba(255, 244, 222, .8), rgba(255, 244, 222, 0)); pointer-events: none; }
+.hero-title { margin: 6px 0 22px; font: 400 clamp(76px, 9.4vw, 156px)/.84 var(--f-title); letter-spacing: .005em; text-shadow: 0 0 30px rgba(255, 244, 222, .9); }
+.hero-title .w { display: block; }
+#home-title:focus { outline: none; }
+.hero-title .w1 { color: var(--c-sb); }
+.hero-title .w2 { color: #c95a0d; padding-left: .45em; }
+.hero-title .w3 { color: var(--c-rc); }
+.hero-title .p { color: var(--ink); }
+.lead { margin: 0 0 26px; font-size: clamp(17px, 1.45vw, 21px); line-height: 1.55; max-width: 36ch; text-shadow: 0 0 18px rgba(255, 244, 222, .95), 0 0 4px rgba(255, 244, 222, .9); }
+.box-2026 {
+  display: inline-flex; flex-direction: column; padding: 14px 24px 13px; border-radius: 14px; transform: rotate(-2deg);
+  margin-bottom: 28px; position: relative;
+}
+.box-2026::before, .box-2026::after { /* chiodini */
+  content: ''; position: absolute; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffe7a8, #a87a2a 70%); box-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+}
+.box-2026::before { left: 9px; } .box-2026::after { right: 9px; }
+.box-2026 b { font: 400 36px/1 var(--f-title); letter-spacing: .04em; color: var(--gold); padding: 0 8px; }
+.box-2026 span { font: 500 15px/1.3 var(--f-text); padding: 0 8px; }
+.hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 30px; }
+.clave-viz { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.clave-viz small { font: 600 12px/1.3 var(--f-text); letter-spacing: .18em; text-transform: uppercase; }
+.clave-row { display: grid; grid-template-columns: repeat(16, 1fr); gap: 4px; width: min(330px, 100%); }
+.clave-row i {
+  aspect-ratio: 1; border-radius: 4px; background: rgba(42, 22, 8, .1); box-shadow: inset 0 0 0 1.5px rgba(42, 22, 8, .28);
+  transition: background .12s, box-shadow .12s, transform .12s;
+}
+.clave-row i:nth-child(8n+1) { box-shadow: inset 0 0 0 1.5px rgba(42, 22, 8, .5); }
+.clave-row i.k { background: #5a2216 var(--wd) center / 120px auto; box-shadow: var(--bevel-d); }
+.clave-row i.now { background-color: rgba(255, 210, 122, .9); transform: translateY(-2px); }
+.clave-row i.k.now { background: var(--gold); box-shadow: 0 0 0 3px rgba(255, 210, 122, .45), 0 0 18px 4px rgba(255, 190, 90, .8); transform: translateY(-3px) scale(1.12); }
+.clave-viz .hint { flex-basis: 100%; margin: 0; font-size: 13px; opacity: .8; text-shadow: 0 0 10px rgba(255, 244, 222, .95); }
+.playing .clave-viz .hint { visibility: hidden; }
+
+.hero-photo { position: relative; perspective: 1300px; }
+.frame {
+  position: relative; padding: 13px; border-radius: 12px;
+}
+.frame img { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 4px; }
+.frame::after { content: ''; position: absolute; inset: 13px; border-radius: 4px; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(60, 25, 5, .35), inset 0 6px 14px rgba(40, 15, 0, .35); }
+.tilt {
+  --rx: 0deg; --ry: 0deg; --tz: 0px; --brx: 0deg; --bry: 0deg;
+  transform: perspective(1100px) rotateX(calc(var(--brx) + var(--rx))) rotateY(calc(var(--bry) + var(--ry))) translateZ(var(--tz));
+  transform-style: preserve-3d;
+  transition: transform .6s var(--ease), box-shadow .6s var(--ease);
+}
+.tilt.tilting { transition: transform .12s linear, box-shadow .4s var(--ease); }
+.hero-photo .frame { --brx: 4deg; --bry: -10deg; }
+.glare { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .4s; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 250, 230, .45), rgba(255, 250, 230, 0) 55%); mix-blend-mode: soft-light; }
+.tilting .glare { opacity: 1; }
+.sticker { position: absolute; left: -44px; bottom: -46px; width: clamp(108px, 11vw, 148px); transform: translateZ(70px) rotate(-10deg); filter: drop-shadow(0 14px 16px rgba(60, 20, 4, .5)); }
+.sticker img { width: 100%; height: auto; animation: spin 38s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.photo-tag {
+  position: absolute; right: 22px; top: -16px; transform: translateZ(50px) rotate(3deg);
+  padding: 8px 14px; border-radius: 999px; font: 600 12px/1 var(--f-text); letter-spacing: .14em; text-transform: uppercase;
+  background: var(--c-te); color: #fff; box-shadow: 0 8px 16px -8px rgba(0, 40, 40, .7);
+}
+
+/* fascia scorrevole pirografata */
+.marquee { position: relative; overflow: hidden; height: 84px; display: flex; align-items: center; transform: rotate(-1.2deg); margin: 0 -2vw; }
+.marquee::before, .marquee::after { content: ''; position: absolute; left: 0; right: 0; height: 9px; background: #c2a94a var(--bb) left center / auto 100% repeat-x; z-index: 1; }
+.marquee::before { top: 0; } .marquee::after { bottom: 0; }
+.marquee-track { display: flex; width: max-content; animation: marquee 34s linear infinite; }
+.marquee-track span {
+  font: 400 48px/1 var(--f-title); letter-spacing: .06em; padding: 6px 0 0; white-space: nowrap;
+  color: #3a1504;
+  text-shadow: 0 1px 0 rgba(255, 228, 170, .5), 0 0 1px rgba(40, 10, 0, .9), 0 0 7px rgba(130, 50, 6, .45);
+  mix-blend-mode: multiply;
+}
+.marquee-track span i { font-style: normal; color: #7a2c08; padding: 0 .6em; font-size: .7em; vertical-align: .15em; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* --- Cursos ------------------------------------------------------------------- */
+.courses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; perspective: 1400px; }
+.course {
+  --c: var(--c-sb);
+  position: relative; display: flex; flex-direction: column; border-radius: 20px; background: var(--paper);
+  box-shadow: 0 24px 40px -26px rgba(70, 24, 4, .75), 0 2px 0 rgba(255, 255, 255, .6) inset;
+}
+.course.tilting, .course:hover { box-shadow: 0 40px 60px -28px rgba(70, 24, 4, .8), 0 2px 0 rgba(255, 255, 255, .6) inset; }
+.course .band {
+  position: relative; padding: 20px 22px 16px; border-radius: 20px 20px 0 0; color: #fff; overflow: hidden;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .16), rgba(0, 0, 0, .14)), var(--c);
+  transition: transform .6s var(--ease);
+}
+.course.tilting .band { transform: translateZ(26px); }
+.course.tilting .body { transform: translateZ(12px); }
+.course .band::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .07) 0 12px, rgba(255, 255, 255, 0) 12px 26px); }
+.course .band::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 7px; background: #c2a94a var(--bb) left center / auto 100% repeat-x; opacity: .95; }
+.course h3 { position: relative; margin: 0; font: 400 38px/.95 var(--f-title); letter-spacing: .02em; text-shadow: 0 2px 0 rgba(0, 0, 0, .18); }
+.course .num { position: absolute; right: 18px; top: 14px; font: 400 18px/1 var(--f-title); letter-spacing: .1em; opacity: .75; }
+.course .body { display: flex; flex-direction: column; flex: 1; padding: 18px 22px 22px; transition: transform .6s var(--ease); }
+.course .sub { margin: 0 0 8px; font-weight: 700; font-size: 15px; letter-spacing: .02em; color: var(--c); color: color-mix(in srgb, var(--c) 78%, #2a1608); }
+.course .desc { margin: 0 0 16px; font-size: 15.5px; line-height: 1.55; }
+.course .times { list-style: none; margin: 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.course .times li { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
+.course .times li::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--c); transform: rotate(45deg); }
+.course .btn { margin-top: auto; align-self: flex-start; padding: 12px 22px; font-size: 15px; }
+
+/* --- Horario ------------------------------------------------------------------- */
+#horario .sec-head { max-width: 62%; }
+.clave-slot { position: absolute; top: -30px; right: 0; width: 36%; height: 230px; pointer-events: none; }
+.clave-slot::before, .clave-slot::after { /* clave piatte, solo senza WebGL */
+  content: ''; position: absolute; left: 50%; top: 50%; width: 58%; height: 16px; margin: -8px 0 0 -29%; border-radius: 10px; display: none;
+  background: #4a170c var(--wd) center / 200px auto; box-shadow: var(--bevel-d), 0 10px 18px -8px rgba(0, 0, 0, .6);
+}
+.clave-slot::before { transform: rotate(-14deg) translateY(18px); }
+.clave-slot::after { transform: rotate(22deg) translateY(-14px); }
+.no-gl .clave-slot::before, .no-gl .clave-slot::after { display: block; }
+.horario-wrap { display: grid; grid-template-columns: 1fr 290px; gap: 28px; align-items: start; }
+.hgrid { display: grid; grid-template-columns: 96px repeat(5, 1fr); gap: 10px; perspective: 1100px; }
+.plaque {
+  display: grid; place-items: center; text-align: center; border-radius: 10px; padding: 11px 6px 8px;
+  font: 400 22px/1 var(--f-title); letter-spacing: .08em;
+}
+.hcell {
+  --c: var(--c-sb);
+  position: relative; border: 0; border-radius: 12px; min-height: 92px; padding: 12px 8px; cursor: pointer; color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .2), rgba(0, 0, 0, .18)), var(--c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -3px 0 rgba(0, 0, 0, .25), 0 14px 22px -14px rgba(20, 4, 4, .9);
+  font: 400 22px/.98 var(--f-title); letter-spacing: .04em; text-shadow: 0 1px 0 rgba(0, 0, 0, .25);
+}
+.hcell.tilting, .hcell:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -3px 0 rgba(0, 0, 0, .25), 0 28px 34px -16px rgba(20, 4, 4, .95); }
+.hcell span { display: block; transition: transform .4s var(--ease); }
+.hcell.tilting span { transform: translateZ(18px); }
+.hcell .go { position: absolute; right: 8px; bottom: 7px; font: 600 10px/1 var(--f-text); letter-spacing: .12em; text-transform: uppercase; opacity: 0; transition: opacity .3s; }
+.hcell:hover .go, .hcell:focus-visible .go { opacity: .9; }
+.sab { display: flex; flex-direction: column; gap: 10px; }
+.sab .plaque { font-size: 26px; }
+.sab-row { display: grid; grid-template-columns: 96px 1fr; gap: 10px; }
+.sab-row .plaque { font-size: 20px; }
+.sab-row .hcell { min-height: 74px; }
+.h-hint { margin: 22px 0 0; font-size: 15px; opacity: .9; }
+
+/* --- Precios ------------------------------------------------------------------- */
+.menu { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; }
+.menu-col { display: flex; flex-direction: column; gap: 26px; }
+.mgroup {
+  position: relative; padding: 24px 28px 18px; border-radius: 18px; background: var(--paper);
+  box-shadow: 0 22px 40px -26px rgba(70, 24, 4, .75), inset 0 0 0 1px rgba(120, 70, 20, .12);
+}
+.mgroup::before { content: ''; position: absolute; inset: 8px; border-radius: 12px; border: 1px dashed rgba(120, 70, 20, .25); pointer-events: none; }
+.mgroup h3 { margin: 0; font: 400 32px/1 var(--f-title); letter-spacing: .03em; }
+.mgroup .note { margin: 4px 0 6px; font-size: 14px; font-weight: 500; opacity: .75; }
+.mrow {
+  position: relative; display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 11px 0 9px; border: 0; background: none;
+  text-align: left; cursor: pointer; border-bottom: 1px solid rgba(120, 70, 20, .12);
+}
+.mrow:last-child { border-bottom: 0; }
+.mrow .name { font-weight: 600; font-size: 17px; transition: color .25s; }
+.mrow .name small { display: block; font-weight: 400; font-size: 13.5px; opacity: .78; margin-top: 2px; }
+.mrow .dots { flex: 1; min-width: 20px; border-bottom: 2px dotted currentColor; opacity: .3; transform: translateY(-5px); }
+.mrow .price { font: 400 32px/1 var(--f-title); letter-spacing: .02em; white-space: nowrap; }
+.mrow .price sup { font: 600 11px/1 var(--f-text); letter-spacing: .08em; vertical-align: .9em; margin-left: 3px; opacity: .7; }
+.mrow .price.ask { font: 600 15px/1.2 var(--f-text); font-style: italic; }
+.mrow:hover .name, .mrow:focus-visible .name { color: var(--c-sb); }
+.mrow .pick { position: absolute; right: 0; top: -4px; font: 600 10px/1 var(--f-text); letter-spacing: .14em; text-transform: uppercase; opacity: 0; transition: opacity .25s; color: var(--c-sb); }
+@media (hover: hover) { .mrow:hover .pick { opacity: 1; } }
+.mrow.selected .name::after { content: ' ✓'; color: var(--c-te); }
+.mgroup.wood-d { padding-top: 26px; background: #5a2216 var(--wd) center / 512px auto; color: var(--cream); box-shadow: var(--bevel-d), var(--lift); }
+.mgroup.wood-d::before { border-color: rgba(255, 210, 122, .35); }
+.mgroup.wood-d h3 { color: var(--gold); }
+.mgroup.wood-d .mrow { border-color: rgba(255, 220, 180, .16); }
+.mgroup.wood-d .price { color: var(--gold); }
+.mgroup.wood-d .mrow:hover .name, .mgroup.wood-d .mrow:hover .pick { color: var(--gold); }
+.mgroup .ribbon { position: absolute; top: -12px; right: 22px; padding: 7px 12px; border-radius: 8px; font: 600 11px/1 var(--f-text); letter-spacing: .14em; text-transform: uppercase; background: var(--c-sb); color: #fff; box-shadow: 0 8px 14px -8px rgba(80, 0, 30, .8); text-shadow: none; }
+.p-hint { margin: 24px 0 0; font-size: 15px; }
+
+/* --- Reservas ------------------------------------------------------------------- */
+.booking { display: grid; grid-template-columns: 1.35fr .9fr; gap: 34px; align-items: start; }
+.form { position: relative; padding: 30px 30px 32px; border-radius: 22px; background: var(--paper); box-shadow: 0 30px 50px -30px rgba(70, 24, 4, .8); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
+.field > span { font-weight: 600; font-size: 14px; letter-spacing: .03em; }
+.field > span small { font-weight: 400; opacity: .65; margin-left: 4px; }
+.field input, .field select, .field textarea {
+  width: 100%; padding: 13px 14px; border-radius: 12px; border: 0; background: #fffdf8; font-size: 16px;
+  box-shadow: inset 0 0 0 1.5px rgba(120, 70, 20, .28), inset 0 2px 4px rgba(120, 70, 20, .08);
+  transition: box-shadow .2s;
+}
+.field select { appearance: none; -webkit-appearance: none; padding-right: 40px; background: #fffdf8 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1 1l6 6 6-6' fill='none' stroke='%232a1608' stroke-width='2'/></svg>") no-repeat right 15px center; }
+.field select:disabled { opacity: .55; }
+.field textarea { resize: vertical; min-height: 92px; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; box-shadow: inset 0 0 0 2px var(--c-sb), 0 0 0 4px rgba(179, 23, 92, .14); }
+.field.bad input, .field.bad select { box-shadow: inset 0 0 0 2px var(--c-bc); }
+.err { font-style: normal; font-size: 13px; font-weight: 500; color: var(--c-bc); min-height: 0; }
+.err:empty { display: none; }
+.form-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 6px; }
+.form-foot p { margin: 0; font-size: 13px; opacity: .7; flex: 1; min-width: 200px; }
+.result {
+  margin-top: 22px; padding: 20px 22px; border-radius: 16px; background: #eaf8ee; box-shadow: inset 0 0 0 1.5px rgba(23, 178, 87, .35);
+  animation: pop .5s var(--ease);
+}
+.result strong { font: 400 28px/1 var(--f-title); letter-spacing: .03em; color: #0f7a3b; }
+.result p { margin: 6px 0 14px; font-size: 15px; }
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+.side { display: flex; flex-direction: column; gap: 26px; }
+.side .frame { --brx: 2deg; --bry: 8deg; }
+.side .frame img { aspect-ratio: 4 / 3; }
+.side figcaption, .hist figcaption { margin-top: 12px; font: 400 22px/1.1 var(--f-title); letter-spacing: .05em; text-align: center; }
+.reqs { padding: 22px 22px 18px; border-radius: 18px; background: rgba(255, 247, 232, .92); box-shadow: 0 22px 40px -26px rgba(70, 24, 4, .7); }
+.reqs h3 { margin: 0 0 10px; font: 400 28px/1 var(--f-title); letter-spacing: .03em; }
+.reqs ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.reqs .empty { margin: 0; font-size: 14px; opacity: .7; }
+.req { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 12px; background: #fffdf8; box-shadow: inset 0 0 0 1px rgba(120, 70, 20, .14); border-left: 5px solid var(--c, var(--c-sb)); }
+.req strong { display: block; font-size: 15px; }
+.req span { display: block; font-size: 13px; opacity: .8; }
+.req small { font-size: 12px; opacity: .6; }
+.req a, .req button { border: 0; cursor: pointer; border-radius: 999px; font-size: 12px; font-weight: 600; text-decoration: none; padding: 8px 11px; }
+.req a { background: #1fc45f; color: #fff; }
+.req button { background: rgba(42, 22, 8, .08); width: 32px; height: 32px; padding: 0; font-size: 18px; line-height: 1; }
+
+/* --- Nuestra historia ---------------------------------------------------------- */
+.hist { display: grid; grid-template-columns: 1.55fr 1fr; grid-template-rows: auto auto; gap: 28px; }
+.hist .big { grid-row: span 2; margin: 0; }
+.hist .big .frame img { aspect-ratio: 3 / 2; }
+.hist .big figcaption { font-size: 26px; color: #fff6ea; text-shadow: 0 2px 14px rgba(10, 4, 16, .9); }
+.hist .frame { --brx: 2deg; --bry: -4deg; }
+.story {
+  position: relative; padding: 28px 28px 26px; border-radius: 20px;
+  background: rgba(30, 16, 44, .72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgba(255, 210, 122, .25), 0 30px 50px -30px rgba(0, 0, 0, .9);
+}
+.story h3 { margin: 0 0 10px; font: 400 40px/1 var(--f-title); letter-spacing: .03em; color: var(--gold); }
+.story p { margin: 0; font-size: 16px; line-height: 1.65; }
+.story .tag { display: inline-block; margin-top: 14px; padding: 6px 11px; border-radius: 999px; font: 600 11px/1 var(--f-text); letter-spacing: .14em; text-transform: uppercase; background: rgba(255, 210, 122, .16); color: var(--gold); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.pair figure { margin: 0; }
+.pair .frame { padding: 9px; }
+.pair .frame::after { inset: 9px; }
+.pair .frame img { aspect-ratio: 4 / 5; }
+.pair figcaption { font-size: 18px !important; color: #fff6ea; text-shadow: 0 2px 12px rgba(10, 4, 16, .9); }
+
+/* --- Footer ------------------------------------------------------------------------ */
+.foot { padding: 110px 0 calc(60px + env(safe-area-inset-bottom)); }
+.foot-grid { display: grid; grid-template-columns: 1fr 360px; gap: 40px; align-items: center; }
+.foot-brand { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.foot-name { display: flex; align-items: center; gap: 14px; }
+.foot-name img { width: 64px; height: 64px; }
+.foot-name strong { display: block; font: 400 46px/.9 var(--f-title); letter-spacing: .03em; }
+.foot-name span { display: block; font-size: 15px; opacity: .85; letter-spacing: .08em; }
+.foot-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.foot-links a {
+  display: inline-flex; align-items: center; gap: 9px; padding: 11px 16px; border-radius: 999px; text-decoration: none; font-weight: 500;
+  background: rgba(255, 240, 220, .1); box-shadow: inset 0 0 0 1.5px rgba(255, 240, 220, .28); transition: background .25s;
+}
+.foot-links a:hover { background: rgba(255, 240, 220, .2); }
+.foot-links svg { width: 18px; height: 18px; }
+.plaque-foot { display: inline-block; padding: 11px 18px 9px; border-radius: 10px; font: 400 20px/1 var(--f-title); letter-spacing: .12em; }
+.foot small { opacity: .6; font-size: 13px; }
+.medal-slot { position: relative; width: 100%; aspect-ratio: 1; max-width: 360px; justify-self: end; }
+.medal-slot img { width: 100%; height: auto; visibility: hidden; }
+.no-gl .medal-slot img { visibility: visible; filter: drop-shadow(0 20px 30px rgba(0, 0, 0, .6)); }
+
+/* --- Telefono e tablet ----------------------------------------------------------- */
+@media (max-width: 1080px) {
+  .bar-in { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "brand actions" "nav nav"; row-gap: 6px; padding: 10px 16px 8px; }
+  .brand { grid-area: brand; }
+  .bar-actions { grid-area: actions; justify-self: end; }
+  .nav { grid-area: nav; min-width: 0; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 12px 2px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 26px), transparent); }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { padding: 8px 12px; font-size: 14.5px; }
+  .courses { grid-template-columns: repeat(2, 1fr); }
+  .horario-wrap { grid-template-columns: 1fr; }
+  .sab { margin-top: 0; display: grid; grid-template-columns: auto 1fr 1fr; align-items: stretch; }
+  .sab > .plaque { padding-inline: 16px; }
+  .sab-row { grid-template-columns: 84px 1fr; }
+}
+@media (max-width: 860px) {
+  body { font-size: 16px; }
+  .hero { grid-template-columns: 1fr; gap: 54px; padding-bottom: 60px; }
+  .hero-photo { margin: 0 10px 0 26px; }
+  .booking, .hist, .menu { grid-template-columns: 1fr; }
+  .hist .big { grid-row: auto; }
+  .foot-grid { grid-template-columns: 1fr; text-align: left; }
+  .medal-slot { order: -1; justify-self: center; max-width: 250px; }
+}
+@media (max-width: 640px) {
+  .wrap { width: calc(100% - 32px); }
+  .bar-in { column-gap: 10px; padding: 8px 14px 6px; }
+  .brand { gap: 8px; }
+  .brand img { width: 34px; height: 34px; }
+  .brand span { font-size: 19px; }
+  .bar-actions { gap: 6px; }
+  .bar .btn-wa { width: 40px; height: 40px; padding: 0; border-radius: 50%; }
+  .bar .btn-wa span { display: none; }
+  .bar .btn-wa svg { width: 21px; height: 21px; }
+  .music-btn { width: 40px; height: 40px; }
+  .lang { padding: 3px; }
+  .lang button { padding: 7px 8px; font-size: 12px; letter-spacing: .06em; }
+  .splash-top .lang button { padding: 8px 11px; font-size: 13px; }
+  .hero-title { font-size: clamp(56px, 18.5vw, 104px); }
+  .hero-title .w2 { padding-left: .28em; }
+  .hero-text::before { inset: -40px -40px -30px -40px; }
+  .btn-xl { padding: 18px 30px; font-size: 18px; }
+  .sec-head p { font-size: 16.5px; }
+  .courses { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px; margin: 0 -16px; padding: 6px 16px 26px; scrollbar-width: none; perspective: none; }
+  .courses::-webkit-scrollbar { display: none; }
+  .course { flex: 0 0 84%; scroll-snap-align: center; }
+  #horario .sec-head { max-width: 64%; }
+  .clave-slot { top: -10px; width: 42%; height: 140px; right: -6px; }
+  .hgrid { grid-template-columns: 46px repeat(5, 1fr); gap: 5px; }
+  .hgrid .plaque { font-size: 15px; padding: 8px 2px 6px; border-radius: 7px; }
+  .hcell { min-height: 74px; padding: 8px 2px; border-radius: 8px; font-size: 13.5px; letter-spacing: .01em; }
+  .hcell .go { display: none; }
+  .sab { grid-template-columns: 1fr; }
+  .sab-row { grid-template-columns: 84px 1fr; }
+  .sab-row .hcell { font-size: 18px; min-height: 60px; }
+  .mgroup { padding: 22px 20px 14px; }
+  .mrow .price { font-size: 28px; }
+  .form { padding: 22px 18px 24px; }
+  .row2 { grid-template-columns: 1fr; gap: 0; }
+  .marquee { height: 70px; }
+  .marquee-track span { font-size: 38px; }
+  .foot-name strong { font-size: 38px; }
+}
+
+@media (max-width: 370px) {
+  .brand span { display: none; }
+}
+
+/* --- Movimento ridotto ------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+}
+</style>
+<noscript><style>.splash { display: none; } html.is-splash { overflow: auto; } .is-splash .bar, .is-splash main, .is-splash footer { opacity: 1; visibility: visible; }</style></noscript>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.2a9.8 9.8 0 0 0-8.4 14.8L2.2 21.8l4.9-1.3A9.8 9.8 0 1 0 12 2.2zm0 1.8a8 8 0 1 1-4.1 14.9l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 0 1 12 4z"/><path fill="currentColor" d="M8.9 7.4c-.2-.4-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.9 4.5 4 2.2.9 2.7.7 3.1.6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3l-1.7-.8c-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.3-.1-1.1-.4-2-1.3-.8-.7-1.3-1.5-1.4-1.8-.2-.3 0-.4.1-.5l.4-.4.2-.4v-.4l-.8-1.9z"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path fill="currentColor" d="M9 18.5A2.5 2.5 0 1 1 6.5 16c.55 0 1.06.18 1.5.48V5.6l11-2.1v12.9a2.5 2.5 0 1 1-1.5-2.3V7.1L9.5 8.7v9.8z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 10 12"><path fill="currentColor" d="M0 0l10 6-10 6z"/></symbol>
+  <symbol id="i-ig" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+</svg>
+
+<div id="sky" aria-hidden="true"></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<div class="cursor" aria-hidden="true"></div>
+<div class="cursor-dot" aria-hidden="true"></div>
+
+<!-- ============================ INGRESSO ============================ -->
+<section class="splash" id="splash" role="dialog" aria-modal="true" aria-labelledby="splash-title">
+  <div class="splash-top">
+    <div class="lang" role="group" data-i18n-aria="lang.aria" aria-label="Idioma">
+      <button type="button" data-lang="es" aria-pressed="true">ES</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+  <div class="splash-center">
+    <p id="splash-title" class="sr-only">La Klave Dance</p>
+    <img class="splash-logo" id="splash-logo" src="logo.webp" width="800" height="800" alt="La Klave Dance — Baila · Conecta · Vive" data-i18n-alt="splash.logoAlt">
+    <p class="splash-kicker" data-i18n="splash.kicker">Escuela de baile · Mérida, Yucatán</p>
+    <div class="splash-actions">
+      <button class="btn btn-xl wood-d mag" type="button" id="enter-music">
+        <span class="play-dot"><svg><use href="#i-play"/></svg></span>
+        <span data-i18n="splash.music">Entrar con música</span>
+      </button>
+      <button class="link-btn" type="button" id="enter-silent" data-i18n="splash.silent">Entrar sin música</button>
+    </div>
+    <p class="splash-sound" data-i18n="splash.sound">Son cubano en clave 3-2, generado en vivo</p>
+  </div>
+  <p class="splash-foot" data-i18n="splash.foot">Sitio en construcción · by Alessia · Studio L</p>
+</section>
+
+<!-- ============================ BARRA ============================ -->
+<header class="bar" id="bar">
+  <div class="bar-in">
+    <a class="brand" href="#inicio" data-i18n-aria="bar.home" aria-label="La Klave Dance, inicio">
+      <img src="logo.webp" width="46" height="46" alt="">
+      <span>La Klave Dance</span>
+    </a>
+    <nav class="nav" id="nav" data-i18n-aria="nav.aria" aria-label="Secciones">
+      <a href="#cursos" data-sec="cursos" data-i18n="nav.cursos">Cursos</a>
+      <a href="#horario" data-sec="horario" data-i18n="nav.horario">Horario</a>
+      <a href="#precios" data-sec="precios" data-i18n="nav.precios">Precios</a>
+      <a href="#reservas" data-sec="reservas" data-i18n="nav.reservas">Reservas</a>
+      <a href="#historia" data-sec="historia" data-i18n="nav.historia">Nuestra historia</a>
+    </nav>
+    <div class="bar-actions">
+      <div class="lang" role="group" data-i18n-aria="lang.aria" aria-label="Idioma">
+        <button type="button" data-lang="es" aria-pressed="true">ES</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <a class="btn btn-wa mag" id="wa-top" href="https://wa.me/" target="_blank" rel="noopener" data-i18n-aria="wa.aria" aria-label="Escríbenos por WhatsApp">
+        <svg aria-hidden="true"><use href="#i-wa"/></svg><span>WhatsApp</span>
+      </a>
+      <button class="music-btn wood-l mag" type="button" id="music-btn" aria-pressed="false" data-i18n-aria="music.on" aria-label="Activar música">
+        <svg aria-hidden="true"><use href="#i-note"/></svg><i class="slash" aria-hidden="true"></i>
+        <i class="eq" aria-hidden="true"><b></b><b></b><b></b></i>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ============================ HOME ============================ -->
+  <section class="sec" id="inicio" data-theme="light" aria-labelledby="home-title">
+    <div class="wrap hero">
+      <div class="hero-text">
+        <p class="kicker halo" data-i18n="home.kicker">Escuela de baile · Mérida, Yucatán</p>
+        <h1 class="hero-title" id="home-title" tabindex="-1">
+          <span class="w w1"><span data-i18n="home.t1">Baila</span><span class="p">,</span></span>
+          <span class="w w2"><span data-i18n="home.t2">conecta</span><span class="p">,</span></span>
+          <span class="w w3" data-i18n="home.t3">vive</span>
+        </h1>
+        <p class="lead" data-i18n="home.lead">Escuela de baile y movimiento en Mérida, especializada en ritmos cubanos: salsa, reparto, bachata y cumbia para todos los niveles.</p>
+        <div class="box-2026 wood-d">
+          <b data-i18n="home.boxTop">Cursos 2026</b>
+          <span data-i18n="home.boxBottom">empiezan el 6 de julio</span>
+        </div>
+        <div class="hero-ctas">
+          <a class="btn btn-lg wood-d mag" href="#reservas" data-i18n="home.cta1">Reserva tu clase</a>
+          <a class="btn btn-lg btn-ghost mag" href="#horario" data-i18n="home.cta2">Ver horario</a>
+        </div>
+        <div class="clave-viz">
+          <small class="halo" data-i18n="home.clave">Son clave 3-2</small>
+          <div class="clave-row" id="clave-row" aria-hidden="true"></div>
+          <p class="hint" data-i18n="home.claveHint">Activa la música y sigue el ritmo</p>
+        </div>
+      </div>
+      <div class="hero-photo">
+        <div class="frame wood-l tilt">
+          <img src="grupo.jpg" width="1800" height="1200" alt="El grupo de La Klave Dance en el salón de Mérida" data-i18n-alt="home.photoAlt">
+          <span class="glare" aria-hidden="true"></span>
+          <span class="photo-tag" data-i18n="home.tag">Mérida · 2026</span>
+          <span class="sticker"><img src="logo.webp" width="800" height="800" alt="Logo de La Klave Dance" data-i18n-alt="home.badgeAlt"></span>
+        </div>
+      </div>
+    </div>
+    <div class="marquee wood-l" aria-hidden="true">
+      <div class="marquee-track" id="marquee-track"></div>
+    </div>
+  </section>
+
+  <!-- ============================ CURSOS ============================ -->
+  <section class="sec" id="cursos" data-theme="light" aria-labelledby="cursos-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker" data-i18n="cursos.kicker">Cursos</p>
+        <h2 class="h2" id="cursos-title" data-i18n="cursos.title">Encuentra tu ritmo</h2>
+        <span class="listello bamboo" aria-hidden="true"></span>
+        <p data-i18n="cursos.intro">Seis caminos para entrar a la música cubana, del primer paso a la pista.</p>
+      </div>
+      <div class="rail bamboo" aria-hidden="true"></div>
+      <div class="courses" id="courses"></div>
+    </div>
+  </section>
+
+  <!-- ============================ HORARIO ============================ -->
+  <section class="sec" id="horario" data-theme="dark" aria-labelledby="horario-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker" data-i18n="horario.kicker">Horario</p>
+        <h2 class="h2" id="horario-title" data-i18n="horario.title">Tu semana en La Klave</h2>
+        <span class="listello bamboo" aria-hidden="true"></span>
+        <p data-i18n="horario.intro">De lunes a viernes por la noche y los sábados por la mañana.</p>
+      </div>
+      <div class="clave-slot" id="clave-slot" aria-hidden="true"></div>
+      <div class="horario-wrap">
+        <div class="hgrid" id="hgrid"></div>
+        <div class="sab" id="sab"></div>
+      </div>
+      <p class="h-hint halo" data-i18n="horario.hint">Toca una clase para reservarla.</p>
+    </div>
+  </section>
+
+  <!-- ============================ PRECIOS ============================ -->
+  <section class="sec" id="precios" data-theme="light" aria-labelledby="precios-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker" data-i18n="precios.kicker">Precios · MXN</p>
+        <h2 class="h2" id="precios-title" data-i18n="precios.title">Elige tu plan</h2>
+        <span class="listello bamboo" aria-hidden="true"></span>
+        <p data-i18n="precios.intro">Una carta sencilla, como la de tu café favorito.</p>
+      </div>
+      <div class="rail bamboo" aria-hidden="true"></div>
+      <div class="menu" id="menu"></div>
+      <p class="p-hint halo" data-i18n="precios.hint">Toca un precio para elegirlo en tu reserva.</p>
+    </div>
+  </section>
+
+  <!-- ============================ RESERVAS ============================ -->
+  <section class="sec" id="reservas" data-theme="light" aria-labelledby="reservas-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker" data-i18n="reservas.kicker">Reservas</p>
+        <h2 class="h2" id="reservas-title" data-i18n="reservas.title">Aparta tu lugar</h2>
+        <span class="listello bamboo" aria-hidden="true"></span>
+        <p data-i18n="reservas.intro">Llena el formulario y envíanos tu reserva por WhatsApp. Te respondemos para confirmar.</p>
+      </div>
+      <div class="rail bamboo" aria-hidden="true"></div>
+      <div class="booking">
+        <form class="form" id="form" novalidate>
+          <div class="row2">
+            <label class="field"><span data-i18n="f.name">Nombre</span>
+              <input name="name" autocomplete="name" required data-i18n-ph="f.namePh" placeholder="Tu nombre">
+              <em class="err" data-err="name"></em></label>
+            <label class="field"><span>WhatsApp</span>
+              <input name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+52 999 000 0000">
+              <em class="err" data-err="phone"></em></label>
+          </div>
+          <label class="field"><span><span data-i18n="f.email">Correo</span><small data-i18n="f.optional">(opcional)</small></span>
+            <input name="email" type="email" autocomplete="email" data-i18n-ph="f.emailPh" placeholder="tu@correo.com">
+            <em class="err" data-err="email"></em></label>
+          <div class="row2">
+            <label class="field"><span data-i18n="f.course">Curso</span>
+              <select name="course" required></select>
+              <em class="err" data-err="course"></em></label>
+            <label class="field"><span data-i18n="f.class">Clase</span>
+              <select name="cls" disabled></select></label>
+          </div>
+          <label class="field"><span data-i18n="f.plan">Plan</span>
+            <select name="plan"></select></label>
+          <label class="field"><span><span data-i18n="f.msg">Mensaje</span><small data-i18n="f.optional">(opcional)</small></span>
+            <textarea name="msg" rows="3" data-i18n-ph="f.msgPh" placeholder="¿Algo que debamos saber?"></textarea></label>
+          <div class="form-foot">
+            <button class="btn btn-lg wood-d mag" type="submit"><svg aria-hidden="true"><use href="#i-wa"/></svg><span data-i18n="f.submit">Reservar por WhatsApp</span></button>
+            <p data-i18n="f.note">Tu solicitud se guarda en este dispositivo.</p>
+          </div>
+          <div class="result" id="result" role="status" hidden>
+            <strong data-i18n="ok.title">¡Solicitud lista!</strong>
+            <p data-i18n="ok.text">La guardamos en este dispositivo. Envíala por WhatsApp para confirmar tu lugar.</p>
+            <a class="btn btn-wa mag" id="result-wa" href="https://wa.me/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg><span data-i18n="ok.send">Enviar por WhatsApp</span></a>
+          </div>
+        </form>
+        <div class="side">
+          <figure class="frame wood-l tilt" style="margin:0">
+            <img src="clase.jpg" width="1400" height="1050" loading="lazy" alt="Una clase de salsa en La Klave Dance" data-i18n-alt="reservas.photoAlt">
+            <span class="glare" aria-hidden="true"></span>
+          </figure>
+          <div class="reqs" aria-live="polite">
+            <h3 data-i18n="req.title">Tus solicitudes</h3>
+            <ul id="req-list"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ HISTORIA ============================ -->
+  <section class="sec" id="historia" data-theme="dark" aria-labelledby="historia-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker" data-i18n="historia.kicker">Nuestra historia</p>
+        <h2 class="h2" id="historia-title" data-i18n="historia.title">Así empieza La Klave</h2>
+        <span class="listello bamboo" aria-hidden="true"></span>
+      </div>
+      <div class="hist">
+        <figure class="big">
+          <div class="frame wood-l tilt">
+            <img src="grupo.jpg" width="1800" height="1200" loading="lazy" alt="El grupo de La Klave Dance" data-i18n-alt="historia.alt1">
+            <span class="glare" aria-hidden="true"></span>
+          </div>
+          <figcaption data-i18n="historia.cap">Julio 2026: arrancan los cursos en el salón de Mérida</figcaption>
+        </figure>
+        <div class="story">
+          <h3 data-i18n="historia.boxTitle">Cómo empezó</h3>
+          <p data-i18n="historia.boxText">Aquí irá la historia de la escuela: quién la fundó, cómo nació el amor por los ritmos cubanos y qué se vive en cada clase. Estamos preparando este texto con el equipo de La Klave.</p>
+          <span class="tag" data-i18n="historia.boxTag">Texto provisional</span>
+        </div>
+        <div class="pair">
+          <figure>
+            <div class="frame wood-l tilt"><img src="salon.jpg" width="1400" height="1050" loading="lazy" alt="El salón de La Klave Dance en Mérida" data-i18n-alt="historia.alt2"><span class="glare" aria-hidden="true"></span></div>
+            <figcaption data-i18n="historia.cap2">El salón</figcaption>
+          </figure>
+          <figure>
+            <div class="frame wood-l tilt"><img src="pareja.jpg" width="1100" height="1375" loading="lazy" alt="Una pareja bailando salsa cubana" data-i18n-alt="historia.alt3"><span class="glare" aria-hidden="true"></span></div>
+            <figcaption data-i18n="historia.cap3">En pareja</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============================ FOOTER ============================ -->
+<footer class="sec foot" id="contacto" data-theme="dark">
+  <div class="wrap foot-grid">
+    <div class="foot-brand halo">
+      <div class="foot-name">
+        <img src="logo.webp" width="64" height="64" alt="" loading="lazy">
+        <div><strong>La Klave Dance</strong><span data-i18n="foot.city">Mérida, Yucatán</span></div>
+      </div>
+      <ul class="foot-links">
+        <li><a href="https://www.instagram.com/laklavedance_/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-ig"/></svg>@laklavedance_</a></li>
+        <li><a href="https://laklave.com" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-web"/></svg>laklave.com</a></li>
+      </ul>
+      <p class="plaque-foot wood-l">Work in progress · by Alessia · Studio L</p>
+      <small>© 2026 La Klave Dance · <span data-i18n="foot.slogan">Baila · Conecta · Vive</span></small>
+    </div>
+    <div class="medal-slot" id="medal-slot" aria-hidden="true"><img src="logo.webp" width="800" height="800" alt="" loading="lazy"></div>
+  </div>
+</footer>
+
+<script>
+/* ==========================================================================
+   La Klave Dance · logica della pagina
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  /* ---- Da completare: numero WhatsApp della scuola, con prefisso (es. 52999…).
+          Finché è vuoto, wa.me chiede a chi inviare il messaggio. ---- */
+  var WA = '';
+
+  var LS_LANG = 'klave.lang', LS_REQ = 'klave.requests';
+  var html = document.documentElement;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var RM = matchMedia('(prefers-reduced-motion: reduce)');
+  var FINE = matchMedia('(hover: hover) and (pointer: fine)');
+
+  var K = (window.KLAVE = window.KLAVE || {});
+  var S = (K.state = K.state || {});
+  S.progress = 0; S.mx = 0; S.my = 0; S.entered = false; S.night = 0;
+  S.reduced = RM.matches;
+  K.slots = { clave: $('#clave-slot'), medal: $('#medal-slot') };
+
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* modalità privata */ } }
+  };
+
+  /* ==========================================================================
+     Dati
+     ========================================================================== */
+  // Luce per sezione: colore al centro (--s1), ai bordi (--s2), quanto è notte.
+  var PALETTES = {
+    inicio:   ['#ffe7aa', '#e38a37', 0],
+    cursos:   ['#fde6b6', '#eaa65a', 0],
+    horario:  ['#ee8a4d', '#5e1f24', 0.3],
+    precios:  ['#f8cd7c', '#bf6a25', 0],
+    reservas: ['#f7c49a', '#b4543d', 0.08],
+    historia: ['#40275a', '#0f0a1c', 1],
+    contacto: ['#24152e', '#07040c', 1]
+  };
+
+  // Testi dei corsi: descrizioni, temi dei talleres e offerte delle privadas sono proposte da confermare con la scuola.
+  var COURSES = [
+    { id: 'sb', color: '#b3175c',
+      name: { es: 'Salsa Básico', en: 'Salsa Beginner' },
+      sub: { es: 'Para empezar desde cero', en: 'Start from scratch' },
+      desc: { es: 'Tu primer paso en la salsa cubana (casino): el básico, la guía en pareja, las primeras vueltas y, sobre todo, aprender a escuchar la clave. No necesitas pareja ni experiencia.',
+              en: 'Your first step into Cuban salsa (casino): the basic step, leading and following, your first turns and, above all, learning to hear the clave. No partner or experience needed.' },
+      times: { es: ['Lun y Mié · 7:00 pm', 'Mar y Jue · 9:00 pm', 'Sábados · 10:00–11:30 am'], en: ['Mon & Wed · 7:00 pm', 'Tue & Thu · 9:00 pm', 'Saturdays · 10:00–11:30 am'] },
+      short: { es: ['Salsa', 'Básico'], en: ['Salsa', 'Beginner'] } },
+    { id: 'si', color: '#e8731c',
+      name: { es: 'Salsa Intermedio', en: 'Salsa Intermediate' },
+      sub: { es: 'Giros, figuras y musicalidad', en: 'Turns, figures and musicality' },
+      desc: { es: 'Para quien ya domina el básico: figuras de casino más largas, giros dobles, estilo de brazos y musicalidad para bailar con soltura en cualquier fiesta.',
+              en: 'For dancers who already master the basics: longer casino figures, double turns, arm styling and musicality to dance with ease at any party.' },
+      times: { es: ['Lun y Mié · 9:00 pm', 'Mar y Jue · 7:00 pm'], en: ['Mon & Wed · 9:00 pm', 'Tue & Thu · 7:00 pm'] },
+      short: { es: ['Salsa', 'Intermedio'], en: ['Salsa', 'Intermed.'] } },
+    { id: 'rc', color: '#1f4fb5',
+      name: { es: 'Reparto Cubano', en: 'Cuban Reparto' },
+      sub: { es: 'El ritmo urbano de Cuba', en: 'The urban beat of Cuba' },
+      desc: { es: 'El ritmo urbano que hoy suena en Cuba. Pasos sueltos, mucho movimiento de cuerpo y coreografías llenas de energía. Se baila solo, sin pareja.',
+              en: 'The urban rhythm playing in Cuba today. Solo steps, lots of body movement and choreographies full of energy. Danced on your own, no partner needed.' },
+      times: { es: ['Lun y Mié · 8:00 pm', 'Mar y Jue · 8:00 pm', 'Sábados · 11:30 am–1:00 pm'], en: ['Mon & Wed · 8:00 pm', 'Tue & Thu · 8:00 pm', 'Saturdays · 11:30 am–1:00 pm'] },
+      short: { es: ['Reparto', 'Cubano'], en: ['Cuban', 'Reparto'] } },
+    { id: 'te', color: '#16857f',
+      name: { es: 'Talleres especiales', en: 'Special workshops' },
+      sub: { es: 'Temas distintos cada semana', en: 'A new topic every week' },
+      desc: { es: 'Cada viernes un tema distinto: rueda de casino, son, rumba, estilo, técnica de giros o coreografía.',
+              en: 'Every Friday a different topic: rueda de casino, son, rumba, styling, turn technique or choreography.' },
+      times: { es: ['Viernes · 7, 8 y 9 pm'], en: ['Fridays · 7, 8 & 9 pm'] },
+      short: { es: ['Talleres', 'especiales'], en: ['Special', 'workshops'] } },
+    { id: 'bc', color: '#cf2b2b',
+      name: { es: 'Bachata y Cumbia', en: 'Bachata & Cumbia' },
+      sub: { es: 'Para todos los niveles', en: 'For every level' },
+      desc: { es: 'Los ritmos para disfrutar en cualquier fiesta: bachata con su conexión y sensualidad, y cumbia con pasos sencillos para bailar desde la primera clase.',
+              en: 'The rhythms to enjoy at any party: bachata with its connection and sensuality, and cumbia with simple steps you can dance from your very first class.' },
+      times: { es: ['Horario por confirmar · pregúntanos'], en: ['Times to be confirmed · ask us'] } },
+    { id: 'pe', color: '#8a4a18',
+      name: { es: 'Privadas y eventos', en: 'Private lessons & events' },
+      sub: { es: 'A tu medida', en: 'Made to measure' },
+      desc: { es: 'Clases privadas a tu ritmo, preparación del baile de boda o XV años, y talleres o shows para eventos y empresas.',
+              en: 'Private lessons at your own pace, wedding or quinceañera dance preparation, and workshops or shows for events and companies.' },
+      times: { es: ['A convenir'], en: ['By arrangement'] } }
+  ];
+  var courseById = {};
+  COURSES.forEach(function (c) { courseById[c.id] = c; });
+
+  // Opzioni del campo "Clase" per ogni corso.
+  var CLASSES = {
+    sb: [['sb-lm7', 'Lun y Mié · 7:00 pm', 'Mon & Wed · 7:00 pm'], ['sb-mj9', 'Mar y Jue · 9:00 pm', 'Tue & Thu · 9:00 pm'], ['sb-sab', 'Sábados · 10:00 am', 'Saturdays · 10:00 am']],
+    si: [['si-lm9', 'Lun y Mié · 9:00 pm', 'Mon & Wed · 9:00 pm'], ['si-mj7', 'Mar y Jue · 7:00 pm', 'Tue & Thu · 7:00 pm']],
+    rc: [['rc-lm8', 'Lun y Mié · 8:00 pm', 'Mon & Wed · 8:00 pm'], ['rc-mj8', 'Mar y Jue · 8:00 pm', 'Tue & Thu · 8:00 pm'], ['rc-sab', 'Sábados · 11:30 am', 'Saturdays · 11:30 am']],
+    te: [['te-v7', 'Viernes · 7:00 pm', 'Friday · 7:00 pm'], ['te-v8', 'Viernes · 8:00 pm', 'Friday · 8:00 pm'], ['te-v9', 'Viernes · 9:00 pm', 'Friday · 9:00 pm']],
+    bc: [['bc-tbd', 'Por confirmar con la escuela', 'To be confirmed with the school']],
+    pe: [['pe-conv', 'A convenir', 'By arrangement']]
+  };
+  var classById = {};
+  Object.keys(CLASSES).forEach(function (c) {
+    CLASSES[c].forEach(function (o) { classById[o[0]] = { id: o[0], course: c, es: o[1], en: o[2] }; });
+  });
+
+  // Griglia come il volantino: Lun–Vie alle 7, 8 e 9 pm.
+  var GRID = [
+    ['7:00 pm', ['sb-lm7', 'si-mj7', 'sb-lm7', 'si-mj7', 'te-v7']],
+    ['8:00 pm', ['rc-lm8', 'rc-mj8', 'rc-lm8', 'rc-mj8', 'te-v8']],
+    ['9:00 pm', ['si-lm9', 'sb-mj9', 'si-lm9', 'sb-mj9', 'te-v9']]
+  ];
+  var SATURDAY = [['10:00 am', 'sb-sab'], ['11:30 am', 'rc-sab']];
+  var DAYS = {
+    es: [['Lun', 'Lunes'], ['Mar', 'Martes'], ['Mié', 'Miércoles'], ['Jue', 'Jueves'], ['Vie', 'Viernes']],
+    en: [['Mon', 'Monday'], ['Tue', 'Tuesday'], ['Wed', 'Wednesday'], ['Thu', 'Thursday'], ['Fri', 'Friday']]
+  };
+
+  // Prezzi in MXN, impaginati come un menu (col: colonna del menu).
+  var PRICES = [
+    { col: 0, title: { es: 'Clase suelta', en: 'Drop-in class' }, items: [
+      { id: 'suelta', label: { es: 'Una clase', en: 'One class' }, price: 120 } ] },
+    { col: 0, title: { es: 'Planes individuales', en: 'Individual plans' }, note: { es: '2 h por semana', en: '2 h per week' }, items: [
+      { id: 'semanal', label: { es: 'Semanal', en: 'Weekly' }, price: 200 },
+      { id: 'quincenal', label: { es: 'Quincenal', en: 'Fortnightly' }, price: 350 },
+      { id: 'mensual', label: { es: 'Mensual', en: 'Monthly' }, price: 600 } ] },
+    { col: 0, title: { es: 'Clases para pareja', en: 'Couples classes' }, items: [
+      { id: 'pareja', label: { es: 'Salsa en pareja', en: 'Salsa for couples' }, price: 1100 } ] },
+    { col: 1, wood: true, ribbon: { es: 'Más completas', en: 'Best value' }, title: { es: 'Membresías mensuales', en: 'Monthly memberships' }, items: [
+      { id: 'm-salsa-reparto', label: { es: 'Salsa y Reparto', en: 'Salsa & Reparto' }, desc: { es: 'Todas las clases de salsa y reparto', en: 'All salsa and reparto classes' }, price: 1000 },
+      { id: 'm-total', label: { es: 'Acceso total', en: 'Full access' }, desc: { es: 'Salsa, reparto y fitness', en: 'Salsa, reparto and fitness' }, price: 1200 } ] },
+    { col: 1, title: { es: 'Fin de semana', en: 'Weekend' }, note: { es: '1½ h · sábados o domingos', en: '1½ h · Saturdays or Sundays' }, items: [
+      { id: 'fds-clase', label: { es: 'Por clase', en: 'Per class' }, price: 200 },
+      { id: 'fds-mes', label: { es: 'Mensualidad', en: 'Monthly' }, price: 700 } ] },
+    { col: 1, title: { es: 'Clases privadas, eventos y talleres', en: 'Private classes, events & workshops' }, items: [
+      { id: 'privadas', label: { es: 'Cotización a tu medida', en: 'Tailored quote' }, price: null } ] }
+  ];
+  var planById = {};
+  PRICES.forEach(function (g) { g.items.forEach(function (it) { planById[it.id] = { item: it, group: g }; }); });
+
+  /* ==========================================================================
+     Testi
+     ========================================================================== */
+  var I18N = {
+    es: {
+      'meta.title': 'La Klave Dance · Escuela de ritmos cubanos en Mérida',
+      'lang.aria': 'Idioma',
+      'nav.aria': 'Secciones', 'nav.cursos': 'Cursos', 'nav.horario': 'Horario', 'nav.precios': 'Precios', 'nav.reservas': 'Reservas', 'nav.historia': 'Nuestra historia',
+      'bar.home': 'La Klave Dance, inicio',
+      'wa.aria': 'Escríbenos por WhatsApp',
+      'wa.hello': '¡Hola, La Klave Dance! Me gustaría información sobre las clases de baile.',
+      'music.on': 'Activar música', 'music.off': 'Silenciar música',
+      'splash.logoAlt': 'La Klave Dance — Baila · Conecta · Vive',
+      'splash.kicker': 'Escuela de baile · Mérida, Yucatán',
+      'splash.music': 'Entrar con música', 'splash.silent': 'Entrar sin música',
+      'splash.sound': 'Son cubano en clave 3-2, generado en vivo',
+      'splash.foot': 'Sitio en construcción · by Alessia · Studio L',
+      'home.kicker': 'Escuela de baile · Mérida, Yucatán',
+      'home.t1': 'Baila', 'home.t2': 'conecta', 'home.t3': 'vive',
+      'home.lead': 'Escuela de baile y movimiento en Mérida, especializada en ritmos cubanos: salsa, reparto, bachata y cumbia para todos los niveles.',
+      'home.boxTop': 'Cursos 2026', 'home.boxBottom': 'empiezan el 6 de julio',
+      'home.cta1': 'Reserva tu clase', 'home.cta2': 'Ver horario',
+      'home.clave': 'Son clave 3-2', 'home.claveHint': 'Activa la música y sigue el ritmo',
+      'home.photoAlt': 'El grupo de La Klave Dance en el salón de Mérida', 'home.badgeAlt': 'Logo de La Klave Dance', 'home.tag': 'Mérida · 2026',
+      'cursos.kicker': 'Cursos', 'cursos.title': 'Encuentra tu ritmo',
+      'cursos.intro': 'Seis caminos para entrar a la música cubana, del primer paso a la pista.',
+      'cursos.book': 'Reservar',
+      'horario.kicker': 'Horario', 'horario.title': 'Tu semana en La Klave',
+      'horario.intro': 'De lunes a viernes por la noche y los sábados por la mañana.',
+      'horario.hint': 'Toca una clase para reservarla.', 'horario.sat': 'Sábados', 'horario.book': 'Reservar',
+      'precios.kicker': 'Precios · MXN', 'precios.title': 'Elige tu plan',
+      'precios.intro': 'Una carta sencilla, como la de tu café favorito.',
+      'precios.hint': 'Toca un precio para elegirlo en tu reserva.', 'precios.ask': 'Precio a consultar', 'precios.pick': 'Elegir',
+      'reservas.kicker': 'Reservas', 'reservas.title': 'Aparta tu lugar',
+      'reservas.intro': 'Llena el formulario y envíanos tu reserva por WhatsApp. Te respondemos para confirmar.',
+      'reservas.photoAlt': 'Una clase de salsa en La Klave Dance',
+      'f.name': 'Nombre', 'f.namePh': 'Tu nombre', 'f.email': 'Correo', 'f.emailPh': 'tu@correo.com', 'f.optional': '(opcional)',
+      'f.course': 'Curso', 'f.coursePh': 'Elige un curso', 'f.class': 'Clase', 'f.classPh': 'Elige una clase', 'f.classFirst': 'Primero elige un curso',
+      'f.plan': 'Plan', 'f.planPh': 'Elige un plan (opcional)', 'f.msg': 'Mensaje', 'f.msgPh': '¿Algo que debamos saber? Tu nivel, dudas, si vienes en pareja…',
+      'f.submit': 'Reservar por WhatsApp', 'f.note': 'Tu solicitud se guarda en este dispositivo.',
+      'err.name': 'Escribe tu nombre.', 'err.phone': 'Escribe un número de WhatsApp válido.', 'err.email': 'Revisa tu correo.', 'err.course': 'Elige un curso.',
+      'ok.title': '¡Solicitud lista!', 'ok.text': 'La guardamos en este dispositivo. Envíala por WhatsApp para confirmar tu lugar.', 'ok.send': 'Enviar por WhatsApp',
+      'req.title': 'Tus solicitudes', 'req.empty': 'Aún no tienes solicitudes.', 'req.resend': 'Enviar', 'req.delete': 'Borrar solicitud',
+      'm.intro': '¡Hola, La Klave Dance! Quiero reservar una clase.', 'm.name': 'Nombre', 'm.phone': 'WhatsApp', 'm.email': 'Correo', 'm.course': 'Curso', 'm.class': 'Clase', 'm.plan': 'Plan', 'm.msg': 'Mensaje',
+      'historia.kicker': 'Nuestra historia', 'historia.title': 'Así empieza La Klave',
+      'historia.alt1': 'El grupo de La Klave Dance', 'historia.alt2': 'El salón de La Klave Dance en Mérida', 'historia.alt3': 'Una pareja bailando salsa cubana',
+      'historia.cap': 'Julio 2026: arrancan los cursos en el salón de Mérida', 'historia.cap2': 'El salón', 'historia.cap3': 'En pareja',
+      'historia.boxTitle': 'Cómo empezó',
+      'historia.boxText': 'Aquí irá la historia de la escuela: quién la fundó, cómo nació el amor por los ritmos cubanos y qué se vive en cada clase. Estamos preparando este texto con el equipo de La Klave.',
+      'historia.boxTag': 'Texto provisional',
+      'foot.city': 'Mérida, Yucatán', 'foot.slogan': 'Baila · Conecta · Vive'
+    },
+    en: {
+      'meta.title': 'La Klave Dance · Cuban rhythms dance school in Mérida',
+      'lang.aria': 'Language',
+      'nav.aria': 'Sections', 'nav.cursos': 'Classes', 'nav.horario': 'Schedule', 'nav.precios': 'Prices', 'nav.reservas': 'Book', 'nav.historia': 'Our story',
+      'bar.home': 'La Klave Dance, home',
+      'wa.aria': 'Message us on WhatsApp',
+      'wa.hello': 'Hi La Klave Dance! I would like some information about your dance classes.',
+      'music.on': 'Turn music on', 'music.off': 'Mute music',
+      'splash.logoAlt': 'La Klave Dance — Dance · Connect · Live',
+      'splash.kicker': 'Dance school · Mérida, Yucatán',
+      'splash.music': 'Enter with music', 'splash.silent': 'Enter without music',
+      'splash.sound': 'Cuban son in 3-2 clave, generated live',
+      'splash.foot': 'Site under construction · by Alessia · Studio L',
+      'home.kicker': 'Dance school · Mérida, Yucatán',
+      'home.t1': 'Dance', 'home.t2': 'connect', 'home.t3': 'live',
+      'home.lead': 'A dance and movement school in Mérida specialising in Cuban rhythms: salsa, reparto, bachata and cumbia for every level.',
+      'home.boxTop': '2026 courses', 'home.boxBottom': 'start on July 6',
+      'home.cta1': 'Book your class', 'home.cta2': 'See the schedule',
+      'home.clave': '3-2 son clave', 'home.claveHint': 'Turn the music on and follow the beat',
+      'home.photoAlt': 'The La Klave Dance group in the Mérida studio', 'home.badgeAlt': 'La Klave Dance logo', 'home.tag': 'Mérida · 2026',
+      'cursos.kicker': 'Classes', 'cursos.title': 'Find your rhythm',
+      'cursos.intro': 'Six ways into Cuban music, from your first step to the dance floor.',
+      'cursos.book': 'Book',
+      'horario.kicker': 'Schedule', 'horario.title': 'Your week at La Klave',
+      'horario.intro': 'Monday to Friday evenings and Saturday mornings.',
+      'horario.hint': 'Tap a class to book it.', 'horario.sat': 'Saturdays', 'horario.book': 'Book',
+      'precios.kicker': 'Prices · MXN', 'precios.title': 'Choose your plan',
+      'precios.intro': 'A simple menu, like the one at your favourite café.',
+      'precios.hint': 'Tap a price to pick it for your booking.', 'precios.ask': 'Price on request', 'precios.pick': 'Pick',
+      'reservas.kicker': 'Bookings', 'reservas.title': 'Save your spot',
+      'reservas.intro': 'Fill in the form and send us your booking on WhatsApp. We will reply to confirm.',
+      'reservas.photoAlt': 'A salsa class at La Klave Dance',
+      'f.name': 'Name', 'f.namePh': 'Your name', 'f.email': 'Email', 'f.emailPh': 'you@email.com', 'f.optional': '(optional)',
+      'f.course': 'Course', 'f.coursePh': 'Choose a course', 'f.class': 'Class', 'f.classPh': 'Choose a class', 'f.classFirst': 'Choose a course first',
+      'f.plan': 'Plan', 'f.planPh': 'Choose a plan (optional)', 'f.msg': 'Message', 'f.msgPh': 'Anything we should know? Your level, questions, coming as a couple…',
+      'f.submit': 'Book via WhatsApp', 'f.note': 'Your request is saved on this device.',
+      'err.name': 'Please enter your name.', 'err.phone': 'Please enter a valid WhatsApp number.', 'err.email': 'Please check your email.', 'err.course': 'Please choose a course.',
+      'ok.title': 'Your request is ready!', 'ok.text': 'We saved it on this device. Send it on WhatsApp to confirm your spot.', 'ok.send': 'Send via WhatsApp',
+      'req.title': 'Your requests', 'req.empty': 'No requests yet.', 'req.resend': 'Send', 'req.delete': 'Delete request',
+      'm.intro': 'Hi La Klave Dance! I would like to book a class.', 'm.name': 'Name', 'm.phone': 'WhatsApp', 'm.email': 'Email', 'm.course': 'Course', 'm.class': 'Class', 'm.plan': 'Plan', 'm.msg': 'Message',
+      'historia.kicker': 'Our story', 'historia.title': 'How La Klave begins',
+      'historia.alt1': 'The La Klave Dance group', 'historia.alt2': 'The La Klave Dance studio in Mérida', 'historia.alt3': 'A couple dancing Cuban salsa',
+      'historia.cap': 'July 2026: classes kick off at our Mérida studio', 'historia.cap2': 'The studio', 'historia.cap3': 'Partner work',
+      'historia.boxTitle': 'How it started',
+      'historia.boxText': 'This is where the story of the school will go: who founded it, how the love for Cuban rhythms began and what every class feels like. We are preparing this text with the La Klave team.',
+      'historia.boxTag': 'Placeholder text',
+      'foot.city': 'Mérida, Yucatán', 'foot.slogan': 'Baila · Conecta · Vive'
+    }
+  };
+
+  var lang = store.get(LS_LANG, null);
+  if (lang !== 'es' && lang !== 'en') lang = 'es'; // la scuola parla spagnolo: EN solo se scelto
+  function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N.es[key] || key; }
+  function L(obj) { return obj ? (obj[lang] || obj.es) : ''; }
+  function money(n) { return n === null ? t('precios.ask') : '$' + n.toLocaleString('en-US'); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function waLink(text) { return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text); }
+  function planText(id) {
+    var p = planById[id];
+    if (!p) return '';
+    return L(p.group.title) + ' · ' + L(p.item.label) + ' — ' + (p.item.price === null ? t('precios.ask') : money(p.item.price) + ' MXN');
+  }
+
+  /* ==========================================================================
+     Legno e bambù disegnati in canvas (una volta) → variabili CSS
+     ========================================================================== */
+  function mulberry(seed) {
+    return function () {
+      seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+      var q = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q;
+      return ((q ^ (q >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  // Venature periodiche in x e in y (frequenze intere): la texture si ripete senza cuciture.
+  function woodTexture(o) {
+    var W = o.w, H = o.h, c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    var g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data, r = mulberry(o.seed);
+    var waves = [];
+    for (var i = 0; i < 5; i++) waves.push({ kx: 1 + i, ky: Math.floor(r() * 2), a: o.warp * (0.5 + r() * 0.5) / (1 + i * 0.8), p: r() * 6.283 });
+    var knots = o.knots.map(function (k) { return { x: k[0] * W, y: k[1] * H, rx: k[2] * W, ry: k[3] * H }; });
+    var TAU = 6.2832;
+    for (var y = 0; y < H; y++) {
+      for (var x = 0; x < W; x++) {
+        var ux = (x / W) * TAU, uy = (y / H) * TAU, warp = 0;
+        for (i = 0; i < waves.length; i++) { var w = waves[i]; warp += w.a * Math.sin(w.kx * ux + w.ky * uy + w.p); }
+        var yy = y + warp, knot = 0;
+        for (i = 0; i < knots.length; i++) {
+          var k = knots[i], dx = (x - k.x) / k.rx, dy = (y - k.y) / k.ry, q = dx * dx + dy * dy;
+          yy += (y < k.y ? -1 : 1) * Math.exp(-q * 1.1) * k.ry * 0.9;
+          knot = Math.max(knot, Math.exp(-q * 3.5));
+        }
+        var ph = (yy / H) * TAU * o.lines;
+        var band = 0.5 + 0.5 * Math.sin(ph);
+        var fine = 0.5 + 0.5 * Math.sin(ph * 3 + Math.sin(ux * 3) * 0.8);
+        var tt = band * band * 0.62 + fine * 0.26 + (r() - 0.5) * 0.12;
+        if (knot > 0.02) tt = tt * (1 - knot) + (0.55 + 0.45 * Math.sin(knot * 26)) * knot;
+        tt = Math.max(0, Math.min(1, tt));
+        var dark = 1 - knot * 0.35, idx = (y * W + x) * 4;
+        d[idx] = (o.light[0] + (o.dark[0] - o.light[0]) * tt) * dark;
+        d[idx + 1] = (o.light[1] + (o.dark[1] - o.light[1]) * tt) * dark;
+        d[idx + 2] = (o.light[2] + (o.dark[2] - o.light[2]) * tt) * dark;
+        d[idx + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    for (i = 0; i < o.pores; i++) { // pori allungati
+      var px = r() * W, py = r() * H, pl = 6 + r() * 36;
+      g.fillStyle = 'rgba(' + o.pore + ',' + (0.06 + r() * 0.14) + ')';
+      g.fillRect(px, py, pl, 1);
+      if (px + pl > W) g.fillRect(px - W, py, pl, 1);
+    }
+    return c.toDataURL('image/jpeg', 0.86);
+  }
+  function bambooTexture() {
+    var W = 600, H = 56, c = document.createElement('canvas'), r = mulberry(42);
+    c.width = W; c.height = H;
+    var g = c.getContext('2d');
+    var gr = g.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, '#6a5f1c'); gr.addColorStop(0.14, '#c7b257'); gr.addColorStop(0.32, '#f3df8c');
+    gr.addColorStop(0.5, '#d9c062'); gr.addColorStop(0.8, '#a58c34'); gr.addColorStop(1, '#5a4f18');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    for (var i = 0; i < 110; i++) { // fibre
+      g.fillStyle = r() < 0.5 ? 'rgba(255,248,210,' + (0.05 + r() * 0.12) + ')' : 'rgba(80,62,14,' + (0.05 + r() * 0.12) + ')';
+      g.fillRect(0, r() * H, W, 0.5 + r() * 0.8);
+    }
+    for (i = 0; i < 70; i++) { g.fillStyle = 'rgba(90,60,14,' + (0.12 + r() * 0.25) + ')'; g.fillRect(r() * W, H * 0.15 + r() * H * 0.7, 2 + r() * 5, 1 + r()); }
+    [100, 300, 500].forEach(function (nx) {
+      var wax = g.createLinearGradient(nx + 4, 0, nx + 46, 0);
+      wax.addColorStop(0, 'rgba(255,252,236,0.55)'); wax.addColorStop(1, 'rgba(255,252,236,0)');
+      g.fillStyle = wax; g.fillRect(nx + 4, 0, 42, H);
+      var bulge = g.createLinearGradient(nx - 14, 0, nx + 14, 0);
+      bulge.addColorStop(0, 'rgba(70,55,12,0)'); bulge.addColorStop(0.42, 'rgba(70,55,12,0.35)'); bulge.addColorStop(0.58, 'rgba(70,55,12,0.35)'); bulge.addColorStop(1, 'rgba(70,55,12,0)');
+      g.fillStyle = bulge; g.fillRect(nx - 14, 0, 28, H);
+      g.fillStyle = 'rgba(255,240,180,0.7)'; g.fillRect(nx - 5, 0, 2, H);
+      g.fillStyle = '#4a4010'; g.fillRect(nx - 2, 0, 4, H);
+      g.fillStyle = 'rgba(255,240,180,0.45)'; g.fillRect(nx + 2, 0, 2, H);
+    });
+    var shade = g.createLinearGradient(0, 0, 0, H); // volume del cilindro sopra i nodi
+    shade.addColorStop(0, 'rgba(40,30,5,0.45)'); shade.addColorStop(0.25, 'rgba(255,255,230,0.08)'); shade.addColorStop(0.55, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(40,30,5,0.5)');
+    g.fillStyle = shade; g.fillRect(0, 0, W, H);
+    return c.toDataURL('image/jpeg', 0.88);
+  }
+  function setTextures() {
+    var rs = html.style;
+    rs.setProperty('--wd', 'url("' + woodTexture({ w: 512, h: 256, seed: 3, lines: 9, warp: 12, light: [128, 54, 32], dark: [50, 15, 8], pore: '20,4,2', pores: 380, knots: [[0.27, 0.56, 0.05, 0.13], [0.76, 0.28, 0.034, 0.09]] }) + '")');
+    rs.setProperty('--wl', 'url("' + woodTexture({ w: 512, h: 256, seed: 8, lines: 6, warp: 16, light: [240, 198, 136], dark: [190, 120, 54], pore: '120,60,15', pores: 300, knots: [[0.63, 0.58, 0.045, 0.12]] }) + '")');
+    rs.setProperty('--bb', 'url("' + bambooTexture() + '")');
+  }
+  setTextures();
+
+  /* ==========================================================================
+     Rendering dei contenuti dinamici
+     ========================================================================== */
+  function renderMarquee() {
+    var words = ['Salsa', 'Reparto', 'Bachata', 'Cumbia', 'Son', 'Timba'];
+    var one = words.map(function (w) { return esc(w) + '<i>✦</i>'; }).join('');
+    $('#marquee-track').innerHTML = '<span>' + one + one + '</span><span>' + one + one + '</span>';
+  }
+  function renderClaveRow() {
+    var cells = '';
+    for (var i = 0; i < 16; i++) cells += '<i class="' + ([0, 3, 6, 10, 12].indexOf(i) >= 0 ? 'k' : '') + '"></i>';
+    $('#clave-row').innerHTML = cells;
+  }
+  function renderCourses() {
+    $('#courses').innerHTML = COURSES.map(function (c, i) {
+      return '<article class="course tilt" style="--c:' + c.color + '">' +
+        '<header class="band"><span class="num">0' + (i + 1) + '</span><h3>' + esc(L(c.name)) + '</h3></header>' +
+        '<div class="body"><p class="sub">' + esc(L(c.sub)) + '</p>' +
+        '<p class="desc">' + esc(L(c.desc)) + '</p>' +
+        '<ul class="times">' + L(c.times).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
+        '<button class="btn wood-d mag" type="button" data-book="' + c.id + '">' + esc(t('cursos.book')) + ' <span aria-hidden="true">→</span></button></div>' +
+        '</article>';
+    }).join('');
+  }
+  function cellHTML(clsId, dayLong, time) {
+    var cl = classById[clsId], c = courseById[cl.course];
+    var label = (dayLong ? dayLong + ' ' : '') + time + ' · ' + L(c.name) + ' — ' + t('horario.book');
+    var lines = c.short ? L(c.short) : [L(c.name)];
+    return '<button type="button" class="hcell tilt" style="--c:' + c.color + '" data-cls="' + clsId + '" aria-label="' + esc(label) + '">' +
+      lines.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') +
+      '<em class="go" aria-hidden="true">' + esc(t('horario.book')) + ' →</em></button>';
+  }
+  function renderGrid() {
+    var days = DAYS[lang], out = '<div aria-hidden="true"></div>';
+    days.forEach(function (d) { out += '<div class="plaque wood-l" aria-hidden="true">' + esc(d[0]) + '</div>'; });
+    GRID.forEach(function (row) {
+      out += '<div class="plaque wood-l">' + esc(row[0]) + '</div>';
+      row[1].forEach(function (id, i) { out += cellHTML(id, days[i][1], row[0]); });
+    });
+    $('#hgrid').innerHTML = out;
+    var sab = '<div class="plaque wood-l">' + esc(t('horario.sat')) + '</div>';
+    SATURDAY.forEach(function (s) {
+      sab += '<div class="sab-row"><div class="plaque wood-l">' + esc(s[0]) + '</div>' + cellHTML(s[1], t('horario.sat'), s[0]) + '</div>';
+    });
+    $('#sab').innerHTML = sab;
+  }
+  function renderPrices() {
+    var cols = [[], []];
+    PRICES.forEach(function (g) {
+      var rows = g.items.map(function (it) {
+        var price = it.price === null ? '<span class="price ask">' + esc(t('precios.ask')) + '</span>' : '<span class="price">' + money(it.price) + '<sup>MXN</sup></span>';
+        return '<button type="button" class="mrow" data-plan="' + it.id + '"><span class="name">' + esc(L(it.label)) +
+          (it.desc ? '<small>' + esc(L(it.desc)) + '</small>' : '') + '</span><span class="dots" aria-hidden="true"></span>' + price +
+          '<em class="pick" aria-hidden="true">' + esc(t('precios.pick')) + '</em></button>';
+      }).join('');
+      cols[g.col].push('<div class="mgroup' + (g.wood ? ' wood-d' : '') + '">' +
+        (g.ribbon ? '<span class="ribbon">' + esc(L(g.ribbon)) + '</span>' : '') +
+        '<h3>' + esc(L(g.title)) + '</h3>' + (g.note ? '<p class="note">' + esc(L(g.note)) + '</p>' : '') + rows + '</div>');
+    });
+    $('#menu').innerHTML = cols.map(function (c) { return '<div class="menu-col">' + c.join('') + '</div>'; }).join('');
+    markPlan();
+  }
+
+  /* ---- Modulo ---- */
+  var form = $('#form');
+  var F = { name: form.elements.name, phone: form.elements.phone, email: form.elements.email, course: form.elements.course, cls: form.elements.cls, plan: form.elements.plan, msg: form.elements.msg };
+
+  function renderFormOptions() {
+    var cur = F.course.value, curCls = F.cls.value, curPlan = F.plan.value;
+    F.course.innerHTML = '<option value="">' + esc(t('f.coursePh')) + '</option>' +
+      COURSES.map(function (c) { return '<option value="' + c.id + '">' + esc(L(c.name)) + '</option>'; }).join('');
+    F.course.value = cur;
+    F.plan.innerHTML = '<option value="">' + esc(t('f.planPh')) + '</option>' +
+      PRICES.map(function (g) {
+        return '<optgroup label="' + esc(L(g.title)) + '">' + g.items.map(function (it) {
+          return '<option value="' + it.id + '">' + esc(L(it.label)) + ' — ' + esc(it.price === null ? t('precios.ask') : money(it.price)) + '</option>';
+        }).join('') + '</optgroup>';
+      }).join('');
+    F.plan.value = curPlan;
+    renderClassOptions(curCls);
+  }
+  function renderClassOptions(selected) {
+    var list = CLASSES[F.course.value];
+    if (!list) {
+      F.cls.innerHTML = '<option value="">' + esc(t('f.classFirst')) + '</option>';
+      F.cls.disabled = true;
+      return;
+    }
+    F.cls.disabled = false;
+    F.cls.innerHTML = (list.length > 1 ? '<option value="">' + esc(t('f.classPh')) + '</option>' : '') +
+      list.map(function (o) { return '<option value="' + o[0] + '">' + esc(lang === 'en' ? o[2] : o[1]) + '</option>'; }).join('');
+    if (selected && classById[selected] && classById[selected].course === F.course.value) F.cls.value = selected;
+  }
+  F.course.addEventListener('change', function () { renderClassOptions(); clearErr('course'); });
+  F.plan.addEventListener('change', markPlan);
+  function markPlan() { $$('.mrow').forEach(function (b) { b.classList.toggle('selected', b.getAttribute('data-plan') === F.plan.value); }); }
+
+  function setErr(name, key) {
+    var em = $('[data-err="' + name + '"]', form);
+    em.textContent = key ? t(key) : '';
+    F[name].closest('.field').classList.toggle('bad', !!key);
+    F[name].setAttribute('aria-invalid', key ? 'true' : 'false');
+  }
+  function clearErr(name) { setErr(name, null); }
+  ['name', 'phone', 'email'].forEach(function (n) { F[n].addEventListener('input', function () { clearErr(n); }); });
+
+  function bookingMessage(r) {
+    var c = courseById[r.course], cl = classById[r.cls];
+    var lines = [t('m.intro'), '',
+      t('m.name') + ': ' + r.name,
+      t('m.phone') + ': ' + r.phone];
+    if (r.email) lines.push(t('m.email') + ': ' + r.email);
+    lines.push(t('m.course') + ': ' + (c ? L(c.name) : ''));
+    if (cl) lines.push(t('m.class') + ': ' + (lang === 'en' ? cl.en : cl.es));
+    if (r.plan) lines.push(t('m.plan') + ': ' + planText(r.plan));
+    if (r.msg) lines.push(t('m.msg') + ': ' + r.msg);
+    return lines.join('\n');
+  }
+
+  var lastRequest = null;
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = {
+      name: F.name.value.trim(), phone: F.phone.value.trim(), email: F.email.value.trim(),
+      course: F.course.value, cls: F.cls.value, plan: F.plan.value, msg: F.msg.value.trim()
+    };
+    var bad = [];
+    if (v.name.length < 2) { setErr('name', 'err.name'); bad.push('name'); } else clearErr('name');
+    if (v.phone.replace(/\D/g, '').length < 8) { setErr('phone', 'err.phone'); bad.push('phone'); } else clearErr('phone');
+    if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email)) { setErr('email', 'err.email'); bad.push('email'); } else clearErr('email');
+    if (!v.course) { setErr('course', 'err.course'); bad.push('course'); } else clearErr('course');
+    if (bad.length) { F[bad[0]].focus(); return; }
+    if (!v.cls && CLASSES[v.course] && CLASSES[v.course].length === 1) v.cls = CLASSES[v.course][0][0];
+
+    v.id = Date.now().toString(36);
+    v.date = new Date().toISOString();
+    var list = store.get(LS_REQ, []);
+    list.unshift(v);
+    store.set(LS_REQ, list.slice(0, 20));
+    lastRequest = v;
+    showResult();
+    renderRequests();
+  });
+  function showResult() {
+    if (!lastRequest) return;
+    var box = $('#result');
+    box.hidden = false;
+    $('#result-wa').href = waLink(bookingMessage(lastRequest));
+    box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
+    $('#result-wa').focus({ preventScroll: true });
+  }
+  function renderRequests() {
+    var list = store.get(LS_REQ, []), ul = $('#req-list');
+    if (!list.length) { ul.innerHTML = '<li class="empty">' + esc(t('req.empty')) + '</li>'; return; }
+    var fmt;
+    try { fmt = new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { fmt = null; }
+    ul.innerHTML = list.map(function (r) {
+      var c = courseById[r.course], cl = classById[r.cls];
+      var detail = [cl ? (lang === 'en' ? cl.en : cl.es) : '', r.plan && planById[r.plan] ? L(planById[r.plan].item.label) : ''].filter(Boolean).join(' · ');
+      return '<li class="req" style="--c:' + (c ? c.color : '#b3175c') + '"><div><strong>' + esc(c ? L(c.name) : '—') + '</strong>' +
+        (detail ? '<span>' + esc(detail) + '</span>' : '') +
+        '<small>' + esc(r.name) + (fmt ? ' · ' + esc(fmt.format(new Date(r.date))) : '') + '</small></div>' +
+        '<a href="' + esc(waLink(bookingMessage(r))) + '" target="_blank" rel="noopener">' + esc(t('req.resend')) + '</a>' +
+        '<button type="button" data-del="' + esc(r.id) + '" aria-label="' + esc(t('req.delete')) + '">×</button></li>';
+    }).join('');
+  }
+  $('#req-list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-del]');
+    if (!b) return;
+    var id = b.getAttribute('data-del');
+    store.set(LS_REQ, store.get(LS_REQ, []).filter(function (r) { return r.id !== id; }));
+    renderRequests();
+  });
+
+  // "Reservar", lezioni dell'orario e prezzi compilano il modulo.
+  function book(o) {
+    if (o.course) { F.course.value = o.course; renderClassOptions(o.cls); clearErr('course'); }
+    if (o.plan) { F.plan.value = o.plan; markPlan(); }
+    if (o.course && !o.cls && CLASSES[o.course].length === 1) F.cls.value = CLASSES[o.course][0][0];
+    var target = $('#reservas');
+    target.scrollIntoView({ behavior: S.reduced ? 'auto' : 'smooth', block: 'start' });
+    setTimeout(function () { (F.name.value ? F.msg : F.name).focus({ preventScroll: true }); }, S.reduced ? 0 : 700);
+    [F.course, F.cls, F.plan].forEach(function (el) {
+      if (!el.value) return;
+      el.animate && !S.reduced && el.animate([{ boxShadow: 'inset 0 0 0 2px #16857f, 0 0 0 6px rgba(22,133,127,.25)' }, { boxShadow: 'inset 0 0 0 1.5px rgba(120,70,20,.28)' }], { duration: 1600, delay: 500 });
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-book]');
+    if (b) return book({ course: b.getAttribute('data-book') });
+    var cell = e.target.closest('[data-cls]');
+    if (cell) { var cl = classById[cell.getAttribute('data-cls')]; return book({ course: cl.course, cls: cl.id }); }
+    var pr = e.target.closest('[data-plan]');
+    if (pr) return book({ plan: pr.getAttribute('data-plan') });
+  });
+
+  /* ==========================================================================
+     Lingua
+     ========================================================================== */
+  function applyLang(next) {
+    lang = next;
+    store.set(LS_LANG, lang);
+    html.lang = lang;
+    document.title = t('meta.title');
+    $$('[data-i18n]').forEach(function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
+    $$('[data-i18n-alt]').forEach(function (el) { el.alt = t(el.getAttribute('data-i18n-alt')); });
+    $$('[data-i18n-ph]').forEach(function (el) { el.placeholder = t(el.getAttribute('data-i18n-ph')); });
+    $$('[data-i18n-aria]').forEach(function (el) { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria'))); });
+    $$('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lang') === lang ? 'true' : 'false'); });
+    $('#wa-top').href = waLink(t('wa.hello'));
+    renderCourses(); renderGrid(); renderPrices(); renderFormOptions(); renderRequests();
+    $$('.err', form).forEach(function (em) { if (em.textContent) { var n = em.getAttribute('data-err'); setErr(n, 'err.' + n); } });
+    if (lastRequest && !$('#result').hidden) $('#result-wa').href = waLink(bookingMessage(lastRequest));
+    Music.updateButton();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('.lang button');
+    if (b && b.getAttribute('data-lang') !== lang) applyLang(b.getAttribute('data-lang'));
+  });
+
+  /* ==========================================================================
+     Musica: groove di son cubano a 98 BPM sulla son clave 3-2 (Web Audio, nessun file)
+     ========================================================================== */
+  var Music = (function () {
+    var BPM = 98, S16 = 60 / BPM / 4;
+    var CLAVE = [0, 6, 12, 20, 24]; // 3-2 su 32 sedicesimi (due battute)
+    // Am – Dm – G – C, una battuta ciascuno. MIDI: basso, quinta, voicing del piano.
+    var CHORDS = [
+      { root: 45, fifth: 52, v: [57, 60, 64] },
+      { root: 38, fifth: 45, v: [57, 62, 65] },
+      { root: 43, fifth: 50, v: [55, 59, 62] },
+      { root: 36, fifth: 43, v: [55, 60, 64] }
+    ];
+    // Montuno: [sedicesimo, indici del voicing] (3,4,5 = un'ottava sopra). 14 anticipa l'accordo dopo.
+    var MONTUNO = [[0, [0, 3]], [2, [1, 2]], [4, [1, 4]], [6, [1, 2]], [8, [2, 5]], [10, [1, 2]], [12, [1, 4]], [14, 'next']];
+    var ctx = null, bus = {}, noise = null, timer = null, playing = false, step = 0, nextTime = 0, resumeOnShow = false;
+    var queue = [];
+    var btn = $('#music-btn');
+
+    function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+    function init() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ctx = new AC();
+      var master = ctx.createGain(); master.gain.value = 0.0001;
+      var comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.004; comp.release.value = 0.2;
+      master.connect(comp); comp.connect(ctx.destination);
+      var verb = ctx.createConvolver(), len = ctx.sampleRate * 2.2, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (var ch = 0; ch < 2; ch++) {
+        var data = ir.getChannelData(ch);
+        for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8);
+      }
+      verb.buffer = ir;
+      var wet = ctx.createGain(); wet.gain.value = 0.32;
+      verb.connect(wet); wet.connect(master);
+      bus.master = master; bus.verb = verb;
+      function mk(gain, send) {
+        var g = ctx.createGain(); g.gain.value = gain; g.connect(master);
+        var s = ctx.createGain(); s.gain.value = send; g.connect(s); s.connect(verb);
+        return g;
+      }
+      bus.clave = mk(0.5, 0.35); bus.bell = mk(0.22, 0.2); bus.shaker = mk(0.2, 0.08);
+      bus.conga = mk(0.62, 0.18); bus.bass = mk(0.62, 0.06); bus.piano = mk(0.3, 0.38);
+      noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      var nd = noise.getChannelData(0);
+      for (i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+      return true;
+    }
+    function env(g, t, peak, attack, decay) {
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+    }
+    function osc(type, freq, t, dur, dest, peak, attack, decay) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      env(g, t, peak, attack, decay);
+      o.connect(g); g.connect(dest);
+      o.start(t); o.stop(t + dur);
+      return o;
+    }
+    function noiseHit(t, dest, type, freq, q, peak, decay) {
+      var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noise; f.type = type; f.frequency.value = freq; f.Q.value = q;
+      env(g, t, peak, 0.002, decay);
+      s.connect(f); f.connect(g); g.connect(dest);
+      s.start(t, Math.random() * 0.5); s.stop(t + decay + 0.05);
+    }
+    // Strumenti
+    function clave(t) {
+      osc('sine', 2480, t, 0.12, bus.clave, 0.9, 0.001, 0.07);
+      osc('sine', 4960, t, 0.06, bus.clave, 0.15, 0.001, 0.025);
+    }
+    function bell(t, open, vel) {
+      var f = open ? 1 : 1.22, out = ctx.createBiquadFilter();
+      out.type = 'bandpass'; out.frequency.value = 2200 * f; out.Q.value = 0.9; out.connect(bus.bell);
+      osc('square', 562 * f, t, 0.5, out, 0.5 * vel, 0.002, open ? 0.32 : 0.1);
+      osc('square', 838 * f, t, 0.5, out, 0.35 * vel, 0.002, open ? 0.26 : 0.08);
+    }
+    function shaker(t, vel) { noiseHit(t, bus.shaker, 'highpass', 6000, 0.7, 0.5 * vel, 0.05); }
+    function congaOpen(t, low) {
+      var f = low ? 150 : 205, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f * 1.15, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.04);
+      env(g, t, 0.75, 0.002, 0.34); o.connect(g); g.connect(bus.conga); o.start(t); o.stop(t + 0.4);
+      noiseHit(t, bus.conga, 'bandpass', 1800, 1.2, 0.12, 0.03);
+    }
+    function congaSlap(t) {
+      noiseHit(t, bus.conga, 'bandpass', 1050, 0.9, 0.7, 0.075);
+      osc('triangle', 330, t, 0.1, bus.conga, 0.35, 0.001, 0.05);
+    }
+    function congaMuff(t, vel) { osc('sine', 175, t, 0.1, bus.conga, 0.22 * vel, 0.002, 0.055); }
+    function bassNote(t, midi, dur) {
+      var f = mtof(midi), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+      lp.type = 'lowpass'; lp.frequency.setValueAtTime(1100, t); lp.frequency.exponentialRampToValueAtTime(380, t + 0.25); lp.Q.value = 2;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.45, t + 0.18); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      lp.connect(g); g.connect(bus.bass);
+      var a = ctx.createOscillator(); a.type = 'triangle'; a.frequency.value = f; a.connect(lp);
+      var b = ctx.createOscillator(); b.type = 'sawtooth'; b.frequency.value = f; var bg = ctx.createGain(); bg.gain.value = 0.25; b.connect(bg); bg.connect(lp);
+      a.start(t); b.start(t); a.stop(t + dur + 0.05); b.stop(t + dur + 0.05);
+    }
+    function pianoNote(t, midi, vel) {
+      var f = mtof(midi), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+      lp.type = 'lowpass'; lp.frequency.value = 3200;
+      env(g, t, vel, 0.004, 0.55);
+      lp.connect(g); g.connect(bus.piano);
+      [['triangle', 1, 1], ['sine', 2, 0.4], ['sine', 3.01, 0.12]].forEach(function (p) {
+        var o = ctx.createOscillator(), og = ctx.createGain();
+        o.type = p[0]; o.frequency.value = f * p[1]; o.detune.value = (Math.random() - 0.5) * 6; og.gain.value = p[2];
+        o.connect(og); og.connect(lp); o.start(t); o.stop(t + 0.62);
+      });
+    }
+    function voicingNote(v, i) { return i < 3 ? v[i] : v[i - 3] + 12; }
+
+    function schedule(s, time) {
+      var bar = Math.floor(s / 16) % 4, pos = s % 16, s32 = s % 32;
+      var chord = CHORDS[bar], next = CHORDS[(bar + 1) % 4];
+      var hum = function () { return (Math.random() - 0.5) * 0.008; };
+      var isClave = CLAVE.indexOf(s32) >= 0;
+      if (isClave) clave(time);
+      // campana: tempi in battere aperti, collo sui controtempi
+      if (pos % 4 === 0) bell(time + hum(), true, pos === 0 ? 1 : 0.75);
+      else if (pos === 6 || pos === 14) bell(time + hum(), false, 0.55);
+      // shaker sui sedicesimi, accento sui controtempi
+      shaker(time + hum(), [0.45, 0.16, 0.8, 0.2][pos % 4]);
+      // conga, tumbao: slap sul 2, aperti sul 4 e sul 4-e
+      if (pos === 4) congaSlap(time + hum());
+      else if (pos === 12) congaOpen(time + hum(), false);
+      else if (pos === 14) congaOpen(time + hum(), true);
+      else if (pos % 2 === 0) congaMuff(time + hum(), pos % 8 === 0 ? 1 : 0.6);
+      // basso a tumbao: quinta sul 2-e, fondamentale anticipata sul 4
+      if (pos === 6) bassNote(time, chord.fifth, S16 * 5.5);
+      if (pos === 12) bassNote(time, next.root, S16 * 9.5);
+      // piano montuno
+      for (var i = 0; i < MONTUNO.length; i++) {
+        if (MONTUNO[i][0] !== pos) continue;
+        var idx = MONTUNO[i][1];
+        if (idx === 'next') { pianoNote(time, next.v[0], 0.24); pianoNote(time, next.v[1], 0.2); pianoNote(time, next.v[2], 0.2); }
+        else idx.forEach(function (k) { pianoNote(time, voicingNote(chord.v, k), idx.length === 2 && k < 3 && idx[1] < 3 ? 0.16 : 0.26); });
+      }
+      queue.push({ t: time, s32: s32, clave: isClave });
+    }
+    function tick() {
+      if (nextTime < ctx.currentTime - 0.05) nextTime = ctx.currentTime + 0.05; // dopo un blocco: niente raffiche
+      while (nextTime < ctx.currentTime + 0.12) {
+        schedule(step, nextTime);
+        nextTime += S16;
+        step = (step + 1) % 64;
+      }
+    }
+    function start() {
+      if (!ctx && !init()) return;
+      if (ctx.state === 'suspended') ctx.resume();
+      if (playing) return;
+      playing = true;
+      step = 0; nextTime = ctx.currentTime + 0.1; queue.length = 0;
+      clearInterval(timer); timer = setInterval(tick, 25); tick();
+      var g = bus.master.gain, now = ctx.currentTime;
+      g.cancelScheduledValues(now); g.setValueAtTime(0.0001, now); g.exponentialRampToValueAtTime(0.72, now + 1.4);
+      updateButton();
+    }
+    function stop() {
+      if (!playing) return;
+      playing = false;
+      clearInterval(timer);
+      var g = bus.master.gain, now = ctx.currentTime;
+      g.cancelScheduledValues(now); g.setValueAtTime(Math.max(g.value, 0.0001), now); g.exponentialRampToValueAtTime(0.0001, now + 0.35);
+      setTimeout(function () { if (!playing && ctx.state === 'running') ctx.suspend(); }, 500);
+      queue.length = 0;
+      clearRow();
+      updateButton();
+    }
+    function updateButton() {
+      btn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+      btn.setAttribute('aria-label', t(playing ? 'music.off' : 'music.on'));
+      btn.classList.toggle('wood-d', playing);
+      btn.classList.toggle('wood-l', !playing);
+      html.classList.toggle('playing', playing);
+    }
+    // Visualizzazione: quadratini della clave + impulso alla scena 3D, a tempo con l'audio.
+    var cells = null, lit = -1;
+    function clearRow() { if (cells && lit >= 0) cells[lit].classList.remove('now'); lit = -1; }
+    function visual() {
+      if (!ctx || !playing) return;
+      var now = ctx.currentTime;
+      if (!cells) cells = $$('#clave-row i');
+      while (queue.length && queue[0].t <= now) {
+        var ev = queue.shift();
+        if (ev.s32 % 2 === 0) {
+          clearRow();
+          lit = ev.s32 / 2;
+          cells[lit].classList.add('now');
+        }
+        if (ev.clave && window.klaveHit) window.klaveHit();
+      }
+    }
+    btn.addEventListener('click', function () { playing ? stop() : start(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && playing) { resumeOnShow = true; stop(); }
+      else if (!document.hidden && resumeOnShow) { resumeOnShow = false; start(); }
+    });
+    return { start: start, stop: stop, visual: visual, updateButton: updateButton, get playing() { return playing; } };
+  })();
+
+  /* ==========================================================================
+     Scroll: avanzamento della camera, colori del cielo, voce attiva del menu
+     ========================================================================== */
+  var sections = $$('main > section, footer.sec');
+  var metrics = [];
+  var bar = $('#bar');
+  function measure() {
+    html.style.setProperty('--bar-h', bar.offsetHeight + 'px');
+    metrics = sections.map(function (el) {
+      var r = el.getBoundingClientRect();
+      return { id: el.id, top: r.top + window.scrollY, h: r.height };
+    });
+  }
+  function hexToRgb(h) { var n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function rgbToHex(c) { return '#' + c.map(function (v) { var s = Math.round(v).toString(16); return s.length < 2 ? '0' + s : s; }).join(''); }
+  function mix(a, b, k) { var x = hexToRgb(a), y = hexToRgb(b); return rgbToHex(x.map(function (v, i) { return v + (y[i] - v) * k; })); }
+  function smooth(e0, e1, x) { var q = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return q * q * (3 - 2 * q); }
+
+  var lastSky = '', activeSec = '', themeMeta = $('meta[name="theme-color"]');
+  function onScroll() {
+    if (!metrics.length) return;
+    var max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    var p = Math.min(1, Math.max(0, window.scrollY / max));
+    S.progress = p;
+    // il punto di lettura scende dall'alto al fondo della finestra: così anche il footer arriva alla sua luce
+    var anchor = window.scrollY + window.innerHeight * (0.25 + 0.75 * p);
+    var i = 0;
+    for (var j = 0; j < metrics.length; j++) if (anchor >= metrics[j].top + metrics[j].h * 0.5) i = j;
+    var a = metrics[i], b = metrics[Math.min(i + 1, metrics.length - 1)];
+    var k = 0;
+    if (a && b && a !== b) {
+      var ca = a.top + a.h * 0.5, cb = b.top + b.h * 0.5;
+      k = smooth(0.2, 0.8, (anchor - ca) / (cb - ca));
+    }
+    if (anchor < metrics[0].top + metrics[0].h * 0.5) k = 0;
+    var pa = PALETTES[a.id], pb = PALETTES[b.id];
+    var s1 = mix(pa[0], pb[0], k), s2 = mix(pa[1], pb[1], k), night = pa[2] + (pb[2] - pa[2]) * k;
+    S.s1 = s1; S.s2 = s2; S.night = night;
+    var key = s1 + s2;
+    if (key !== lastSky) {
+      lastSky = key;
+      html.style.setProperty('--s1', s1);
+      html.style.setProperty('--s2', s2);
+      if (themeMeta) themeMeta.setAttribute('content', s2);
+    }
+    bar.classList.toggle('dark', night > 0.55);
+    // voce attiva: la sezione che occupa il centro della finestra
+    var mid = window.scrollY + window.innerHeight * 0.4, cur = '';
+    metrics.forEach(function (m) { if (mid >= m.top && mid < m.top + m.h) cur = m.id; });
+    if (cur !== activeSec) {
+      activeSec = cur;
+      $$('#nav a').forEach(function (l) {
+        var on = l.getAttribute('data-sec') === cur;
+        l.classList.toggle('active', on);
+        if (on) { l.setAttribute('aria-current', 'true'); if (l.scrollIntoView && window.innerWidth < 1080) l.parentNode.scrollTo({ left: l.offsetLeft - 20, behavior: S.reduced ? 'auto' : 'smooth' }); }
+        else l.removeAttribute('aria-current');
+      });
+    }
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', function () { measure(); onScroll(); });
+  window.addEventListener('load', function () { measure(); onScroll(); });
+
+  /* ==========================================================================
+     Puntatore: parallasse, cursore, bottoni magnetici, schede in 3D
+     ========================================================================== */
+  var cursor = $('.cursor'), dot = $('.cursor-dot'), splashLogo = $('#splash-logo');
+  var pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2, cx: window.innerWidth / 2, cy: window.innerHeight / 2, seen: false };
+  function useCursor() { return FINE.matches && !S.reduced; }
+  function updateCursorMode() { html.classList.toggle('has-cursor', useCursor() && pointer.seen); }
+
+  var magEl = null, tiltEl = null;
+  function resetMag(el) { if (el) { el.style.setProperty('--mx', '0px'); el.style.setProperty('--my', '0px'); } }
+  function resetTilt(el) {
+    if (!el) return;
+    el.classList.remove('tilting');
+    el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); el.style.setProperty('--tz', '0px');
+  }
+  document.addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+    pointer.x = e.clientX; pointer.y = e.clientY;
+    if (!pointer.seen) { pointer.seen = true; pointer.cx = e.clientX; pointer.cy = e.clientY; updateCursorMode(); }
+    S.mx = (e.clientX / window.innerWidth) * 2 - 1;
+    S.my = (e.clientY / window.innerHeight) * 2 - 1;
+    if (S.reduced) return;
+    if (!S.entered && splashLogo) {
+      splashLogo.style.setProperty('--lx', (-S.my * 12).toFixed(2) + 'deg');
+      splashLogo.style.setProperty('--ly', (S.mx * 16).toFixed(2) + 'deg');
+    }
+    var target = e.target instanceof Element ? e.target : null;
+    if (cursor) cursor.classList.toggle('big', !!(target && target.closest('a, button, select, label, input, textarea, .hcell, .mrow')));
+    // magnetici
+    var m = target && target.closest('.mag');
+    if (m !== magEl) { resetMag(magEl); magEl = m; }
+    if (magEl) {
+      var r = magEl.getBoundingClientRect();
+      magEl.style.setProperty('--mx', ((e.clientX - (r.left + r.width / 2)) * 0.3).toFixed(1) + 'px');
+      magEl.style.setProperty('--my', ((e.clientY - (r.top + r.height / 2)) * 0.38).toFixed(1) + 'px');
+    }
+    // inclinazione 3D
+    var tl = target && target.closest('.tilt');
+    if (tl !== tiltEl) { resetTilt(tiltEl); tiltEl = tl; }
+    if (tiltEl) {
+      var b = tiltEl.getBoundingClientRect(), px = (e.clientX - b.left) / b.width, py = (e.clientY - b.top) / b.height;
+      var strong = tiltEl.classList.contains('hcell') ? 16 : 10;
+      tiltEl.classList.add('tilting');
+      tiltEl.style.setProperty('--rx', ((0.5 - py) * strong).toFixed(2) + 'deg');
+      tiltEl.style.setProperty('--ry', ((px - 0.5) * strong * 1.2).toFixed(2) + 'deg');
+      tiltEl.style.setProperty('--tz', (tiltEl.classList.contains('frame') ? 20 : 34) + 'px');
+      tiltEl.style.setProperty('--gx', (px * 100).toFixed(1) + '%');
+      tiltEl.style.setProperty('--gy', (py * 100).toFixed(1) + '%');
+    }
+  }, { passive: true });
+  html.addEventListener('mouseleave', function () { resetMag(magEl); magEl = null; resetTilt(tiltEl); tiltEl = null; if (cursor) cursor.classList.add('hide'); });
+  html.addEventListener('mouseenter', function () { if (cursor) cursor.classList.remove('hide'); });
+
+  /* ==========================================================================
+     Ingresso
+     ========================================================================== */
+  var splash = $('#splash');
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.scrollTo(0, 0);
+  function enter(withMusic) {
+    if (S.entered) return;
+    S.entered = true;
+    if (withMusic) Music.start();
+    html.classList.remove('is-splash');
+    splash.classList.add('out');
+    setTimeout(function () { splash.hidden = true; }, 1100);
+    measure(); onScroll();
+    var target = location.hash && $(location.hash);
+    if (target && target.id !== 'inicio') setTimeout(function () { target.scrollIntoView({ behavior: S.reduced ? 'auto' : 'smooth' }); }, 400);
+    else $('#home-title').focus({ preventScroll: true });
+  }
+  $('#enter-music').addEventListener('click', function () { enter(true); });
+  $('#enter-silent').addEventListener('click', function () { enter(false); });
+  document.addEventListener('keydown', function (e) { if (!S.entered && e.key === 'Escape') enter(false); });
+  $('#enter-music').focus({ preventScroll: true });
+
+  /* ==========================================================================
+     Movimento ridotto e loop
+     ========================================================================== */
+  function onMotionPref() {
+    S.reduced = RM.matches;
+    S.dirty = true;
+    updateCursorMode();
+    if (S.reduced) { resetMag(magEl); resetTilt(tiltEl); }
+  }
+  if (RM.addEventListener) RM.addEventListener('change', onMotionPref); else if (RM.addListener) RM.addListener(onMotionPref);
+  if (FINE.addEventListener) FINE.addEventListener('change', updateCursorMode);
+
+  function loop() {
+    requestAnimationFrame(loop);
+    Music.visual();
+    if (html.classList.contains('has-cursor')) {
+      pointer.cx += (pointer.x - pointer.cx) * 0.2;
+      pointer.cy += (pointer.y - pointer.cy) * 0.2;
+      cursor.style.transform = 'translate3d(' + pointer.cx.toFixed(1) + 'px,' + pointer.cy.toFixed(1) + 'px,0)';
+      dot.style.transform = 'translate3d(' + pointer.x + 'px,' + pointer.y + 'px,0)';
+    }
+  }
+
+  renderMarquee();
+  renderClaveRow();
+  applyLang(lang);
+  measure();
+  onScroll();
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measure(); onScroll(); });
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js" defer></script>
+<script src="gl.js" defer></script>
+</body>
+</html>
