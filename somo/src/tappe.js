@@ -695,6 +695,7 @@ function cambiaScena(regia, prima, avanti, istantaneo) {
   if (nomeR) { tieniVivo(ritR + 2.6); if (!istantaneo) ritardoTesto = ritR + 1.4; } else tieniVivo(1.4);
   // "Render illustrativo" sui render (non sulle foto vere)
   const conEtichetta = (!!nomeR && RENDER_IMG.has(nomeR)) || (suClub && !nomeR);
+  palco.classList.toggle('con-etichetta', conEtichetta);
   gsap.to(etichettaRender, { autoAlpha: conEtichetta ? 1 : 0, duration: istantaneo ? 0 : 0.8, delay: conEtichetta && !istantaneo ? ritardoTesto : 0, ease: EASE });
   return ritardoTesto;
 }

@@ -94,7 +94,7 @@ em { font-style: normal; color: var(--accento); }
 .tipo-cielo .blocco { left: 50%; top: 150px; translate: -50% 0; width: 1560px; align-items: center; text-align: center; gap: 36px; }
 .tipo-cielo h1.frase { font: 400 120px/1.0 var(--serif); color: #FFF8EC; text-shadow: 0 2px 40px rgba(60, 30, 10, 0.35); }
 .tipo-cielo h1.frase em { font-style: italic; color: #FFF8EC; }
-.tipo-cielo .testo { font: 400 38px/1.35 var(--sans); max-width: 1150px; color: #FFF4E4; text-shadow: 0 1px 18px rgba(60, 30, 10, 0.5); }
+.tipo-cielo .testo { font: 450 38px/1.35 var(--sans); max-width: 1150px; color: #FFF6E8; text-shadow: 0 1px 2px rgba(18, 10, 3, 0.6), 0 2px 24px rgba(18, 10, 3, 0.7); }
 
 /* apertura: il logo sul cielo */
 .tipo-apertura .blocco { left: 120px; top: 50%; translate: 0 -50%; gap: 26px; }
@@ -328,7 +328,7 @@ body.registrazione #hud { display: none; }
 /* ── nel cielo: frasi grandi, senza pannello */
 .tipo-cielo .centro { align-items: center; gap: 30px; }
 .tipo-cielo .sopra { font: 600 30px/1.2 var(--sans); letter-spacing: 0.28em; text-transform: uppercase; color: #FFF4E4; text-shadow: 0 1px 16px rgba(40, 20, 5, 0.55); }
-.tipo-cielo .sotto { font: 400 38px/1.35 var(--sans); max-width: 1180px; color: #FFF4E4; text-shadow: 0 1px 18px rgba(40, 20, 5, 0.55); }
+.tipo-cielo .sotto { font: 450 38px/1.35 var(--sans); max-width: 1180px; color: #FFF6E8; text-shadow: 0 1px 2px rgba(18, 10, 3, 0.6), 0 2px 24px rgba(18, 10, 3, 0.7); }
 .t-frase.tipo-cielo h1.frase { font-size: 104px; line-height: 1.02; }
 .tipo-cielo[data-fermata="garanzia"] h1.frase, .tipo-cielo[data-fermata="nessun-vincitore"] h1.frase { font-size: 76px; line-height: 1.08; max-width: 1500px; }
 .nascita { align-items: center; gap: 34px; }
@@ -365,6 +365,8 @@ body.registrazione #hud { display: none; }
   position: absolute; right: 24px; top: 24px; font: 500 28px/1 var(--sans); letter-spacing: 0.1em; text-transform: uppercase;
   padding: 8px 12px; background: rgba(20, 32, 42, 0.72); color: var(--sabbia);
 }
+/* sopra un render l'etichetta in alto a destra vale anche per le stampe: una sola */
+.con-etichetta .didascalia > .media .etichetta-render { display: none; }
 /* pile di documenti: uno sopra l'altro, a ogni clic */
 .didascalia > .pila-media { width: 560px; height: 760px; right: 150px; }
 .didascalia > .pila-media .figura { position: absolute; inset: 0; margin: auto; width: fit-content; height: fit-content; }
