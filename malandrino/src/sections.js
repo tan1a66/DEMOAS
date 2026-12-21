@@ -5,12 +5,15 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { UBICACION } from './config.js';
 import { img } from './img.js';
+import { cart } from './cart.js';
 
 export function initSections({ reduce, introDone }) {
   const hero = document.querySelector('.hero');
   const heroNav = document.querySelector('.hero-nav');
   const topbar = document.getElementById('topbar');
   const waBar = document.getElementById('wa-bar');
+  const cartBar = document.getElementById('cart-bar');
+  const desktop = matchMedia('(min-width: 960px)');
 
   /* ---------- barra superior: aparece al salir de la hero ---------- */
   ScrollTrigger.create({
@@ -20,10 +23,17 @@ export function initSections({ reduce, introDone }) {
     onLeaveBack: () => topbar.classList.remove('show'),
   });
 
-  /* ---------- WhatsApp fijo: siempre a mano, salvo cuando ya se ven los botones de la hero ---------- */
+  /* ---------- WhatsApp fijo: siempre a mano, salvo cuando ya se ven los botones de la hero ----------
+     Con algo en el pedido, en su lugar aparece la barra "Ver tu pedido" (en escritorio, siempre). */
   let navVisible = true;
   let ready = false;
-  const syncWa = () => waBar.classList.toggle('show', ready && !navVisible);
+  const syncWa = () => {
+    const full = cart.count() > 0;
+    waBar.classList.toggle('show', ready && !navVisible && !full);
+    cartBar.classList.toggle('show', ready && full && (!navVisible || desktop.matches));
+  };
+  cart.on(syncWa);
+  desktop.addEventListener?.('change', syncWa);
   new IntersectionObserver(
     ([e]) => {
       navVisible = e.isIntersecting;

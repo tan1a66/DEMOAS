@@ -34,6 +34,7 @@ export async function runIntro({ pizzas, withIntro }) {
   const wmSub = document.querySelector('.wm-sub');
   const nav = [...document.querySelectorAll('.hero-nav a')];
   const tagline = document.querySelector('.hero-tagline');
+  const heroStatus = document.querySelector('.hero-status');
   const hint = document.querySelector('.scroll-hint');
   const guilloche = document.getElementById('guilloche');
   const frame = document.getElementById('hero-frame');
@@ -78,7 +79,7 @@ export async function runIntro({ pizzas, withIntro }) {
   gsap.set(run, { x: fromX, y: 0, rotation: rollDeg, opacity: 1 });
   gsap.set(chars, { yPercent: 118, rotation: 8 });
   gsap.set([wmTop], { opacity: 1 });
-  gsap.set([wmSub, tagline, hint], { opacity: 0 });
+  gsap.set([wmSub, tagline, hint, heroStatus].filter(Boolean), { opacity: 0 });
   gsap.set(nav, { autoAlpha: 0, y: 22, scale: 0.94 });
   gsap.set(guilloche, { opacity: 0, scale: 0.62, rotation: -50 });
   gsap.set(frame, { opacity: 0, scale: 1.035 });
@@ -125,6 +126,7 @@ export async function runIntro({ pizzas, withIntro }) {
   // 4 · los 4 botones y la frase
   tl.to(nav, { autoAlpha: 1, y: 0, scale: 1, duration: 0.6, ease: 'back.out(1.7)', stagger: 0.08 }, 'burst+=0.3')
     .fromTo(tagline, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.7 }, 'burst+=0.62')
+    .fromTo(heroStatus, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.6 }, 'burst+=0.8')
     .to(hint, { opacity: 1, duration: 0.6 }, 'burst+=0.95');
 
   // Saltar: al primer toque / scroll / tecla la intro termina en un instante.

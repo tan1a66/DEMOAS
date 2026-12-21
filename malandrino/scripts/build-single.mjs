@@ -63,6 +63,10 @@ const js = read(jsSrc[1].slice(1)).toString().replace(/<\/script/gi, '<\\/script
 html = html
   .replace(/\s*<link rel="preload" as="image"[^>]*>/g, '')
   .replace(/\s*<link rel="preconnect"[^>]*>/g, '')
+  // file aperto dal disco: niente manifest, e l'anteprima del link serve solo online
+  .replace(/\s*<link rel="manifest"[^>]*>/g, '')
+  .replace(/\s*<meta property="og:(?:url|image)" content="\/[^"]*"[^>]*>/g, '')
+  .replace(/<link rel="apple-touch-icon" href="\/([\w.-]+\.png)"/, (_, f) => `<link rel="apple-touch-icon" href="${dataUri(read(f), 'image/png')}"`)
   .replace(/\s(?:srcset|imagesrcset)="[^"]*\/img\/[^"]*"/g, '')
   .replace(/<link rel="icon"([^>]*)href="(\/img\/[^"]+)"/, (_, a, p) => `<link rel="icon"${a}href="${IMG[nameOf(p)]}"`)
   .replace(/\ssrc="(\/img\/[^"]+)"/g, (_, p) => {
@@ -89,7 +93,7 @@ if (fontLink) {
   }
 }
 
-const left = html.match(/["(]\/(?:img|static|ornaments)\/[^")]*/g);
+const left = html.match(/["(]\/(?:img|static|ornaments)\/[^")]*|"\/[\w.-]+\.(?:png|jpg|webmanifest)"/g);
 if (left) throw new Error(`riferimenti non incorporati: ${[...new Set(left)].join(', ')}`);
 
 writeFileSync(OUT, html);

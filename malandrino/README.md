@@ -33,6 +33,49 @@ Il sito sta nella cartella `malandrino/` del repository: su Vercel imposta
 **Root Directory = `malandrino`**. Il resto (`vercel.json`: Vite, `npm run build`, `dist`, cache
 delle immagini) è già configurato.
 
+L'anteprima del link (immagine `og.jpg` su WhatsApp, Instagram, Facebook) ha bisogno dell'indirizzo
+completo del sito. Su Vercel arriva da solo (`VERCEL_PROJECT_PRODUCTION_URL`, il dominio di
+produzione, anche quello personalizzato). Altrove: `SITE_URL=https://dominio.com npm run build`.
+WhatsApp tiene in memoria le anteprime: se il link era già stato mandato prima, la nuova immagine
+può comparire solo dopo un po'.
+
+## Pedido por WhatsApp (carrello)
+
+- Nelle schede del menù "Agregar" aggiunge il piatto; poi + / − cambiano la quantità.
+- In basso compare "Ver tu pedido" (al posto del bottone WhatsApp fisso): apre il riepilogo con
+  quantità, subtotale, consegna a domicilio o ritiro, nome, indirizzo e note.
+- "Enviar por WhatsApp" apre WhatsApp con tutto il messaggio già scritto, per esempio:
+
+  ```
+  Hola Malandrino! Quiero hacer un pedido 🍕
+
+  • 2 × Al Capone — $680
+  • 1 × La Patrona — $150
+
+  *Subtotal: $830*
+  Entrega: a domicilio
+  Nombre: Ana
+  Dirección: Calle 60 #123, Centro
+  Notas: Sin jalapeño
+  ```
+- Il pedido resta salvato nel telefono del cliente (localStorage) anche se chiude la pagina.
+- Con qualcosa nel pedido, anche i bottoni "Ordena" aprono il riepilogo.
+- Il costo di consegna non è calcolato: si conferma in chat ("El costo de envío se confirma por WhatsApp").
+
+## Abierto ahora
+
+Lo stato si calcola sull'ora di Mérida (`America/Merida`), qualunque sia il fuso del telefono:
+"Abierto ahora · cierra a las 10 PM", "Abierto · cierra en 20 min", "Cerrado · abre mañana a las 7 PM"…
+Compare nella hero, nella barra in alto (desktop), in Ordena, in Ubicación e nel pedido. Gli orari
+sono in `HORARIO` dentro `src/config.js` (giorni 1 = lunedì … 6 = sabato; apertura e chiusura in minuti).
+Giorni festivi o chiusure straordinarie non sono gestiti.
+
+## Anteprima del link e icona
+
+`public/og.jpg` (1200×630), `public/apple-touch-icon.png` (icona "Aggiungi a Home" su iPhone) e le
+icone del manifest sono composizioni fatte in codice con il logo e i ritagli veri delle pizze.
+Quando arriva il logo definitivo: `npm run og`.
+
 ## Asset (`assets/`)
 
 Per sostituire un file basta copiarne uno nuovo **con lo stesso nome** e rifare la build.
@@ -54,7 +97,8 @@ senza `--force`.
 
 ### Quando arriva il logo definitivo
 
-1. Copia il logo in `assets/logo.png` (quadrato, sfondo trasparente).
+1. Copia il logo in `assets/logo.png` (quadrato, sfondo trasparente) e lancia `npm run og`
+   (anteprima del link e icone).
 2. In `src/hero/intro.js` imposta `LOGO_ENTRY = 'run'` (entra correndo invece di rotolare) e
    `TOSS_FROM` sul punto della mano/pizza del personaggio (frazione del riquadro, es. `{ x: 0.66, y: 0.2 }`).
 
@@ -103,7 +147,9 @@ Da sapere prima di pubblicare il sito definitivo:
 ## Dove si cambia cosa
 
 - Testi, prezzi e ingredienti: `src/data/menu.js`
-- Telefono, WhatsApp, Instagram, indirizzo e orari: `src/config.js`
+- Telefono, WhatsApp, Instagram, indirizzo e orari (`HORARIO`): `src/config.js`
+- Messaggio del pedido: `message()` in `src/cart.js`
+- Testi dell'anteprima del link: meta `og:` in `index.html`; immagine: `scripts/make-og.mjs`
 - Colori e font: variabili all'inizio di `src/styles.css` (identità visiva del brief)
 - Pizze della hero (posizioni, livelli di profondità): `SLOTS_MOBILE` / `SLOTS_WIDE` in `src/hero/pizzas.js`
 - Filigrana guilloché: `src/hero/guilloche.js`

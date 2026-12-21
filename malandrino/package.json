@@ -7,6 +7,7 @@
   "scripts": {
     "assets": "node scripts/optimize-assets.mjs",
     "placeholders": "node scripts/make-placeholders.mjs",
+    "og": "node scripts/make-og.mjs",
     "predev": "node scripts/optimize-assets.mjs",
     "dev": "vite",
     "prebuild": "node scripts/optimize-assets.mjs",

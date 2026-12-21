@@ -5,6 +5,8 @@ import { runIntro } from './hero/intro.js';
 import { mountGuilloche, placeGuilloche } from './hero/guilloche.js';
 import { initMenu } from './menu.js';
 import { initSections } from './sections.js';
+import { initHours } from './hours.js';
+import { initCart } from './cart-ui.js';
 
 gsap.registerPlugin(ScrollTrigger);
 gsap.config({ force3D: true });
@@ -37,6 +39,7 @@ const pizzas = createPizzas({
     document.querySelector('.wordmark'),
     document.querySelector('.hero-nav'),
     document.querySelector('.hero-tagline'),
+    document.querySelector('.hero-status'),
   ],
   reduceMotion: reduce,
 });
@@ -46,7 +49,9 @@ const introDone = runIntro({ pizzas, withIntro }).then(() => {
   ScrollTrigger.refresh();
 });
 
+initHours();
 initMenu({ reduce });
+initCart({ reduce });
 initSections({ reduce, introDone });
 
 // Si el usuario cambia el tamaño de letra o llegan las fuentes, recalcular posiciones.

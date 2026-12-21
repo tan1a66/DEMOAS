@@ -6,11 +6,8 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CATEGORIES, MENU } from './data/menu.js';
-import { itemOrderUrl } from './config.js';
+import { buyControl } from './cart-ui.js';
 import { img, srcset, url } from './img.js';
-
-const WA_ICON =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.2 21.8l5.1-1.3A9.7 9.7 0 1 0 12 2.2zm0 17.7a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8.9c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1l-.5-.2z"/></svg>';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -35,7 +32,7 @@ function cardHTML(item, i, total) {
       ${item.nota ? `<p class="card-nota">${item.nota}</p>` : ''}
       <div class="card-buy">
         <span class="price"><small>$</small>${item.precio}</span>
-        <a class="btn-pedir" href="${itemOrderUrl(item.nombre)}" target="_blank" rel="noopener" aria-label="Pedir ${item.nombre} por WhatsApp">${WA_ICON}<span>Pedir</span></a>
+        ${buyControl(item)}
       </div>
     </div>
   </li>`;
