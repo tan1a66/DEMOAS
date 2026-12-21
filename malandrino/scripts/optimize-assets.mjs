@@ -59,6 +59,30 @@ async function duotone(src, w, lut) {
   for (let i = 0; i < info.width * info.height; i++) px.set(lut[data[i * info.channels]], i * 3);
   return sharp(px, { raw: { width: info.width, height: info.height, channels: 3 } });
 }
+// Ombre delle pizze già sfocate: un filtro blur() su un elemento che si muove in 3D,
+// su Safari per iPhone, viene tagliato al bordo del riquadro (si vede un rettangolo).
+// Qui la sagoma è sfocata una volta sola, con margine tutto intorno.
+// Il file è largo SH_W px: SH_IN px di sagoma + SH_PAD px di margine per lato.
+const SH_IN = 240;
+const SH_PAD = 43; // ~3 deviazioni standard della sfocatura
+const SH_SIGMA = 14;
+const SH_W = SH_IN + 2 * SH_PAD;
+async function shadow(src, out) {
+  // 1) sagoma (canale alpha) alla larghezza SH_IN
+  const a = await sharp(src).resize({ width: SH_IN }).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+  // 2) margine trasparente, costruito a mano, poi la sfocatura
+  const W = a.info.width + 2 * SH_PAD;
+  const H = a.info.height + 2 * SH_PAD;
+  const padded = Buffer.alloc(W * H);
+  for (let y = 0; y < a.info.height; y++) a.data.copy(padded, (y + SH_PAD) * W + SH_PAD, y * a.info.width, (y + 1) * a.info.width);
+  const blurred = await sharp(padded, { raw: { width: W, height: H, channels: 1 } }).blur(SH_SIGMA).extractChannel(0).raw().toBuffer();
+  await sharp({ create: { width: W, height: H, channels: 3, background: '#2A140C' } })
+    .joinChannel(blurred, { raw: { width: W, height: H, channels: 1 } })
+    .webp({ quality: 70, alphaQuality: 80, effort: 5 })
+    .toFile(out);
+  return { width: W, height: H };
+}
+
 const tono = TONI[PERSONAJE_TONO] ? PERSONAJE_TONO : 'rojo';
 const LUT = lutFor(TONI[tono]);
 
@@ -81,6 +105,7 @@ for (const file of files.sort()) {
   // sono stabili e l'HTML può usarli direttamente.
   const widths = WIDTHS.find(([re]) => re.test(name))[1];
   const isChar = name.startsWith('personaje-');
+  const isProd = name.startsWith('prod-');
   // se cambia il tono, i ritratti vanno rifatti
   const stale = isChar && previous[name]?.tono !== tono;
 
@@ -88,6 +113,13 @@ for (const file of files.sort()) {
     const out = join(OUT, `${name}-${w}.webp`);
     if (!stale && existsSync(out) && statSync(out).mtimeMs >= srcTime) continue;
     if (isChar) await (await duotone(src, w, LUT)).webp({ quality: 78, effort: 5 }).toFile(out);
+    else if (isProd)
+      // ritagli: bordo pulito (alpha senza perdita) e un filo di nitidezza
+      await sharp(src)
+        .resize({ width: w })
+        .sharpen({ sigma: 0.6 })
+        .webp({ quality: 88, alphaQuality: 100, effort: 5 })
+        .toFile(out);
     else
       await sharp(src)
         .resize({ width: w })
@@ -96,6 +128,18 @@ for (const file of files.sort()) {
     converted++;
   }
   manifest[name] = isChar ? { w: meta.width, h: meta.height, widths, alpha: false, tono } : { w: meta.width, h: meta.height, widths, alpha };
+
+  if (isProd) {
+    const out = join(OUT, `${name}-sh-${SH_W}.webp`);
+    let size = previous[`${name}-sh`];
+    if (!size || !existsSync(out) || statSync(out).mtimeMs < srcTime) {
+      const info = await shadow(src, out);
+      size = { w: info.width, h: info.height };
+      converted++;
+    }
+    // pad: margine in frazione della larghezza della sagoma (uguale in orizzontale e verticale)
+    manifest[`${name}-sh`] = { w: size.w, h: size.h, widths: [SH_W], alpha: true, pad: SH_PAD / SH_IN };
+  }
 }
 
 const json = JSON.stringify(manifest, null, 1);

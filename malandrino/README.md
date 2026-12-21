@@ -117,6 +117,9 @@ Da sapere prima di pubblicare il sito definitivo:
   (es. foto storiche) o scatti propri con lo staff "in personaggio".
 - Su desktop il pulsante WhatsApp fisso è sostituito da "Ordena" nella barra in alto.
 - Con `prefers-reduced-motion` non c'è intro e le pizze restano ferme.
+- Ombre delle pizze: sono immagini già sfocate, create in automatico (`prod-0X-sh-326.webp`).
+  Niente `filter: blur()` sugli elementi che si muovono: su Safari per iPhone il filtro viene
+  tagliato al bordo e si vede un rettangolo.
 - I PNG dei ritagli sono stati fatti con `rembg` dalle foto del menù; per foto nuove servono PNG
   già scontornati (o lo stesso procedimento).
 - Per rigenerare logo segnaposto e ornamenti in modo fedele servono i font Pinyon Script e

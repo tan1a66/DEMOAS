@@ -242,12 +242,17 @@ section[id] {
   -webkit-user-drag: none;
   user-select: none;
 }
+/* Ombra: immagine già sfocata, più grande della sagoma di --pad (frazione della larghezza)
+   per lato. I margini in % si misurano sulla larghezza, anche quelli verticali. */
 .pz-sh img {
-  filter: brightness(0) blur(var(--sb, 12px));
+  position: absolute;
+  left: calc(var(--pad, 0) * -100%);
+  top: 0;
+  width: calc((1 + 2 * var(--pad, 0)) * 100%);
+  max-width: none;
+  height: auto;
+  margin-top: calc(var(--pad, 0) * -100%);
   opacity: var(--sa, 0.3);
-}
-.pz-body img {
-  filter: blur(var(--b, 0px));
 }
 .pz-steam {
   position: absolute;
@@ -263,8 +268,7 @@ section[id] {
   width: 18px;
   height: 70px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0));
-  filter: blur(5px);
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.25) 55%, rgba(255, 255, 255, 0));
   opacity: 0;
   animation: steam 4.2s ease-in-out infinite;
 }
@@ -993,9 +997,22 @@ section[id] {
   will-change: transform;
 }
 .ordena-pizza img {
+  position: relative;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 26px 30px rgba(0, 0, 0, 0.55));
+}
+/* stessa ombra già sfocata delle pizze della hero (niente filter su un elemento animato) */
+.ordena-pizza .op-sh {
+  position: absolute;
+  left: -17.9%;
+  top: 0;
+  width: 135.8%;
+  max-width: none;
+  margin-top: -17.9%;
+  transform: translate3d(0, 7%, 0);
+  /* su fondo scuro l'ombra va nera; brightness() lavora pixel per pixel, non sfoca */
+  filter: brightness(0);
+  opacity: 0.7;
 }
 .ordena-pizza--a {
   width: 46vw;

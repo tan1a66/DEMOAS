@@ -7,12 +7,14 @@
 // Solo se animan transform y opacity; los filtros son estáticos y se pintan una sola vez.
 
 import { gsap } from 'gsap';
-import { ratio, srcset, url } from '../img.js';
+import { meta, ratio, srcset, url } from '../img.js';
 
 const LAYERS = {
-  near: { size: 1, blur: 0, alpha: 1, speed: 1, par: 30, tilt: 12, shDist: 26, shBlur: 16, shAlpha: 0.34, z: 3, steam: true },
-  mid: { size: 0.68, blur: 0.4, alpha: 0.96, speed: 0.7, par: 16, tilt: 9, shDist: 15, shBlur: 11, shAlpha: 0.25, z: 2 },
-  far: { size: 0.44, blur: 2.2, alpha: 0.66, speed: 0.45, par: 7, tilt: 6, shDist: 8, shBlur: 7, shAlpha: 0.15, z: 1 },
+  // Niente blur(): la profondità viene da misura, trasparenza, velocità e ombra.
+  // (Su Safari un filtro blur su un elemento che si muove in 3D viene tagliato a rettangolo.)
+  near: { size: 1, alpha: 1, speed: 1, par: 30, tilt: 12, shDist: 26, shAlpha: 0.34, z: 3, steam: true },
+  mid: { size: 0.68, alpha: 0.95, speed: 0.7, par: 16, tilt: 9, shDist: 15, shAlpha: 0.26, z: 2 },
+  far: { size: 0.44, alpha: 0.74, speed: 0.45, par: 7, tilt: 6, shDist: 8, shAlpha: 0.17, z: 1 },
 };
 
 // Posiciones (fracción de la hero). Todas son fotos reales recortadas (prod-01 … prod-08).
@@ -89,13 +91,16 @@ export function createPizzas({ root, hero, protect, reduceMotion }) {
       const h = w / ar;
       const el = document.createElement('div');
       el.className = `pz pz--${s.layer}`;
-      el.style.cssText = `width:${w}px;height:${h}px;z-index:${L.z};--b:${L.blur}px;--sb:${L.shBlur}px;--sa:${L.shAlpha}`;
+      // ombra già sfocata (scripts/optimize-assets.mjs), con margine --pad intorno alla sagoma
+      const sh = meta(`${s.img}-sh`);
+      el.style.cssText = `width:${w}px;height:${h}px;z-index:${L.z};--sa:${L.shAlpha};--pad:${sh ? sh.pad : 0}`;
       const pick = w > 300 ? 640 : 320;
       const src = url(s.img, pick);
       const set = srcset(s.img);
       const imgTag = `<img src="${src}" srcset="${set}" sizes="${Math.round(w)}px" alt="" draggable="false" decoding="async">`;
       el.innerHTML =
-        `<div class="pz-sh">${imgTag}</div><div class="pz-body">${imgTag}</div>` +
+        `<div class="pz-sh">${sh ? `<img src="${url(`${s.img}-sh`, sh.widths[0])}" alt="" draggable="false" decoding="async">` : ''}</div>` +
+        `<div class="pz-body">${imgTag}</div>` +
         (L.steam && !reduceMotion ? '<span class="pz-steam"><i></i><i></i><i></i></span>' : '');
       root.appendChild(el);
       const seed = i * 1.618;
