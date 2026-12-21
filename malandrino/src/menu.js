@@ -1,7 +1,7 @@
 // Menú: pestañas Malandrinos / Delicias Dulces.
-// Móvil: una tarjeta por pantalla con swipe horizontal (scroll-snap nativo). Al deslizar,
-//   la foto y el personaje entran desde lados opuestos (transform ligado al scroll).
-// Escritorio: tarjetas de tres columnas (foto · texto · personaje) que entran con ScrollTrigger.
+// Móvil: las tarjetas van una tras otra en vertical (scroll normal); al aparecer, la foto y el
+//   personaje entran desde lados opuestos.
+// Escritorio: tarjetas de tres columnas (foto · texto · personaje) que entran igual con ScrollTrigger.
 
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -42,19 +42,12 @@ export function initMenu({ reduce }) {
   const tabs = [...document.querySelectorAll('#tabs [role="tab"]')];
   const ink = document.querySelector('.tab-ink');
   const track = document.getElementById('track');
-  const carousel = document.getElementById('carousel');
   const title = document.getElementById('cat-title');
   const note = document.getElementById('cat-note');
-  const nowEl = document.getElementById('pager-now');
-  const totalEl = document.getElementById('pager-total');
-  const [prevBtn, nextBtn] = document.querySelectorAll('.pager-btn');
-  const hint = document.getElementById('swipe-hint');
-  const isDesktop = () => matchMedia('(min-width: 960px)').matches;
 
   let current = 'malandrinos';
   let cards = [];
   let mm = null;
-  let enter = { v: 0 }; // entrada inicial del carrusel (1 → 0)
 
   function moveInk() {
     const btn = tabs.find((t) => t.dataset.cat === current);
@@ -76,10 +69,7 @@ export function initMenu({ reduce }) {
       char: el.querySelector('.card-char'),
       info: el.querySelector('.card-info'),
     }));
-    totalEl.textContent = pad(list.length);
     stampSeals();
-    carousel.scrollLeft = 0;
-    updateCarousel();
     setupMotion();
   }
 
@@ -106,89 +96,25 @@ export function initMenu({ reduce }) {
     seals.forEach((el) => stampIO.observe(el));
   }
 
-  /* ---------- móvil: transform ligado al scroll ---------- */
-
-  let raf = 0;
-  function updateCarousel() {
-    raf = 0;
-    if (isDesktop()) return;
-    const w = carousel.clientWidth || 1;
-    const pos = carousel.scrollLeft / w;
-    const idx = Math.round(pos);
-    nowEl.textContent = pad(Math.min(cards.length, idx + 1));
-    prevBtn.disabled = idx <= 0;
-    nextBtn.disabled = idx >= cards.length - 1;
-    if (pos > 0.05) hint.classList.add('hide');
-    for (let i = 0; i < cards.length; i++) {
-      const c = cards[i];
-      let p = i - pos + enter.v; // 0 = centrada; 1 = una a la derecha
-      if (reduce) p = 0;
-      if (Math.abs(p) > 1.6) continue;
-      const a = Math.abs(p);
-      // la foto llega desde un lado, el personaje desde el opuesto
-      c.photo.style.transform = `translate3d(${(p * 42).toFixed(2)}%,0,0) rotate(${(p * 9).toFixed(2)}deg)`;
-      c.photo.style.opacity = Math.max(0, 1 - a * 0.55).toFixed(3);
-      c.char.style.transform = `translate3d(${(-p * 78).toFixed(2)}%,${(a * 8).toFixed(2)}%,0) rotate(${(-p * 7).toFixed(2)}deg)`;
-      c.char.style.opacity = Math.max(0, 1 - a * 1.15).toFixed(3);
-      c.info.style.transform = `translate3d(${(p * 16).toFixed(2)}%,0,0)`;
-      c.info.style.opacity = Math.max(0, 1 - a * 0.9).toFixed(3);
-    }
-  }
-  carousel.addEventListener('scroll', () => raf || (raf = requestAnimationFrame(updateCarousel)), { passive: true });
-
-  const go = (dir) => {
-    const w = carousel.clientWidth;
-    const idx = Math.round(carousel.scrollLeft / w) + dir;
-    carousel.scrollTo({ left: Math.max(0, Math.min(cards.length - 1, idx)) * w, behavior: reduce ? 'auto' : 'smooth' });
-  };
-  prevBtn.addEventListener('click', () => go(-1));
-  nextBtn.addEventListener('click', () => go(1));
-  carousel.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') go(1);
-    if (e.key === 'ArrowLeft') go(-1);
-  });
-
-  /* ---------- animaciones por tamaño de pantalla ---------- */
-
-  function clearInline() {
-    for (const c of cards) for (const el of [c.photo, c.char, c.info]) el.style.cssText = '';
-  }
+  /* ---------- entradas al hacer scroll ---------- */
 
   function setupMotion() {
     mm?.revert();
+    if (reduce) return;
     mm = gsap.matchMedia();
     mm.add({ desktop: '(min-width: 960px)', mobile: '(max-width: 959px)' }, (ctx) => {
-      const { desktop } = ctx.conditions;
-      if (desktop) {
-        clearInline();
-        if (reduce) return;
-        for (const c of cards) {
-          const tl = gsap.timeline({ scrollTrigger: { trigger: c.el, start: 'top 82%', once: true } });
-          tl.from(c.photo, { x: -110, rotation: -14, autoAlpha: 0, duration: 1.1, ease: 'power3.out' })
-            .from(c.char, { x: 110, rotation: 8, autoAlpha: 0, duration: 1.1, ease: 'power3.out' }, 0.08)
-            .from(c.info.children, { y: 26, autoAlpha: 0, duration: 0.8, ease: 'power3.out', stagger: 0.07 }, 0.18);
-          // profundidad al hacer scroll: foto y personaje a distinta velocidad
-          gsap.fromTo(c.char, { y: 50 }, { y: -50, ease: 'none', scrollTrigger: { trigger: c.el, start: 'top bottom', end: 'bottom top', scrub: 0.6 } });
-          gsap.fromTo(c.photo.firstElementChild, { y: 24 }, { y: -24, ease: 'none', scrollTrigger: { trigger: c.el, start: 'top bottom', end: 'bottom top', scrub: 0.6 } });
-        }
-      } else {
-        clearInline();
-        updateCarousel();
-        if (reduce) return;
-        // entrada del carrusel cuando aparece en pantalla
-        enter.v = 0.9;
-        updateCarousel();
-        gsap.to(enter, {
-          v: 0,
-          duration: 1.3,
-          ease: 'power3.out',
-          onUpdate: updateCarousel,
-          scrollTrigger: { trigger: carousel, start: 'top 75%', once: true },
-        });
+      // en el teléfono, recorridos más cortos (la pantalla es estrecha)
+      const k = ctx.conditions.desktop ? 1 : 0.6;
+      for (const c of cards) {
+        const tl = gsap.timeline({ scrollTrigger: { trigger: c.el, start: 'top 82%', once: true } });
+        tl.from(c.photo, { x: -110 * k, rotation: -14 * k, autoAlpha: 0, duration: 1.1, ease: 'power3.out' })
+          .from(c.char, { x: 110 * k, rotation: 8 * k, autoAlpha: 0, duration: 1.1, ease: 'power3.out' }, 0.08)
+          .from(c.info.children, { y: 26 * k, autoAlpha: 0, duration: 0.8, ease: 'power3.out', stagger: 0.07 }, 0.18);
+        // profundidad al hacer scroll: foto y personaje a distinta velocidad
+        const scrub = { trigger: c.el, start: 'top bottom', end: 'bottom top', scrub: 0.6 };
+        gsap.fromTo(c.char, { y: 50 * k }, { y: -50 * k, ease: 'none', scrollTrigger: scrub });
+        gsap.fromTo(c.photo.firstElementChild, { y: 24 * k }, { y: -24 * k, ease: 'none', scrollTrigger: { ...scrub } });
       }
-      return () => {
-        enter.v = 0;
-      };
     });
     ScrollTrigger.refresh();
   }
@@ -208,9 +134,10 @@ export function initMenu({ reduce }) {
       ease: 'power2.in',
       onComplete: () => {
         render();
-        // en escritorio, volver al inicio de la lista
-        const menuTop = document.getElementById('cat-head').getBoundingClientRect().top;
-        if (menuTop < 0) document.getElementById('cat-head').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        // volver al inicio de la lista (medido sin el desplazamiento de la animación)
+        const head = document.getElementById('cat-head');
+        gsap.set([track, head], { y: 0 });
+        if (head.getBoundingClientRect().top < 0) head.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
         gsap.fromTo([track, '#cat-head'], { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: reduce ? 0 : 0.5, ease: 'power3.out', clearProps: 'transform' });
       },
     });
@@ -225,10 +152,7 @@ export function initMenu({ reduce }) {
     }),
   );
 
-  window.addEventListener('resize', () => {
-    moveInk();
-    updateCarousel();
-  });
+  window.addEventListener('resize', moveInk);
   document.fonts?.ready.then(moveInk);
 
   render();

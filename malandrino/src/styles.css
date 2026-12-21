@@ -615,6 +615,8 @@ section[id] {
 .cat-head {
   text-align: center;
   padding: 18px 20px 4px;
+  /* al cambiar de pestaña se vuelve aquí: queda debajo de la barra y de las pestañas fijas */
+  scroll-margin-top: calc(var(--topbar-h) + var(--safe-t) + 64px);
 }
 .cat-title {
   margin: 0;
@@ -631,43 +633,54 @@ section[id] {
   display: none;
 }
 
-/* Carrusel (móvil): una tarjeta por pantalla, swipe horizontal con snap. */
+/* Lista de platos: en el teléfono, una tarjeta tras otra en vertical (scroll normal).
+   overflow-x: clip corta lo que entra desde los lados sin crear un área de scroll
+   (si no, el teléfono haría zoom hacia afuera y las pestañas dejarían de quedarse fijas). */
 .carousel {
   position: relative;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  touch-action: pan-x pan-y;
+  overflow-x: clip;
 }
-.carousel::-webkit-scrollbar {
-  display: none;
+@supports not (overflow-x: clip) {
+  .carousel {
+    overflow-x: hidden;
+  }
 }
 .track {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
+  flex-direction: column;
 }
 
 .card {
   position: relative;
-  flex: 0 0 100%;
-  width: 100%;
-  scroll-snap-align: center;
-  scroll-snap-stop: always;
-  padding: 18px calc(22px + var(--safe-r)) 8px calc(22px + var(--safe-l));
+  padding: 40px calc(22px + var(--safe-r)) 34px calc(22px + var(--safe-l));
   display: grid;
   grid-template-columns: 1fr;
   grid-template-areas: 'visual' 'info';
 }
+.card:first-child {
+  padding-top: 16px;
+}
+/* entre plato y plato, un filete con el ornamento: como una carta impresa */
+.card + .card::before {
+  content: '';
+  position: absolute;
+  left: calc(22px + var(--safe-l));
+  right: calc(22px + var(--safe-r));
+  top: -10px;
+  height: 20px;
+  background:
+    linear-gradient(rgba(153, 77, 56, 0.22), rgba(153, 77, 56, 0.22)) left center / calc(50% - 104px) 1px no-repeat,
+    linear-gradient(rgba(153, 77, 56, 0.22), rgba(153, 77, 56, 0.22)) right center / calc(50% - 104px) 1px no-repeat,
+    var(--orn) center / 184px 20px no-repeat;
+}
 .card-visual {
   grid-area: visual;
   position: relative;
-  height: min(76vw, 36svh);
-  min-height: 210px;
+  height: min(80vw, 400px);
+  min-height: 230px;
 }
 .card-photo {
   position: absolute;
@@ -776,7 +789,6 @@ section[id] {
 .card-info {
   grid-area: info;
   padding-top: 18px;
-  will-change: transform;
 }
 .card-meta {
   margin: 0 0 2px;
@@ -839,66 +851,6 @@ section[id] {
   margin-right: 1px;
   vertical-align: 0.5em;
 }
-.pager {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: 18px 20px 0;
-}
-.pager-btn {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(138, 46, 36, 0.4);
-  display: grid;
-  place-items: center;
-  color: var(--bordeaux);
-  transition: opacity 0.3s, transform 0.25s var(--ease);
-}
-.pager-btn:active {
-  transform: scale(0.92);
-}
-.pager-btn[disabled] {
-  opacity: 0.3;
-}
-.pager-btn svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.pager-count {
-  margin: 0;
-  min-width: 70px;
-  text-align: center;
-  font: 600 0.78rem/1 var(--font-sans);
-  letter-spacing: 0.18em;
-  color: var(--bordeaux);
-}
-.pager-count b {
-  font-size: 1.05rem;
-}
-.swipe-hint {
-  position: absolute;
-  left: 50%;
-  top: -6px;
-  margin: 0;
-  transform: translateX(-50%);
-  font: italic 400 0.8rem/1 var(--font-sans);
-  color: var(--bordeaux);
-  opacity: 0.75;
-  transition: opacity 0.5s;
-  white-space: nowrap;
-}
-.swipe-hint.hide {
-  opacity: 0;
-}
-
 /* ============================================================
    3 · ORDENA
    ============================================================ */
@@ -1304,23 +1256,9 @@ section[id] {
    ============================================================ */
 
 @media (max-height: 720px) and (max-width: 959px) {
-  .card-visual {
-    height: min(72vw, 32svh);
-    min-height: 190px;
-  }
   .wa-bar {
     min-height: 54px;
     bottom: calc(8px + var(--safe-b));
-  }
-  .card-name {
-    font-size: clamp(2.4rem, 11vw, 3rem);
-  }
-  .card-ing {
-    font-size: 0.88rem;
-    line-height: 1.45;
-  }
-  .card-buy {
-    margin-top: 10px;
   }
 }
 @media (max-height: 640px) and (max-width: 959px) {
@@ -2032,18 +1970,14 @@ html:not(.has-cart) .cart-clear {
   .cat-head {
     padding-bottom: 24px;
   }
-  .carousel {
-    overflow: visible;
-    scroll-snap-type: none;
-  }
   .track {
-    flex-direction: column;
     gap: 40px;
     max-width: 1240px;
     margin: 0 auto;
     padding: 0 40px;
   }
-  .card {
+  .card,
+  .card:first-child {
     padding: 56px 0;
     grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.25fr) minmax(0, 0.72fr);
     grid-template-areas: 'photo info char';
@@ -2052,12 +1986,9 @@ html:not(.has-cart) .cart-clear {
   }
   /* entre plato y plato, un filete con el ornamento: como una carta impresa */
   .card + .card::before {
-    content: '';
-    position: absolute;
     left: 12%;
     right: 12%;
     top: -20px;
-    height: 20px;
     background:
       linear-gradient(rgba(153, 77, 56, 0.22), rgba(153, 77, 56, 0.22)) left center / calc(50% - 110px) 1px no-repeat,
       linear-gradient(rgba(153, 77, 56, 0.22), rgba(153, 77, 56, 0.22)) right center / calc(50% - 110px) 1px no-repeat,
@@ -2145,9 +2076,6 @@ html:not(.has-cart) .cart-clear {
   }
   .cart-foot {
     padding: 16px 30px 24px;
-  }
-  .pager {
-    display: none;
   }
 
   .ordena {
