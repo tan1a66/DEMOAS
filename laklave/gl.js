@@ -860,7 +860,8 @@
     U.uTime.value = time;
 
     // camera: lo scroll la porta avanti nel bosco
-    cam.intro = reduced ? (entered ? 1 : 0) : damp(cam.intro, entered ? 1 : 0, 1.4, dt);
+    // ingresso: nello splash lo sguardo sale verso le chiome, entrando scende nel corridoio
+    cam.intro = reduced ? (entered ? 1 : 0) : damp(cam.intro, entered ? 1 : 0, 1.1, dt);
     var targetZ = Z0 + (Z1 - Z0) * p + (1 - cam.intro) * 3.5;
     cam.z = reduced ? targetZ : damp(cam.z, targetZ, 3.0, dt);
     cam.mx = damp(cam.mx, mx, 2.5, dt);
@@ -873,7 +874,8 @@
     var cx = Math.sin(cam.z * 0.085) * 0.45 + cam.mx * 0.4;
     var cy = 1.7 + Math.sin(cam.z * 0.13) * 0.12 - cam.my * 0.2;
     camera.position.set(cx, cy, cam.z);
-    lookAt.set(cx * 0.35 + cam.mx * 0.9, cy + 0.6 - cam.my * 0.45, cam.z - 9);
+    var rise = (1 - cam.intro) * (1 - cam.intro);
+    lookAt.set(cx * 0.35 + cam.mx * 0.9, cy + 0.6 - cam.my * 0.45 + rise * 2.6, cam.z - 9);
     camera.lookAt(lookAt);
 
     // colori del cielo e luce della sezione

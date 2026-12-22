@@ -80,10 +80,18 @@ Oggi (21 dicembre 2026) quella data è passata. Conviene aggiornarla
 - **Colori del cielo per sezione:** `PALETTES` (centro, bordi, notte 0–1).
 - **Testi ES/EN:** `I18N.es` e `I18N.en`. La lingua scelta resta salvata
   nel browser.
+- **Invito finale "¿Bailamos?" nel footer:** chiavi `cta.*` in `I18N`.
 - **Quantità di bambù e lucciole:** oggetto `Q` all'inizio di `gl.js`
   (valori separati per desktop e telefono).
 
 ## Note tecniche
+
+- Le anteprime per i social (Open Graph) e i dati per Google (JSON-LD) in testa
+  a `index.html` danno per scontato che il sito stia su `https://laklave.com/`.
+  Se l'indirizzo cambia, aggiornali lì.
+- I blocchi entrano con un'animazione quando arrivano nella finestra
+  (attributi `data-stagger` e classe `rv`). Senza JavaScript o con il
+  movimento ridotto si vedono subito, senza animazione.
 
 - Le richieste del modulo restano solo nel browser di chi le compila, nella
   lista "Tus solicitudes". Il sito non ha un server: la prenotazione arriva

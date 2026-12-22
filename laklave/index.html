@@ -7,6 +7,32 @@
 <meta name="description" content="Escuela de baile y movimiento en Mérida, Yucatán, especializada en ritmos cubanos: salsa, reparto, bachata y cumbia para todos los niveles.">
 <meta name="theme-color" content="#e38a37">
 <link rel="icon" href="logo.webp" type="image/webp">
+<link rel="canonical" href="https://laklave.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="La Klave Dance">
+<meta property="og:title" content="La Klave Dance · Baila · Conecta · Vive">
+<meta property="og:description" content="Escuela de ritmos cubanos en Mérida, Yucatán: salsa, reparto, bachata y cumbia para todos los niveles.">
+<meta property="og:url" content="https://laklave.com/">
+<meta property="og:image" content="https://laklave.com/grupo.jpg">
+<meta property="og:image:width" content="1800">
+<meta property="og:image:height" content="1200">
+<meta property="og:locale" content="es_MX">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  "name": "La Klave Dance",
+  "slogan": "Baila · Conecta · Vive",
+  "description": "Escuela de baile y movimiento en Mérida, especializada en ritmos cubanos: salsa, reparto, bachata y cumbia para todos los niveles.",
+  "url": "https://laklave.com/",
+  "logo": "https://laklave.com/logo.webp",
+  "image": "https://laklave.com/grupo.jpg",
+  "address": { "@type": "PostalAddress", "addressLocality": "Mérida", "addressRegion": "Yucatán", "addressCountry": "MX" },
+  "sameAs": ["https://www.instagram.com/laklavedance_/"]
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -206,7 +232,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
   backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3);
   transition: background .6s, color .6s, opacity 1.2s var(--ease) .25s;
 }
+.bar::before { /* avanzamento: la luce scorre lungo il bambù */
+  content: ''; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, rgba(255, 200, 90, 0) 0%, rgba(255, 214, 120, .5) 82%, rgba(255, 250, 225, .95) 100%);
+  mix-blend-mode: screen; transform-origin: left center; transform: scaleX(var(--prog, 0));
+}
 .bar::after { content: ''; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px; background: #c2a94a var(--bb) left center / auto 100% repeat-x; box-shadow: 0 6px 10px -4px rgba(40, 20, 0, .35); }
+.skip {
+  position: absolute; left: 14px; top: -80px; z-index: 5; padding: 12px 18px; border-radius: 999px;
+  background: var(--ink); color: var(--cream); font-weight: 600; text-decoration: none; transition: top .25s var(--ease);
+}
+.skip:focus { top: 12px; }
 .bar-in { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px; padding: 12px 22px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
 .brand img { width: 46px; height: 46px; filter: drop-shadow(0 3px 5px rgba(60, 20, 4, .35)); }
@@ -260,7 +296,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .hero-text { position: relative; isolation: isolate; }
 .hero-text::before { content: ''; position: absolute; inset: -80px -120px -60px -140px; z-index: -1; background: radial-gradient(closest-side, rgba(255, 244, 222, .8), rgba(255, 244, 222, 0)); pointer-events: none; }
 .hero-title { margin: 6px 0 22px; font: 400 clamp(76px, 9.4vw, 156px)/.84 var(--f-title); letter-spacing: .005em; text-shadow: 0 0 30px rgba(255, 244, 222, .9); }
-.hero-title .w { display: block; }
+.hero-title .w { display: block; transform-origin: 0 100%; }
 #home-title:focus { outline: none; }
 .hero-title .w1 { color: var(--c-sb); }
 .hero-title .w2 { color: #c95a0d; padding-left: .45em; }
@@ -333,7 +369,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @keyframes marquee { to { transform: translateX(-50%); } }
 
 /* --- Cursos ------------------------------------------------------------------- */
-.courses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; perspective: 1400px; }
+.courses { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; perspective: 1400px; }
 .course {
   --c: var(--c-sb);
   position: relative; display: flex; flex-direction: column; border-radius: 20px; background: var(--paper);
@@ -349,7 +385,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .course.tilting .body { transform: translateZ(12px); }
 .course .band::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .07) 0 12px, rgba(255, 255, 255, 0) 12px 26px); }
 .course .band::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 7px; background: #c2a94a var(--bb) left center / auto 100% repeat-x; opacity: .95; }
-.course h3 { position: relative; margin: 0; font: 400 38px/.95 var(--f-title); letter-spacing: .02em; text-shadow: 0 2px 0 rgba(0, 0, 0, .18); }
+.course h3 { position: relative; margin: 0; padding-right: 34px; font: 400 38px/.95 var(--f-title); letter-spacing: .02em; text-shadow: 0 2px 0 rgba(0, 0, 0, .18); }
 .course .num { position: absolute; right: 18px; top: 14px; font: 400 18px/1 var(--f-title); letter-spacing: .1em; opacity: .75; }
 .course .body { display: flex; flex-direction: column; flex: 1; padding: 18px 22px 22px; transition: transform .6s var(--ease); }
 .course .sub { margin: 0 0 8px; font-weight: 700; font-size: 15px; letter-spacing: .02em; color: var(--c); color: color-mix(in srgb, var(--c) 78%, #2a1608); }
@@ -357,6 +393,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .course .times { list-style: none; margin: 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .course .times li { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
 .course .times li::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--c); transform: rotate(45deg); }
+.c-dots { display: none; justify-content: center; gap: 8px; margin-top: 4px; }
+.c-dots button {
+  width: 9px; height: 9px; padding: 0; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--c); opacity: .35; transition: width .35s var(--ease), opacity .35s;
+}
+.c-dots button.on { width: 28px; opacity: 1; }
 .course .btn { margin-top: auto; align-self: flex-start; padding: 12px 22px; font-size: 15px; }
 
 /* --- Horario ------------------------------------------------------------------- */
@@ -496,6 +538,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* --- Footer ------------------------------------------------------------------------ */
 .foot { padding: 110px 0 calc(60px + env(safe-area-inset-bottom)); }
+.foot-cta { position: relative; text-align: center; padding-bottom: 96px; margin-bottom: 84px; }
+.foot-cta::after { /* canna di bambù che separa l'invito dai contatti */
+  content: ''; position: absolute; left: 50%; bottom: 0; width: min(620px, 82%); height: 12px; translate: -50% 0; border-radius: 8px;
+  background: #c2a94a var(--bb) left center / auto 100% repeat-x; box-shadow: 0 8px 16px -8px rgba(0, 0, 0, .7);
+}
+.foot-cta .kicker { color: var(--gold); }
+.cta-title {
+  margin: 4px 0 10px; font: 400 clamp(92px, 15vw, 220px)/.86 var(--f-title); letter-spacing: .01em; color: var(--gold);
+  text-shadow: 0 0 60px rgba(255, 180, 80, .35), 0 6px 0 rgba(70, 22, 8, .55), 0 2px 24px rgba(14, 4, 20, .8);
+}
+.cta-text { margin: 0 auto 30px; max-width: 44ch; font-size: clamp(17px, 1.5vw, 21px); }
+.cta-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .foot-grid { display: grid; grid-template-columns: 1fr 360px; gap: 40px; align-items: center; }
 .foot-brand { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
 .foot-name { display: flex; align-items: center; gap: 14px; }
@@ -560,6 +614,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .courses { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px; margin: 0 -16px; padding: 6px 16px 26px; scrollbar-width: none; perspective: none; }
   .courses::-webkit-scrollbar { display: none; }
   .course { flex: 0 0 84%; scroll-snap-align: center; }
+  .c-dots { display: flex; }
+  .course h3 { font-size: 34px; }
   #horario .sec-head { max-width: 64%; }
   .clave-slot { top: -10px; width: 42%; height: 140px; right: -6px; }
   .hgrid { grid-template-columns: 46px repeat(5, 1fr); gap: 5px; }
@@ -576,16 +632,57 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .marquee { height: 70px; }
   .marquee-track span { font-size: 38px; }
   .foot-name strong { font-size: 38px; }
+  .foot-cta { padding-bottom: 72px; margin-bottom: 64px; }
+  .cta-title { font-size: 19vw; }
+  .cta-btns .btn-xl { padding: 17px 26px; font-size: 17px; }
 }
 
 @media (max-width: 370px) {
   .brand span { display: none; }
 }
 
+/* --- Entrate: ogni blocco compare quando arriva nella finestra --------------------
+   Attive solo con JavaScript, IntersectionObserver e senza movimento ridotto (classe .rv-on).
+   Si animano translate/scale/rotate: non toccano i transform di inclinazione e bottoni magnetici. */
+@keyframes rvUp { from { opacity: 0; translate: 0 34px; } to { opacity: 1; translate: none; } }
+@keyframes rvWord { from { opacity: 0; translate: 0 .42em; filter: blur(6px); } to { opacity: 1; translate: none; filter: none; } }
+@keyframes rvLine { from { opacity: 0; translate: 0 .5em; rotate: 5deg; filter: blur(10px); } to { opacity: 1; translate: none; rotate: none; filter: none; } }
+@keyframes rvGrow { from { opacity: 0; scale: 0 1; } to { opacity: 1; scale: 1 1; } }
+@keyframes rvSlide { from { opacity: 0; translate: 80px 10px; scale: .95; } to { opacity: 1; translate: none; scale: 1; } }
+@keyframes rvPop { 0% { opacity: 0; scale: .3; } 65% { opacity: 1; scale: 1.1; } 100% { opacity: 1; scale: 1; } }
+@keyframes rvDrop { 0% { opacity: 0; translate: 0 -40px; rotate: -9deg; } 70% { opacity: 1; translate: 0 4px; rotate: 1deg; } 100% { opacity: 1; translate: none; rotate: none; } }
+
+.rv-on .rv, .rv-on [data-stagger] > * { opacity: 0; }
+.rv-on .rv.in { animation: rvUp .9s var(--ease) var(--rd, 0s) both; }
+.rv-on [data-stagger].in > * { animation: rvUp .8s var(--ease) both; animation-delay: calc(var(--rd, 0s) + var(--i, 0) * var(--step, 80ms)); }
+.rv-on .rv.done, .rv-on [data-stagger].done > * { opacity: 1; animation: none; }
+.rv-on .rail.rv.in { animation-name: rvGrow; }
+/* titoli di sezione: parola per parola */
+.h2 .wd { display: inline-block; }
+.rv-on .sec-head > .h2 { opacity: 1; }
+.rv-on .sec-head.in > .h2 { animation: none; }
+.rv-on .sec-head .wd { opacity: 0; }
+.rv-on .sec-head.in .wd { animation: rvWord .9s var(--ease) both; animation-delay: calc(var(--rd, 0s) + var(--i, 0) * var(--step, 80ms) + var(--w, 0) * 80ms); }
+.rv-on .sec-head.done .wd { opacity: 1; animation: none; }
+.rv-on .sec-head.in > .listello { animation-name: rvGrow; transform-origin: left center; }
+/* home: si compone dopo l'ingresso */
+.rv-on .hero-text > .hero-title { opacity: 1; }
+.rv-on .hero-text.in > .hero-title { animation: none; }
+.rv-on .hero-title .w { opacity: 0; }
+.rv-on .hero-text.in .hero-title .w { animation: rvLine 1s var(--ease) both; animation-delay: calc(var(--rd, 0s) + var(--i, 0) * var(--step, 80ms) + var(--w, 0) * 140ms); }
+.rv-on .hero-text.done .hero-title .w { opacity: 1; animation: none; }
+.rv-on .hero-text.in > .box-2026 { animation-name: rvDrop; animation-duration: 1s; }
+.rv-on .hero-photo.in { animation-name: rvSlide; animation-duration: 1.2s; }
+.rv-on .hero-photo .sticker, .rv-on .hero-photo .photo-tag { opacity: 0; }
+.rv-on .hero-photo.in .sticker { animation: rvPop .8s var(--ease) calc(var(--rd, 0s) + .75s) both; }
+.rv-on .hero-photo.in .photo-tag { animation: rvPop .7s var(--ease) calc(var(--rd, 0s) + .95s) both; }
+.rv-on .hero-photo.done .sticker, .rv-on .hero-photo.done .photo-tag { opacity: 1; animation: none; }
+
 /* --- Movimento ridotto ------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+  .rv-on .rv, .rv-on [data-stagger] > *, .rv-on .wd, .rv-on .hero-title .w, .rv-on .sticker, .rv-on .photo-tag { opacity: 1 !important; }
 }
 </style>
 <noscript><style>.splash { display: none; } html.is-splash { overflow: auto; } .is-splash .bar, .is-splash main, .is-splash footer { opacity: 1; visibility: visible; }</style></noscript>
@@ -633,6 +730,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 <!-- ============================ BARRA ============================ -->
 <header class="bar" id="bar">
   <div class="bar-in">
+    <a class="skip" href="#main" data-i18n="skip">Saltar al contenido</a>
     <a class="brand" href="#inicio" data-i18n-aria="bar.home" aria-label="La Klave Dance, inicio">
       <img src="logo.webp" width="46" height="46" alt="">
       <span>La Klave Dance</span>
@@ -664,12 +762,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
   <!-- ============================ HOME ============================ -->
   <section class="sec" id="inicio" data-theme="light" aria-labelledby="home-title">
     <div class="wrap hero">
-      <div class="hero-text">
+      <div class="hero-text" data-stagger style="--step:110ms; --rd:.35s">
         <p class="kicker halo" data-i18n="home.kicker">Escuela de baile · Mérida, Yucatán</p>
         <h1 class="hero-title" id="home-title" tabindex="-1">
-          <span class="w w1"><span data-i18n="home.t1">Baila</span><span class="p">,</span></span>
-          <span class="w w2"><span data-i18n="home.t2">conecta</span><span class="p">,</span></span>
-          <span class="w w3" data-i18n="home.t3">vive</span>
+          <span class="w w1" style="--w:0"><span data-i18n="home.t1">Baila</span><span class="p">,</span></span>
+          <span class="w w2" style="--w:1"><span data-i18n="home.t2">conecta</span><span class="p">,</span></span>
+          <span class="w w3" style="--w:2" data-i18n="home.t3">vive</span>
         </h1>
         <p class="lead" data-i18n="home.lead">Escuela de baile y movimiento en Mérida, especializada en ritmos cubanos: salsa, reparto, bachata y cumbia para todos los niveles.</p>
         <div class="box-2026 wood-d">
@@ -686,7 +784,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
           <p class="hint" data-i18n="home.claveHint">Activa la música y sigue el ritmo</p>
         </div>
       </div>
-      <div class="hero-photo">
+      <div class="hero-photo rv" style="--rd:.55s">
         <div class="frame wood-l tilt">
           <img src="grupo.jpg" width="1800" height="1200" alt="El grupo de La Klave Dance en el salón de Mérida" data-i18n-alt="home.photoAlt">
           <span class="glare" aria-hidden="true"></span>
@@ -695,7 +793,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
         </div>
       </div>
     </div>
-    <div class="marquee wood-l" aria-hidden="true">
+    <div class="marquee wood-l rv" style="--rd:1s" aria-hidden="true">
       <div class="marquee-track" id="marquee-track"></div>
     </div>
   </section>
@@ -703,21 +801,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
   <!-- ============================ CURSOS ============================ -->
   <section class="sec" id="cursos" data-theme="light" aria-labelledby="cursos-title">
     <div class="wrap">
-      <div class="sec-head">
+      <div class="sec-head" data-stagger style="--step:90ms">
         <p class="kicker" data-i18n="cursos.kicker">Cursos</p>
         <h2 class="h2" id="cursos-title" data-i18n="cursos.title">Encuentra tu ritmo</h2>
         <span class="listello bamboo" aria-hidden="true"></span>
         <p data-i18n="cursos.intro">Seis caminos para entrar a la música cubana, del primer paso a la pista.</p>
       </div>
-      <div class="rail bamboo" aria-hidden="true"></div>
-      <div class="courses" id="courses"></div>
+      <div class="rail bamboo rv" style="--rd:.25s" aria-hidden="true"></div>
+      <div class="courses" id="courses" data-stagger style="--step:90ms; --rd:.15s"></div>
+      <div class="c-dots" id="c-dots" aria-hidden="true"></div>
     </div>
   </section>
 
   <!-- ============================ HORARIO ============================ -->
   <section class="sec" id="horario" data-theme="dark" aria-labelledby="horario-title">
     <div class="wrap">
-      <div class="sec-head">
+      <div class="sec-head" data-stagger style="--step:90ms">
         <p class="kicker" data-i18n="horario.kicker">Horario</p>
         <h2 class="h2" id="horario-title" data-i18n="horario.title">Tu semana en La Klave</h2>
         <span class="listello bamboo" aria-hidden="true"></span>
@@ -725,39 +824,39 @@ button, input, select, textarea { font: inherit; color: inherit; }
       </div>
       <div class="clave-slot" id="clave-slot" aria-hidden="true"></div>
       <div class="horario-wrap">
-        <div class="hgrid" id="hgrid"></div>
-        <div class="sab" id="sab"></div>
+        <div class="hgrid" id="hgrid" data-stagger style="--step:24ms; --rd:.1s"></div>
+        <div class="sab" id="sab" data-stagger style="--step:90ms; --rd:.35s"></div>
       </div>
-      <p class="h-hint halo" data-i18n="horario.hint">Toca una clase para reservarla.</p>
+      <p class="h-hint halo rv" style="--rd:.6s" data-i18n="horario.hint">Toca una clase para reservarla.</p>
     </div>
   </section>
 
   <!-- ============================ PRECIOS ============================ -->
   <section class="sec" id="precios" data-theme="light" aria-labelledby="precios-title">
     <div class="wrap">
-      <div class="sec-head">
+      <div class="sec-head" data-stagger style="--step:90ms">
         <p class="kicker" data-i18n="precios.kicker">Precios · MXN</p>
         <h2 class="h2" id="precios-title" data-i18n="precios.title">Elige tu plan</h2>
         <span class="listello bamboo" aria-hidden="true"></span>
         <p data-i18n="precios.intro">Una carta sencilla, como la de tu café favorito.</p>
       </div>
-      <div class="rail bamboo" aria-hidden="true"></div>
-      <div class="menu" id="menu"></div>
-      <p class="p-hint halo" data-i18n="precios.hint">Toca un precio para elegirlo en tu reserva.</p>
+      <div class="rail bamboo rv" style="--rd:.25s" aria-hidden="true"></div>
+      <div class="menu" id="menu" data-stagger style="--step:160ms; --rd:.15s"></div>
+      <p class="p-hint halo rv" style="--rd:.5s" data-i18n="precios.hint">Toca un precio para elegirlo en tu reserva.</p>
     </div>
   </section>
 
   <!-- ============================ RESERVAS ============================ -->
   <section class="sec" id="reservas" data-theme="light" aria-labelledby="reservas-title">
     <div class="wrap">
-      <div class="sec-head">
+      <div class="sec-head" data-stagger style="--step:90ms">
         <p class="kicker" data-i18n="reservas.kicker">Reservas</p>
         <h2 class="h2" id="reservas-title" data-i18n="reservas.title">Aparta tu lugar</h2>
         <span class="listello bamboo" aria-hidden="true"></span>
         <p data-i18n="reservas.intro">Llena el formulario y envíanos tu reserva por WhatsApp. Te respondemos para confirmar.</p>
       </div>
-      <div class="rail bamboo" aria-hidden="true"></div>
-      <div class="booking">
+      <div class="rail bamboo rv" style="--rd:.25s" aria-hidden="true"></div>
+      <div class="booking" data-stagger style="--step:150ms; --rd:.15s">
         <form class="form" id="form" novalidate>
           <div class="row2">
             <label class="field"><span data-i18n="f.name">Nombre</span>
@@ -808,12 +907,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
   <!-- ============================ HISTORIA ============================ -->
   <section class="sec" id="historia" data-theme="dark" aria-labelledby="historia-title">
     <div class="wrap">
-      <div class="sec-head">
+      <div class="sec-head" data-stagger style="--step:90ms">
         <p class="kicker" data-i18n="historia.kicker">Nuestra historia</p>
         <h2 class="h2" id="historia-title" data-i18n="historia.title">Así empieza La Klave</h2>
         <span class="listello bamboo" aria-hidden="true"></span>
       </div>
-      <div class="hist">
+      <div class="hist" data-stagger style="--step:130ms; --rd:.1s">
         <figure class="big">
           <div class="frame wood-l tilt">
             <img src="grupo.jpg" width="1800" height="1200" loading="lazy" alt="El grupo de La Klave Dance" data-i18n-alt="historia.alt1">
@@ -843,7 +942,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 <!-- ============================ FOOTER ============================ -->
 <footer class="sec foot" id="contacto" data-theme="dark">
-  <div class="wrap foot-grid">
+  <div class="wrap foot-cta" data-stagger style="--step:110ms">
+    <p class="kicker" data-i18n="cta.kicker">Tu primera clase</p>
+    <h2 class="cta-title" id="cta-title" data-i18n="cta.title">¿Bailamos?</h2>
+    <p class="cta-text halo" data-i18n="cta.text">Ven a probar una clase en Mérida. Nosotros ponemos la música; tú, las ganas.</p>
+    <div class="cta-btns">
+      <a class="btn btn-xl wood-d mag" href="#reservas" data-i18n="cta.book">Reserva tu clase</a>
+      <a class="btn btn-xl btn-wa mag" id="wa-foot" href="https://wa.me/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg><span data-i18n="cta.wa">Escríbenos</span></a>
+    </div>
+  </div>
+  <div class="wrap foot-grid" data-stagger style="--step:140ms">
     <div class="foot-brand halo">
       <div class="foot-name">
         <img src="logo.webp" width="64" height="64" alt="" loading="lazy">
@@ -1047,7 +1155,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
       'historia.boxTitle': 'Cómo empezó',
       'historia.boxText': 'Aquí irá la historia de la escuela: quién la fundó, cómo nació el amor por los ritmos cubanos y qué se vive en cada clase. Estamos preparando este texto con el equipo de La Klave.',
       'historia.boxTag': 'Texto provisional',
-      'foot.city': 'Mérida, Yucatán', 'foot.slogan': 'Baila · Conecta · Vive'
+      'foot.city': 'Mérida, Yucatán', 'foot.slogan': 'Baila · Conecta · Vive',
+      'skip': 'Saltar al contenido',
+      'cta.kicker': 'Tu primera clase', 'cta.title': '¿Bailamos?',
+      'cta.text': 'Ven a probar una clase en Mérida. Nosotros ponemos la música; tú, las ganas.',
+      'cta.book': 'Reserva tu clase', 'cta.wa': 'Escríbenos'
     },
     en: {
       'meta.title': 'La Klave Dance · Cuban rhythms dance school in Mérida',
@@ -1095,7 +1207,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
       'historia.boxTitle': 'How it started',
       'historia.boxText': 'This is where the story of the school will go: who founded it, how the love for Cuban rhythms began and what every class feels like. We are preparing this text with the La Klave team.',
       'historia.boxTag': 'Placeholder text',
-      'foot.city': 'Mérida, Yucatán', 'foot.slogan': 'Baila · Conecta · Vive'
+      'foot.city': 'Mérida, Yucatán', 'foot.slogan': 'Baila · Conecta · Vive',
+      'skip': 'Skip to content',
+      'cta.kicker': 'Your first class', 'cta.title': 'Shall we dance?',
+      'cta.text': 'Come and try a class in Mérida. We bring the music; you bring the spark.',
+      'cta.book': 'Book your class', 'cta.wa': 'Message us'
     }
   };
 
@@ -1400,17 +1516,25 @@ button, input, select, textarea { font: inherit; color: inherit; }
   /* ==========================================================================
      Lingua
      ========================================================================== */
+  // i titoli di sezione entrano una parola alla volta
+  function splitWords(el) {
+    el.innerHTML = el.textContent.trim().split(/\s+/).map(function (w, i) {
+      return '<span class="wd" style="--w:' + i + '">' + esc(w) + '</span>';
+    }).join(' ');
+  }
   function applyLang(next) {
     lang = next;
     store.set(LS_LANG, lang);
     html.lang = lang;
     document.title = t('meta.title');
     $$('[data-i18n]').forEach(function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
+    $$('.sec-head > .h2').forEach(splitWords);
     $$('[data-i18n-alt]').forEach(function (el) { el.alt = t(el.getAttribute('data-i18n-alt')); });
     $$('[data-i18n-ph]').forEach(function (el) { el.placeholder = t(el.getAttribute('data-i18n-ph')); });
     $$('[data-i18n-aria]').forEach(function (el) { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria'))); });
     $$('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lang') === lang ? 'true' : 'false'); });
     $('#wa-top').href = waLink(t('wa.hello'));
+    $('#wa-foot').href = waLink(t('wa.hello'));
     renderCourses(); renderGrid(); renderPrices(); renderFormOptions(); renderRequests();
     $$('.err', form).forEach(function (em) { if (em.textContent) { var n = em.getAttribute('data-err'); setErr(n, 'err.' + n); } });
     if (lastRequest && !$('#result').hidden) $('#result-wa').href = waLink(bookingMessage(lastRequest));
@@ -1615,7 +1739,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
           lit = ev.s32 / 2;
           cells[lit].classList.add('now');
         }
-        if (ev.clave && window.klaveHit) window.klaveHit();
+        if (ev.clave) { if (window.klaveHit) window.klaveHit(); beat(); }
       }
     }
     btn.addEventListener('click', function () { playing ? stop() : start(); });
@@ -1650,6 +1774,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     var max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     var p = Math.min(1, Math.max(0, window.scrollY / max));
     S.progress = p;
+    bar.style.setProperty('--prog', p.toFixed(4));
     // il punto di lettura scende dall'alto al fondo della finestra: così anche il footer arriva alla sua luce
     var anchor = window.scrollY + window.innerHeight * (0.25 + 0.75 * p);
     var i = 0;
@@ -1743,6 +1868,69 @@ button, input, select, textarea { font: inherit; color: inherit; }
   html.addEventListener('mouseenter', function () { if (cursor) cursor.classList.remove('hide'); });
 
   /* ==========================================================================
+     Entrate: i blocchi compaiono quando arrivano nella finestra
+     ========================================================================== */
+  var Reveal = (function () {
+    var on = 'IntersectionObserver' in window && !RM.matches, io = null;
+    if (on) html.classList.add('rv-on');
+    function show(el) {
+      if (el.classList.contains('in')) return;
+      if (el.hasAttribute('data-stagger')) {
+        Array.prototype.forEach.call(el.children, function (c, i) { c.style.setProperty('--i', i); });
+      }
+      el.classList.add('in');
+      // ad animazione finita il blocco resta fermo: i contenuti ridisegnati (cambio lingua) compaiono subito
+      setTimeout(function () { el.classList.add('done'); }, 3200);
+    }
+    function start() {
+      if (!on) return;
+      var hero = $$('#inicio .rv, #inicio [data-stagger]');
+      hero.forEach(show);
+      io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { if (en.isIntersecting) { show(en.target); io.unobserve(en.target); } });
+      }, { rootMargin: '0px 0px -8% 0px' });
+      $$('.rv, [data-stagger]').forEach(function (el) { if (hero.indexOf(el) < 0) io.observe(el); });
+    }
+    function off() { on = false; html.classList.remove('rv-on'); if (io) io.disconnect(); }
+    return { start: start, off: off };
+  })();
+
+  // a ogni colpo di clave: piccolo battito del logo, dello sticker e dell'invito finale
+  var beatEls = null;
+  function beat() {
+    if (S.reduced || !Element.prototype.animate) return;
+    if (!beatEls) beatEls = [[$('.brand img'), 1.14], [$('.sticker'), 1.1], [$('#cta-title'), 1.035]];
+    beatEls.forEach(function (b) {
+      if (b[0]) b[0].animate([{ scale: String(b[1]) }, { scale: '1' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    });
+  }
+
+  /* ---- Carosello dei corsi sul telefono: puntini sincronizzati ---- */
+  var cWrap = $('#courses'), cDots = $('#c-dots');
+  cDots.innerHTML = COURSES.map(function (c, i) {
+    return '<button type="button" tabindex="-1" style="--c:' + c.color + '" data-i="' + i + '"></button>';
+  }).join('');
+  function courseIndex() {
+    var cards = cWrap.children, mid = cWrap.scrollLeft + cWrap.clientWidth / 2, best = 0, bd = Infinity;
+    for (var i = 0; i < cards.length; i++) {
+      var d = Math.abs(cards[i].offsetLeft + cards[i].offsetWidth / 2 - mid);
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+  }
+  function markDots() {
+    var k = courseIndex();
+    $$('button', cDots).forEach(function (b, i) { b.classList.toggle('on', i === k); });
+  }
+  cWrap.addEventListener('scroll', function () {
+    if (!markDots.raf) markDots.raf = requestAnimationFrame(function () { markDots.raf = 0; markDots(); });
+  }, { passive: true });
+  cDots.addEventListener('click', function (e) {
+    var b = e.target.closest('button'), card = b && cWrap.children[+b.getAttribute('data-i')];
+    if (card) cWrap.scrollTo({ left: card.offsetLeft - (cWrap.clientWidth - card.offsetWidth) / 2, behavior: S.reduced ? 'auto' : 'smooth' });
+  });
+
+  /* ==========================================================================
      Ingresso
      ========================================================================== */
   var splash = $('#splash');
@@ -1755,6 +1943,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     html.classList.remove('is-splash');
     splash.classList.add('out');
     setTimeout(function () { splash.hidden = true; }, 1100);
+    Reveal.start();
     measure(); onScroll();
     var target = location.hash && $(location.hash);
     if (target && target.id !== 'inicio') setTimeout(function () { target.scrollIntoView({ behavior: S.reduced ? 'auto' : 'smooth' }); }, 400);
@@ -1772,7 +1961,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     S.reduced = RM.matches;
     S.dirty = true;
     updateCursorMode();
-    if (S.reduced) { resetMag(magEl); resetTilt(tiltEl); }
+    if (S.reduced) { resetMag(magEl); resetTilt(tiltEl); Reveal.off(); }
   }
   if (RM.addEventListener) RM.addEventListener('change', onMotionPref); else if (RM.addListener) RM.addListener(onMotionPref);
   if (FINE.addEventListener) FINE.addEventListener('change', updateCursorMode);
@@ -1793,6 +1982,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   applyLang(lang);
   measure();
   onScroll();
+  markDots();
   requestAnimationFrame(loop);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measure(); onScroll(); });
 })();
