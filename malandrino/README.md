@@ -180,8 +180,10 @@ Da sapere prima di pubblicare il sito definitivo:
 - Messaggio del pedido: `message()` in `src/cart.js`
 - Testi dell'anteprima del link: meta `og:` in `index.html`; immagine: `scripts/make-og.mjs`
 - Colori e font: variabili all'inizio di `src/styles.css` (identità visiva del brief)
-- Pizze della hero (posizioni, livelli di profondità): `SLOTS_MOBILE` / `SLOTS_WIDE` in `src/hero/pizzas.js`
-  (restano sempre intere dentro la hero e non coprono mai logo, testi e bottoni)
+- Pizze della hero (posizioni di partenza, livelli di profondità): `SLOTS_MOBILE` / `SLOTS_WIDE` in
+  `src/hero/pizzas.js`; movimento (levitazione, salti, balanceo, separazione): `MOTION` e `LAYERS`.
+  Ogni pizza cerca da sola il punto libero vicino dove sta più grande con tutto il suo movimento:
+  resta sempre intera dentro la hero e non copre mai logo, testi e bottoni
 - Ruota del menù: `src/menu-wheel.js`; schede dei piatti: `src/menu.js`
 - Filigrana guilloché: `src/hero/guilloche.js`
 
@@ -194,6 +196,9 @@ Da sapere prima di pubblicare il sito definitivo:
   (es. foto storiche) o scatti propri con lo staff "in personaggio".
 - Su desktop il pulsante WhatsApp fisso è sostituito da "Ordena" nella barra in alto.
 - Con `prefers-reduced-motion` non c'è intro e le pizze restano ferme.
+- Per i calcoli di spazio la build salva anche la forma reale di ogni pizza (`hull` nel manifest
+  `src/generated/assets.json`): una pizza tonda può avvicinarsi al sigillo molto più del
+  rettangolo della sua foto.
 - Ombre delle pizze: sono immagini già sfocate, create in automatico (`prod-0X-sh-326.webp`).
   Niente `filter: blur()` sugli elementi che si muovono: su Safari per iPhone il filtro viene
   tagliato al bordo e si vede un rettangolo.

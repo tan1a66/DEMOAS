@@ -84,6 +84,40 @@ async function shadow(src, out) {
   return { width: W, height: H };
 }
 
+// Envolvente convexa de la silueta de una pizza (canale alpha), in frazioni della larghezza e
+// dell'altezza, centrata (-0.5 … 0.5). La hero la usa per sapere quanto spazio occupa la pizza
+// quando ruota: molto meno del rettangolo della foto, perché le pizze sono tonde.
+async function hull(src) {
+  const { data, info } = await sharp(src).resize({ width: 200 }).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = info;
+  const pts = [];
+  for (let y = 0; y < h; y++) {
+    let x0 = -1;
+    let x1 = -1;
+    for (let x = 0; x < w; x++) {
+      if (data[y * w + x] > 24) {
+        if (x0 < 0) x0 = x;
+        x1 = x;
+      }
+    }
+    // angoli dei pixel, così l'envolvente contiene tutto il pixel
+    if (x0 >= 0) pts.push([x0, y], [x1 + 1, y], [x0, y + 1], [x1 + 1, y + 1]);
+  }
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (list) => {
+    const out = [];
+    for (const p of list) {
+      while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop();
+      out.push(p);
+    }
+    out.pop();
+    return out;
+  };
+  const ring = [...half(pts), ...half([...pts].reverse())];
+  return ring.map(([x, y]) => [+(x / w - 0.5).toFixed(4), +(y / h - 0.5).toFixed(4)]);
+}
+
 const tono = TONI[PERSONAJE_TONO] ? PERSONAJE_TONO : 'rojo';
 const LUT = lutFor(TONI[tono]);
 
@@ -130,6 +164,8 @@ for (const file of files.sort()) {
     converted++;
   }
   manifest[name] = isChar ? { w: meta.width, h: meta.height, widths, alpha: false, tono } : { w: meta.width, h: meta.height, widths, alpha };
+  // pizze della hero: forma reale per i calcoli di spazio
+  if (name.startsWith('prod-') && alpha) manifest[name].hull = await hull(src);
 
   if (isProd) {
     const out = join(OUT, `${name}-sh-${SH_W}.webp`);
